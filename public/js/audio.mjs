@@ -4,6 +4,8 @@
  * Aucun autoplay : AudioContext n'est cree qu'au premier clic explicite.
  */
 
+import { createMp3TrackPlayer, playNoelStep } from './audio-tracks.mjs';
+
 // Frequences (Hz) d'une berceuse hivernale originale en Re majeur (douce, cristalline).
 const MUSIC_BOX_NOTES = [
   587.33, 659.25, 739.99, 880.0, 739.99, 659.25, 587.33, 440.0,
@@ -13,15 +15,16 @@ const MUSIC_BOX_NOTES = [
 ];
 
 /**
- * @brief Cree un controleur audio sans fichier externe ni lecture automatique.
- * @return {{ setMode: (mode: 'coupe'|'boite'|'cheminee') => Promise<string>, getMode: () => string, destroy: () => void }}
+ * @brief Cree un controleur audio (MP3 locaux avec repli Web Audio sans lecture auto).
+ * @return {{ setMode: (mode: 'coupe'|'noel'|'boite'|'cheminee') => Promise<string>, playSnowChime: () => void, getMode: () => string, destroy: () => void }}
  */
 export function createAmbienceEngine() {
+  const mp3Player = createMp3TrackPlayer();
   /** @type {AudioContext|null} */
   let ctx = null;
   /** @type {GainNode|null} */
   let masterGain = null;
-  /** @type {'coupe'|'boite'|'cheminee'} */
+  /** @type {'coupe'|'noel'|'boite'|'cheminee'} */
   let currentMode = 'coupe';
   let melodyTimer = 0;
   let crackleTimer = 0;
@@ -153,6 +156,22 @@ export function createAmbienceEngine() {
   }
 
   /**
+   * @brief Demarre la synthese de chant de Noel de repli (quand musique-noel.mp3 est absent).
+   * @return {void}
+   */
+  function startNoelSynth() {
+    if (!masterGain) return;
+    noteIndex = 0;
+    const triggerNext = () => {
+      if (!ctx || !masterGain || currentMode !== 'noel') return;
+      playNoelStep(ctx, masterGain, noteIndex, playMusicBoxNote);
+      noteIndex += 1;
+    };
+    triggerNext();
+    melodyTimer = window.setInterval(triggerNext, 680);
+  }
+
+  /**
    * @brief Planifie un petit crepitement aleatoire de buche chaude.
    * @param {AudioContext} activeCtx Contexte audio actif.
    * @return {void}
@@ -225,20 +244,26 @@ export function createAmbienceEngine() {
   }
 
   /**
-   * @brief Bascule le mode sonore suite a un clic utilisateur.
-   * @param {'coupe'|'boite'|'cheminee'} mode Mode desire.
+   * @brief Bascule le mode sonore suite a un clic utilisateur (MP3 ou repli Web Audio).
+   * @param {'coupe'|'noel'|'boite'|'cheminee'} mode Mode desire.
    * @return {Promise<string>} Mode effectivement actif.
    */
   async function setMode(mode) {
     if (mode === 'coupe') {
       currentMode = 'coupe';
+      mp3Player.stop();
       if (masterGain && ctx) {
         masterGain.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.08);
       }
       stopGenerators();
       return currentMode;
     }
-    if (mode === currentMode && ctx && ctx.state === 'running') {
+
+    mp3Player.stop();
+    stopGenerators();
+    currentMode = mode;
+    if (await mp3Player.tryPlay(mode)) {
+      if (masterGain && ctx) masterGain.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.08);
       return currentMode;
     }
 
@@ -247,28 +272,34 @@ export function createAmbienceEngine() {
       currentMode = 'coupe';
       return currentMode;
     }
-
-    stopGenerators();
-    currentMode = mode;
     masterGain.gain.setTargetAtTime(0.75, activeCtx.currentTime, 0.14);
-
-    if (mode === 'boite') {
-      startMusicBox(activeCtx);
-    } else if (mode === 'cheminee') {
-      startFireplace(activeCtx);
-    }
+    if (mode === 'noel') startNoelSynth();
+    else if (mode === 'boite') startMusicBox(activeCtx);
+    else if (mode === 'cheminee') startFireplace(activeCtx);
     return currentMode;
   }
 
   /**
-   * @brief Libere les ressources Web Audio.
+   * @brief Joue un leger tintement cristallin si une ambiance est active.
+   * @return {void}
+   */
+  function playSnowChime() {
+    if (currentMode === 'coupe') return;
+    ensureContext().then((a) => {
+      if (a && masterGain) playMusicBoxNote(a, masterGain, 987.77);
+    }).catch(() => {}); // Contexte bloque avant geste utilisateur.
+  }
+
+  /**
+   * @brief Libere les ressources audio MP3 et Web Audio.
    * @return {void}
    */
   function destroy() {
     currentMode = 'coupe';
+    mp3Player.destroy();
     stopGenerators();
     if (ctx) {
-      ctx.close().catch(() => {});
+      ctx.close().catch(() => {}); // Fermeture deja effectuee.
       ctx = null;
       masterGain = null;
     }
@@ -276,6 +307,7 @@ export function createAmbienceEngine() {
 
   return {
     setMode,
+    playSnowChime,
     getMode: () => currentMode,
     destroy,
   };

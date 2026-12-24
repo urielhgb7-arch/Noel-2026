@@ -24,6 +24,12 @@ import {
   validateCardPayload,
 } from '../public/js/crypto.mjs';
 import { buildWrappedSlides } from '../public/js/wrapped.mjs';
+import {
+  COLLECTOR_TEMPLATES,
+  computeCollectorPalette,
+  resolveCardHeadings,
+} from '../public/js/card-templates.mjs';
+import { TRACK_FILES } from '../public/js/audio-tracks.mjs';
 import { buildCards } from '../scripts/build-cards.mjs';
 
 const ROOT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -394,4 +400,28 @@ test('8. Generation Wrapped : slides publiques, fallback special et contrastes W
     assert.ok(contrastRatio(theme.bgMid, '#C8BEAC') >= 4.5);
     assert.ok(contrastRatio(theme.bgMid, theme.accentOnDark) >= 4.5);
   }
+});
+
+test('9. Palette Collectors P1..P4 (WCAG AA >= 4.5:1), pistes MP3 et libelles', () => {
+  assert.deepEqual(
+    COLLECTOR_TEMPLATES.map((t) => t.id),
+    ['p1', 'p2', 'p3', 'p4']
+  );
+  assert.equal(TRACK_FILES.noel, 'musique-noel.mp3');
+  assert.equal(TRACK_FILES.cheminee, 'cheminee.mp3');
+  assert.equal(TRACK_FILES.boite, 'boite-a-musique.mp3');
+
+  const extremeColors = ['#000000', '#FFFFFF', '#FFE600', '#7A7A7A', '#FF2E93', '#1D6B53'];
+  for (const hex of extremeColors) {
+    const pal = computeCollectorPalette(hex);
+    assert.ok(contrastRatio(pal.accent, pal.accentInk) >= 4.5, `Contraste pill insuffisant pour ${hex}`);
+    assert.ok(contrastRatio(pal.paper, pal.accentSafe) >= 4.5, `Contraste sur ivoire insuffisant pour ${hex}`);
+    assert.ok(contrastRatio(pal.sub, pal.ink) >= 7.0);
+  }
+
+  const anon = resolveCardHeadings({ prenom: '', type: 'public' });
+  assert.equal(anon.title, 'Joyeux Noël 2026');
+  const special = resolveCardHeadings({ prenom: 'Amandine', type: 'special' });
+  assert.equal(special.badge, 'Carte spéciale');
+  assert.equal(special.title, 'Amandine');
 });

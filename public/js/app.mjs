@@ -8,11 +8,11 @@
 import { createAmbienceEngine } from './audio.mjs';
 import { attachCardTilt, renderCardDom, renderCardToPngBlob } from './card-render.mjs';
 import { decryptCardPayload, parseFragmentLink } from './crypto.mjs';
+import { initImmersionLayer } from './immersion-ui.mjs';
 import { createSkyEngine } from './sky.mjs';
 import { createWrappedController } from './wrapped.mjs';
 
 const TARGET_MIDNIGHT = new Date(2026, 11, 25, 0, 0, 0, 0);
-const RING_CIRCUMFERENCE = 2 * Math.PI * 52;
 
 const PUBLIC_CARD = {
   prenom: '',
@@ -99,9 +99,6 @@ async function bootstrap() {
   const elMinutes = document.getElementById('cd-minutes');
   const elSeconds = document.getElementById('cd-seconds');
   const elDaysWrap = document.getElementById('cd-days-wrap');
-  const ringHours = document.getElementById('ring-hours');
-  const ringMinutes = document.getElementById('ring-minutes');
-  const ringSeconds = document.getElementById('ring-seconds');
 
   const btnPreview = document.getElementById('btn-preview');
   const btnReplay = document.getElementById('btn-replay');
@@ -168,19 +165,7 @@ async function bootstrap() {
   }
 
   /**
-   * @brief Met a jour la progression d'un anneau SVG de decompte.
-   * @param {Element|null} circle Element circle SVG.
-   * @param {number} ratio Fraction ecoulee/restante [0..1].
-   * @return {void}
-   */
-  function setRing(circle, ratio) {
-    if (!circle) return;
-    const offset = RING_CIRCUMFERENCE * (1 - Math.max(0, Math.min(1, ratio)));
-    circle.setAttribute('stroke-dashoffset', offset.toFixed(2));
-  }
-
-  /**
-   * @brief Met a jour une valeur de chiffre avec impulsion discrete au changement.
+   * @brief Met a jour une valeur de chiffre dans le lecteur d'ecran sr-only.
    * @param {HTMLElement|null} el Element texte.
    * @param {string} key Cle de comparaison.
    * @param {string} value Chaine formatee.
@@ -190,16 +175,10 @@ async function bootstrap() {
     if (!el || lastDigits[key] === value) return;
     lastDigits[key] = value;
     el.textContent = value;
-    if (!reducedMotion) {
-      el.classList.remove('is-tick');
-      // Force un reflow minimal pour rejouer l'animation de bascule.
-      void el.offsetWidth;
-      el.classList.add('is-tick');
-    }
   }
 
   /**
-   * @brief Calcule et affiche le temps restant jusqu'au 25/12/2026 00:00 heure locale.
+   * @brief Calcule et met a jour le temps restant jusqu'au 25/12/2026 00:00 heure locale.
    * @return {boolean} True si minuit est deja atteint.
    */
   function updateCountdown() {
@@ -209,9 +188,6 @@ async function bootstrap() {
       setDigit(elHours, 'h', '00');
       setDigit(elMinutes, 'm', '00');
       setDigit(elSeconds, 's', '00');
-      setRing(ringHours, 1);
-      setRing(ringMinutes, 1);
-      setRing(ringSeconds, 1);
       return true;
     }
 
@@ -226,10 +202,6 @@ async function bootstrap() {
     setDigit(elHours, 'h', pad2(hours));
     setDigit(elMinutes, 'm', pad2(minutes));
     setDigit(elSeconds, 's', pad2(seconds));
-
-    setRing(ringHours, (24 - (hours + minutes / 60)) / 24);
-    setRing(ringMinutes, (60 - (minutes + seconds / 60)) / 60);
-    setRing(ringSeconds, (60 - seconds) / 60);
     return false;
   }
 
@@ -358,22 +330,18 @@ async function bootstrap() {
     errorBanner.hidden = resolved.status !== 'error';
   }
 
-  renderCardDom(
-    {
-      badge: /** @type {HTMLElement} */ (document.getElementById('card-badge')),
-      greeting: /** @type {HTMLElement} */ (document.getElementById('card-greeting')),
-      name: /** @type {HTMLElement} */ (document.getElementById('card-name')),
-      body: /** @type {HTMLElement} */ (document.getElementById('card-body')),
-      signature: /** @type {HTMLElement} */ (document.getElementById('card-signature')),
-      qrCanvas: /** @type {HTMLCanvasElement} */ (document.getElementById('card-qr')),
-      marquee: document.getElementById('card-marquee'),
-      marqueePrimary: document.getElementById('card-marquee-primary'),
-      marqueeClone: document.getElementById('card-marquee-clone'),
-      cardEl,
+  const immersion = initImmersionLayer({
+    targetDate: TARGET_MIDNIGHT,
+    countdownScreen,
+    isCountdownActive: () => activeScreen === 'countdown',
+    onSnowHit: () => ambience.playSnowChime(),
+    onSelectTemplate: (templateId) => {
+      renderCardDom({ cardEl }, currentCard, currentShareUrl, templateId);
+      announce(`Modèle ${templateId.toUpperCase()} affiché.`);
     },
-    currentCard,
-    currentShareUrl
-  );
+  });
+
+  renderCardDom({ cardEl }, currentCard, currentShareUrl, immersion.getTemplate());
 
   const wrapped = createWrappedController({
     stageEl: /** @type {HTMLElement} */ (document.getElementById('wrapped-stage')),
@@ -433,7 +401,7 @@ async function bootstrap() {
   btnDownload?.addEventListener('click', async () => {
     btnDownload.setAttribute('disabled', 'true');
     try {
-      const blob = await renderCardToPngBlob(currentCard, currentShareUrl);
+      const blob = await renderCardToPngBlob(currentCard, currentShareUrl, immersion.getTemplate());
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       const slug = currentCard.prenom
@@ -475,9 +443,10 @@ async function bootstrap() {
     });
   }
 
-  // Selecteur d'ambiance sonore Web Audio en haut a droite (strictement au clic).
+  // Selecteur d'ambiance sonore MP3 / Web Audio (strictement au clic).
   const modeNames = {
     coupe: 'Coupé',
+    noel: 'Musique de Noël',
     boite: 'Boîte à musique',
     cheminee: 'Cheminée douce',
   };
@@ -501,7 +470,7 @@ async function bootstrap() {
   document.addEventListener('click', (ev) => {
     if (!soundMenu || soundMenu.hidden) return;
     const target = /** @type {Node|null} */ (ev.target);
-    if (target && !target.closest?.('.sound-control')) {
+    if (target && !target.closest?.('.top-capsule-wrap')) {
       setSoundMenuOpen(false);
     }
   });
@@ -515,7 +484,7 @@ async function bootstrap() {
 
   for (const btn of soundButtons) {
     btn.addEventListener('click', async () => {
-      const requested = /** @type {'coupe'|'boite'|'cheminee'} */ (btn.getAttribute('data-sound') ?? 'coupe');
+      const requested = /** @type {'coupe'|'noel'|'boite'|'cheminee'} */ (btn.getAttribute('data-sound') ?? 'coupe');
       const activeMode = await ambience.setMode(requested);
       for (const item of soundButtons) {
         item.setAttribute('aria-pressed', String(item.getAttribute('data-sound') === activeMode));
@@ -529,6 +498,7 @@ async function bootstrap() {
       setSoundMenuOpen(false);
       const labels = {
         coupe: 'Ambiance coupée.',
+        noel: 'Musique de Noël activée.',
         boite: 'Boîte à musique activée.',
         cheminee: 'Cheminée douce activée.',
       };
@@ -544,6 +514,7 @@ async function bootstrap() {
   window.addEventListener('beforeunload', () => {
     if (countdownTimer) window.clearInterval(countdownTimer);
     clearSequenceTimers();
+    immersion.destroy();
     wrapped.destroy();
     tilt.destroy();
     sky.destroy();

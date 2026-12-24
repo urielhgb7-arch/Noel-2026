@@ -450,9 +450,12 @@ async function bootstrap() {
   });
   applyChaletZoom = hybridScenes.setChaletZoom;
 
-  // Enregistrement Service Worker hors-ligne + bouton installation PWA discret
+  // Enregistrement Service Worker hors-ligne + mise a jour immediate du cache
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {});
+    navigator.serviceWorker
+      .register('/sw.js', { scope: '/', updateViaCache: 'none' })
+      .then((reg) => reg.update())
+      .catch(() => {});
   }
   let deferredInstallPrompt = /** @type {any} */ (null);
   window.addEventListener('beforeinstallprompt', (ev) => {

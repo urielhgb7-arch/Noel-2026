@@ -1,4 +1,41 @@
 {
-  "files": [],
-  "playlist": []
+  "files": [
+    "all-i-want-for-christmas-is-you.mp3",
+    "carol-of-the-bells.mp3",
+    "feliz-navidad.mp3",
+    "its-beginning-to-look-a-lot-like-christmas.mp3",
+    "jingle-bell-rock.mp3",
+    "rockin-around-the-christmas-tree.mp3",
+    "snowman.mp3"
+  ],
+  "playlist": [
+    {
+      "file": "all-i-want-for-christmas-is-you.mp3",
+      "title": "All I Want for Christmas Is You"
+    },
+    {
+      "file": "carol-of-the-bells.mp3",
+      "title": "Carol of the Bells"
+    },
+    {
+      "file": "feliz-navidad.mp3",
+      "title": "Feliz Navidad"
+    },
+    {
+      "file": "its-beginning-to-look-a-lot-like-christmas.mp3",
+      "title": "Its Beginning to Look a Lot Like Christmas"
+    },
+    {
+      "file": "jingle-bell-rock.mp3",
+      "title": "Jingle Bell Rock"
+    },
+    {
+      "file": "rockin-around-the-christmas-tree.mp3",
+      "title": "Rockin Around the Christmas Tree"
+    },
+    {
+      "file": "snowman.mp3",
+      "title": "Snowman"
+    }
+  ]
 }

@@ -1,11 +1,11 @@
 /**
  * @file sw.js
- * @brief Service Worker hors-ligne pour Minuit a l'Abri (version noel-2026-v3).
+ * @brief Service Worker hors-ligne pour Minuit a l'Abri (version noel-2026-v4).
  * Pre-cache le shell leger (WebP 2.5D + modules applicatifs sans three.js ni .glb)
  * et met en cache dynamiquement les modeles 3D, pistes audio et cartes chiffrees.
  */
 
-const CACHE_VERSION = 'noel-2026-v3';
+const CACHE_VERSION = 'noel-2026-v4';
 const CACHE_SHELL = `${CACHE_VERSION}-shell`;
 const CACHE_MEDIA = `${CACHE_VERSION}-media`;
 const CACHE_CARDS = `${CACHE_VERSION}-cards`;
@@ -95,7 +95,31 @@ async function handleFontRequest(request) {
 }
 
 /**
- * @brief Strategie Cache-First avec mise en cache dynamique pour shell, GLB et MP3.
+ * @brief Strategie Network-First avec repli Cache hors-ligne pour le shell applicatif.
+ * Garantit la derniere version en ligne tout en restant 100% disponible hors-ligne.
+ * @param {Request} request Requete GET meme origine.
+ * @return {Promise<Response>} Reponse reseau fraiche ou cache hors-ligne.
+ */
+async function handleShellNetworkFirst(request) {
+  const cache = await caches.open(CACHE_SHELL);
+  try {
+    const response = await fetch(request);
+    if (response.ok && response.status === 200) {
+      await cache.put(request, response.clone());
+    }
+    return response;
+  } catch {
+    const cached = await cache.match(request);
+    if (cached) return cached;
+    if (request.mode === 'navigate') {
+      const fallback = await cache.match('/index.html');
+      if (fallback) return fallback;
+    }
+    return new Response('', { status: 503, statusText: 'Hors-ligne' });
+  }
+}
+/**
+ * @brief Strategie Cache-First avec mise en cache dynamique pour GLB, WebP et MP3.
  * @param {Request} request Requete GET meme origine.
  * @param {string} targetCache Nom du cache cible.
  * @return {Promise<Response>} Reponse depuis le cache ou le reseau.
@@ -162,16 +186,20 @@ self.addEventListener('fetch', (event) => {
   }
 
   if (request.mode === 'navigate') {
-    event.respondWith(
-      caches.match('/index.html').then((cached) => cached ?? handleCacheFirst(request, CACHE_SHELL))
-    );
+    event.respondWith(handleShellNetworkFirst(request));
     return;
   }
 
-  const isDynamicMedia =
+  const isHeavyStaticMedia =
     url.pathname.endsWith('.glb') ||
-    url.pathname.startsWith('/js/vendor/three/') ||
+    url.pathname.endsWith('.webp') ||
+    url.pathname.startsWith('/js/vendor/') ||
     /\.(mp3|m4a|ogg)$/i.test(url.pathname);
 
-  event.respondWith(handleCacheFirst(request, isDynamicMedia ? CACHE_MEDIA : CACHE_SHELL));
+  if (isHeavyStaticMedia) {
+    event.respondWith(handleCacheFirst(request, CACHE_MEDIA));
+    return;
+  }
+
+  event.respondWith(handleShellNetworkFirst(request));
 });

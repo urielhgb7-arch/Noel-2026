@@ -358,24 +358,24 @@ body[data-screen="countdown"]::after {
 
 .moon-santa-glide {
   position: absolute;
-  inset: 24% -20% auto;
+  inset: 24% 4% auto;
   display: flex;
   align-items: center;
   justify-content: center;
-  transform: translate3d(-115%, 10px, 0);
-  animation: moonSantaPass 15s linear infinite;
+  transform: translate3d(-14%, 4px, 0);
+  animation: moonSantaPass 9s ease-in-out infinite alternate;
 }
 
 .moon-santa-svg {
-  width: 92%;
+  width: 94%;
   height: auto;
-  opacity: 0.88;
+  opacity: 0.96;
 }
 
 @keyframes moonSantaPass {
-  0% { transform: translate3d(-118%, 12px, 0) rotate(-4deg); }
-  50% { transform: translate3d(0%, -4px, 0) rotate(-1deg); }
-  100% { transform: translate3d(118%, -14px, 0) rotate(3deg); }
+  0% { transform: translate3d(-16%, 6px, 0) rotate(-3deg); }
+  50% { transform: translate3d(2%, -3px, 0) rotate(-1deg); }
+  100% { transform: translate3d(16%, -6px, 0) rotate(2deg); }
 }
 
 /* ==============================

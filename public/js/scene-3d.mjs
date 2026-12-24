@@ -476,6 +476,8 @@ function mountFullscreenWebGL(opts) {
   let phaseElapsed = 0;
   let giftOpenAnim = false;
   let giftOpenT = 0;
+  /** @type {any} */
+  let santaCurve = null;
   let cleanupInner = () => {};
   let resetSnowmenFn = () => {};
 
@@ -562,8 +564,6 @@ function mountFullscreenWebGL(opts) {
     let reindeerWing = null;
     /** @type {any} */
     let reindeerLead = null;
-    /** @type {any} */
-    let santaCurve = null;
 
     const sleighSparks = [];
     const sparkGeoStar = new THREE.OctahedronGeometry(0.055, 0);

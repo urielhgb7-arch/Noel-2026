@@ -6,6 +6,7 @@
  */
 
 import { createAmbienceEngine } from './audio.mjs';
+import { createSoundPlaylistUi } from './audio-playlist.mjs';
 import { attachCardTilt, renderCardDom, renderCardToPngBlob } from './card-render.mjs';
 import { decryptCardPayload, parseFragmentLink } from './crypto.mjs';
 import { initImmersionLayer } from './immersion-ui.mjs';
@@ -89,8 +90,26 @@ async function bootstrap() {
     return;
   }
 
+  const btnSoundToggle = document.getElementById('btn-sound-toggle');
+  const soundMenu = document.getElementById('sound-menu');
+  const soundCurrentLabel = document.getElementById('sound-current-label');
+  const soundButtons = Array.from(document.querySelectorAll('[data-sound]'));
+  const soundPlaylistSection = document.getElementById('sound-playlist-section');
+  const soundPlaylistList = document.getElementById('sound-playlist-list');
+  const btnSoundNext = document.getElementById('btn-sound-next');
+
+  const modeNames = {
+    coupe: 'Coupé',
+    noel: 'Musique de Noël',
+    boite: 'Boîte à musique',
+    cheminee: 'Cheminée douce',
+  };
+
+  let soundUi = /** @type {ReturnType<typeof createSoundPlaylistUi>|null} */ (null);
   const sky = createSkyEngine(skyCanvas);
-  const ambience = createAmbienceEngine();
+  const ambience = createAmbienceEngine({
+    onTrackChange: (state) => soundUi?.sync(state),
+  });
   const cardEl = /** @type {HTMLElement} */ (document.getElementById('collector-card'));
   const tilt = attachCardTilt(cardEl);
 
@@ -111,10 +130,6 @@ async function bootstrap() {
   const btnGyro = document.getElementById('btn-gyro');
   const feedbackEl = document.getElementById('card-feedback');
   const errorBanner = document.getElementById('card-error');
-  const btnSoundToggle = document.getElementById('btn-sound-toggle');
-  const soundMenu = document.getElementById('sound-menu');
-  const soundCurrentLabel = document.getElementById('sound-current-label');
-  const soundButtons = Array.from(document.querySelectorAll('[data-sound]'));
 
   let activeScreen = 'countdown';
   let countdownTimer = 0;
@@ -444,12 +459,27 @@ async function bootstrap() {
   }
 
   // Selecteur d'ambiance sonore MP3 / Web Audio (strictement au clic).
-  const modeNames = {
-    coupe: 'Coupé',
-    noel: 'Musique de Noël',
-    boite: 'Boîte à musique',
-    cheminee: 'Cheminée douce',
-  };
+  soundUi = createSoundPlaylistUi({
+    btnToggle: btnSoundToggle,
+    currentLabel: soundCurrentLabel,
+    soundButtons,
+    playlistSection: soundPlaylistSection,
+    playlistList: soundPlaylistList,
+    btnNext: btnSoundNext,
+    modeNames,
+    onSelectTrack: async (index, title) => {
+      if ((await ambience.setMode('noel', index)) === 'noel') {
+        announce(`Musique de Noël : ${title}.`);
+      }
+      setSoundMenuOpen(false);
+    },
+    onNextTrack: async () => {
+      const mode = await ambience.nextTrack();
+      const current = ambience.getCurrentTrack();
+      if (mode === 'noel' && current) announce(`Morceau suivant : ${current.title}.`);
+    },
+  });
+  ambience.loadPlaylist().then((list) => soundUi?.render(list)).catch(() => {}); // Playlist optionnelle.
 
   /**
    * @brief Ouvre ou ferme le menu d'ambiance sonore.
@@ -486,16 +516,12 @@ async function bootstrap() {
     btn.addEventListener('click', async () => {
       const requested = /** @type {'coupe'|'noel'|'boite'|'cheminee'} */ (btn.getAttribute('data-sound') ?? 'coupe');
       const activeMode = await ambience.setMode(requested);
-      for (const item of soundButtons) {
-        item.setAttribute('aria-pressed', String(item.getAttribute('data-sound') === activeMode));
-      }
-      const modeLabel = modeNames[activeMode] ?? 'Coupé';
-      if (soundCurrentLabel) soundCurrentLabel.textContent = modeLabel;
-      if (btnSoundToggle) {
-        btnSoundToggle.dataset.active = String(activeMode !== 'coupe');
-        btnSoundToggle.setAttribute('aria-label', `Ambiance sonore : ${modeLabel}`);
-      }
       setSoundMenuOpen(false);
+      const current = ambience.getCurrentTrack();
+      if (activeMode === 'noel' && current) {
+        announce(`Musique de Noël : ${current.title}.`);
+        return;
+      }
       const labels = {
         coupe: 'Ambiance coupée.',
         noel: 'Musique de Noël activée.',

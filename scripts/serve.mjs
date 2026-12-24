@@ -24,6 +24,8 @@ const MIME_TYPES = {
   '.json': 'application/json; charset=utf-8',
   '.enc': 'application/octet-stream',
   '.mp3': 'audio/mpeg',
+  '.m4a': 'audio/mp4',
+  '.ogg': 'audio/ogg',
   '.woff2': 'font/woff2',
   '.txt': 'text/plain; charset=utf-8',
 };

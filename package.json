@@ -11,6 +11,7 @@
   "scripts": {
     "build:cards": "node scripts/build-cards.mjs",
     "build:cards:keep": "node scripts/build-cards.mjs --keep",
+    "sync:audio": "node scripts/sync-audio.mjs",
     "dev": "node scripts/serve.mjs",
     "test": "node --test tests/*.test.mjs"
   }

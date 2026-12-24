@@ -4,6 +4,10 @@
  * et table melodique de Noel pour le repli Web Audio.
  */
 
+import { formatTrackTitle, isSafeAudioFile, parseAudioManifest } from './audio-playlist.mjs';
+
+export { AMBIENCE_RESERVED_STEMS, formatTrackTitle, isSafeAudioFile, parseAudioManifest } from './audio-playlist.mjs';
+
 export const TRACK_FILES = {
   noel: 'musique-noel.mp3',
   cheminee: 'cheminee.mp3',
@@ -17,38 +21,91 @@ export const NOEL_CAROL_NOTES = [
   { f: 523.25, b: 261.63 }, { f: 392.0, b: 261.63 }, { f: 440.0, b: 220.0 }, { f: 392.0, b: 261.63 },
 ];
 
-const MP3_TARGET_VOLUME = 0.35;
+const MP3_TARGET_VOLUME = 0.38;
 
 /**
- * @brief Cree un lecteur de pistes MP3 locales avec repli silencieux sans erreur 404.
- * @return {{ tryPlay: (mode: 'noel'|'cheminee'|'boite') => Promise<boolean>, stop: () => void, destroy: () => void }}
+ * @brief Cree un lecteur de pistes et playlist MP3 locales avec repli silencieux.
+ * @param {{ onTrackChange?: (state: { mode: string, track: { file: string, title: string }|null, index: number }) => void }} [opts]
+ * @return {{ tryPlay: (mode: 'noel'|'cheminee'|'boite', requestedIndex?: number) => Promise<boolean>, loadPlaylist: () => Promise<Array<{ file: string, title: string }>>, getCurrentIndex: () => number, getCurrentTrack: () => ({ file: string, title: string, index: number }|null), stop: () => void, destroy: () => void }}
  */
-export function createMp3TrackPlayer() {
-  /** @type {Set<string>|null} */
-  let availableFiles = null;
+export function createMp3TrackPlayer(opts = {}) {
+  /** @type {{ files: Set<string>, playlist: Array<{ file: string, title: string }> }|null} */
+  let manifestState = null;
+  /** @type {Promise<{ files: Set<string>, playlist: Array<{ file: string, title: string }> }>|null} */
+  let manifestPromise = null;
   /** @type {HTMLAudioElement|null} */
   let activeAudio = null;
   let fadeTimer = 0;
+  let activeMode = 'coupe';
+  let playlistIndex = 0;
+  /** @type {{ file: string, title: string, index: number }|null} */
+  let activeTrack = null;
+  let playSeq = 0;
 
   /**
-   * @brief Charge le manifeste audio une seule fois sans lever d'erreur reseau.
-   * @return {Promise<Set<string>>} Ensemble des fichiers MP3 declares disponibles.
+   * @brief Charge et met en cache le manifeste audio sans lever d'erreur reseau.
+   * @return {Promise<{ files: Set<string>, playlist: Array<{ file: string, title: string }> }>}
    */
   async function loadManifest() {
-    if (availableFiles) return availableFiles;
-    try {
-      const res = await fetch('/audio/manifest.json', { cache: 'no-store', credentials: 'omit' });
-      if (!res.ok) {
-        availableFiles = new Set();
-        return availableFiles;
+    if (manifestState) return manifestState;
+    if (manifestPromise) return manifestPromise;
+    manifestPromise = (async () => {
+      try {
+        const res = await fetch('/audio/manifest.json', { cache: 'no-store', credentials: 'omit' });
+        manifestState = res.ok ? parseAudioManifest(await res.json()) : parseAudioManifest(null);
+      } catch {
+        // Repli silencieux sur Web Audio si manifeste indisponible.
+        manifestState = parseAudioManifest(null);
       }
-      const data = await res.json();
-      const list = Array.isArray(data?.files) ? data.files.filter((x) => typeof x === 'string') : [];
-      availableFiles = new Set(list);
-    } catch {
-      availableFiles = new Set();
+      return manifestState;
+    })();
+    return manifestPromise;
+  }
+
+  /**
+   * @brief Charge un fichier audio valide et lance un fondu doux vers 0.38.
+   * @param {string} file Nom de fichier deja valide.
+   * @param {boolean} loop Lecture en boucle pour ambiance fixe.
+   * @param {number} seq Jeton de sequence anti-course.
+   * @return {Promise<boolean>}
+   */
+  async function playFile(file, loop, seq) {
+    if (typeof Audio !== 'function' || !isSafeAudioFile(file)) return false;
+    if (!activeAudio) activeAudio = new Audio();
+    const audio = activeAudio;
+    if (fadeTimer) {
+      globalThis.clearInterval(fadeTimer);
+      fadeTimer = 0;
     }
-    return availableFiles;
+    audio.onended = null;
+    audio.loop = loop;
+    audio.src = `/audio/${encodeURIComponent(file)}`;
+    audio.volume = 0;
+    try {
+      await audio.play();
+      if (seq !== playSeq || activeAudio !== audio) {
+        audio.pause();
+        return false;
+      }
+      const startMs = performance.now();
+      fadeTimer = globalThis.setInterval(() => {
+        if (seq !== playSeq || activeAudio !== audio) {
+          globalThis.clearInterval(fadeTimer);
+          fadeTimer = 0;
+          return;
+        }
+        const progress = Math.min(1, (performance.now() - startMs) / 900);
+        audio.volume = Number((MP3_TARGET_VOLUME * progress).toFixed(3));
+        if (progress >= 1) {
+          globalThis.clearInterval(fadeTimer);
+          fadeTimer = 0;
+        }
+      }, 45);
+      return true;
+    } catch {
+      // Lecture bloquee ou fichier corrompu : bascule sur repli.
+      return false;
+    }
   }
 
   /**
@@ -56,61 +113,84 @@ export function createMp3TrackPlayer() {
    * @return {void}
    */
   function stop() {
+    playSeq += 1;
+    activeMode = 'coupe';
+    activeTrack = null;
     if (fadeTimer) {
-      window.clearInterval(fadeTimer);
+      globalThis.clearInterval(fadeTimer);
       fadeTimer = 0;
     }
     if (activeAudio) {
+      activeAudio.onended = null;
       try {
         activeAudio.pause();
         activeAudio.currentTime = 0;
       } catch {
         // Element audio deja libere.
       }
-      activeAudio = null;
     }
   }
 
   /**
-   * @brief Tente de lire en boucle le MP3 associe au mode avec fondu progressif.
+   * @brief Tente de lire la playlist Noel ou la piste d'ambiance associee au mode.
    * @param {'noel'|'cheminee'|'boite'} mode Ambiance selectionnee.
+   * @param {number} [requestedIndex] Index souhaite dans la playlist.
    * @return {Promise<boolean>} True si la lecture MP3 a demarre, false pour repli Web Audio.
    */
-  async function tryPlay(mode) {
-    const fileName = TRACK_FILES[mode];
-    if (!fileName || typeof Audio !== 'function') return false;
-    const files = await loadManifest();
-    if (!files.has(fileName)) return false;
+  async function tryPlay(mode, requestedIndex) {
+    const seq = ++playSeq;
+    activeMode = mode;
+    const { files, playlist } = await loadManifest();
+    if (seq !== playSeq) return false;
 
-    stop();
-    const audio = new Audio(`/audio/${fileName}`);
-    audio.loop = true;
-    audio.volume = 0;
-    try {
-      await audio.play();
-      activeAudio = audio;
-      const startMs = performance.now();
-      fadeTimer = window.setInterval(() => {
-        if (!activeAudio || activeAudio !== audio) {
-          window.clearInterval(fadeTimer);
-          fadeTimer = 0;
-          return;
+    if (mode === 'noel' && playlist.length > 0) {
+      const len = playlist.length;
+      const baseIdx = typeof requestedIndex === 'number' ? requestedIndex : playlistIndex;
+      const startIdx = ((baseIdx % len) + len) % len;
+      for (let offset = 0; offset < len; offset += 1) {
+        const idx = (startIdx + offset) % len;
+        const track = playlist[idx];
+        const ok = await playFile(track.file, false, seq);
+        if (seq !== playSeq) return false;
+        if (!ok) continue;
+        playlistIndex = idx;
+        activeTrack = { ...track, index: idx };
+        if (activeAudio) {
+          activeAudio.onended = () => {
+            if (seq === playSeq && activeMode === 'noel') {
+              tryPlay('noel', playlistIndex + 1).catch(() => {}); // Echec piste suivante gere par repli.
+            }
+          };
         }
-        const progress = Math.min(1, (performance.now() - startMs) / 900);
-        audio.volume = Number((MP3_TARGET_VOLUME * progress).toFixed(3));
-        if (progress >= 1) {
-          window.clearInterval(fadeTimer);
-          fadeTimer = 0;
-        }
-      }, 45);
-      return true;
-    } catch {
+        opts.onTrackChange?.({ mode: 'noel', track, index: idx });
+        return true;
+      }
       stop();
       return false;
     }
+
+    const fileName = TRACK_FILES[mode];
+    if (!fileName || !files.has(fileName)) return false;
+    if (!(await playFile(fileName, true, seq))) {
+      stop();
+      return false;
+    }
+    activeTrack = null;
+    opts.onTrackChange?.({ mode, track: null, index: -1 });
+    return true;
   }
 
-  return { tryPlay, stop, destroy: stop };
+  return {
+    tryPlay,
+    loadPlaylist: async () => (await loadManifest()).playlist,
+    getCurrentIndex: () => playlistIndex,
+    getCurrentTrack: () => activeTrack,
+    stop,
+    destroy: () => {
+      stop();
+      activeAudio = null;
+    },
+  };
 }
 
 /**

@@ -16,10 +16,11 @@ const MUSIC_BOX_NOTES = [
 
 /**
  * @brief Cree un controleur audio (MP3 locaux avec repli Web Audio sans lecture auto).
- * @return {{ setMode: (mode: 'coupe'|'noel'|'boite'|'cheminee') => Promise<string>, playSnowChime: () => void, getMode: () => string, destroy: () => void }}
+ * @param {{ onTrackChange?: (state: { mode: string, track: { file: string, title: string }|null, index: number }) => void }} [opts]
+ * @return {{ setMode: (mode: 'coupe'|'noel'|'boite'|'cheminee', trackIndex?: number) => Promise<string>, nextTrack: () => Promise<string>, loadPlaylist: () => Promise<Array<{ file: string, title: string }>>, getCurrentTrack: () => ({ file: string, title: string, index: number }|null), playSnowChime: () => void, getMode: () => string, destroy: () => void }}
  */
-export function createAmbienceEngine() {
-  const mp3Player = createMp3TrackPlayer();
+export function createAmbienceEngine(opts = {}) {
+  const mp3Player = createMp3TrackPlayer({ onTrackChange: (info) => opts.onTrackChange?.(info) });
   /** @type {AudioContext|null} */
   let ctx = null;
   /** @type {GainNode|null} */
@@ -246,9 +247,10 @@ export function createAmbienceEngine() {
   /**
    * @brief Bascule le mode sonore suite a un clic utilisateur (MP3 ou repli Web Audio).
    * @param {'coupe'|'noel'|'boite'|'cheminee'} mode Mode desire.
+   * @param {number} [trackIndex] Index souhaite dans la playlist Noel.
    * @return {Promise<string>} Mode effectivement actif.
    */
-  async function setMode(mode) {
+  async function setMode(mode, trackIndex) {
     if (mode === 'coupe') {
       currentMode = 'coupe';
       mp3Player.stop();
@@ -256,13 +258,14 @@ export function createAmbienceEngine() {
         masterGain.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.08);
       }
       stopGenerators();
+      opts.onTrackChange?.({ mode: 'coupe', track: null, index: -1 });
       return currentMode;
     }
 
     mp3Player.stop();
     stopGenerators();
     currentMode = mode;
-    if (await mp3Player.tryPlay(mode)) {
+    if (await mp3Player.tryPlay(mode, trackIndex)) {
       if (masterGain && ctx) masterGain.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.08);
       return currentMode;
     }
@@ -270,12 +273,14 @@ export function createAmbienceEngine() {
     const activeCtx = await ensureContext();
     if (!activeCtx || !masterGain) {
       currentMode = 'coupe';
+      opts.onTrackChange?.({ mode: 'coupe', track: null, index: -1 });
       return currentMode;
     }
     masterGain.gain.setTargetAtTime(0.75, activeCtx.currentTime, 0.14);
     if (mode === 'noel') startNoelSynth();
     else if (mode === 'boite') startMusicBox(activeCtx);
     else if (mode === 'cheminee') startFireplace(activeCtx);
+    opts.onTrackChange?.({ mode: currentMode, track: null, index: -1 });
     return currentMode;
   }
 
@@ -307,6 +312,9 @@ export function createAmbienceEngine() {
 
   return {
     setMode,
+    nextTrack: () => setMode('noel', mp3Player.getCurrentIndex() + 1),
+    loadPlaylist: () => mp3Player.loadPlaylist(),
+    getCurrentTrack: () => mp3Player.getCurrentTrack(),
     playSnowChime,
     getMode: () => currentMode,
     destroy,

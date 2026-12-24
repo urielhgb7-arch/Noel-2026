@@ -15,8 +15,9 @@ body {
   margin: 0;
   padding: 0;
   width: 100%;
-  min-height: 100%;
-  overflow-x: hidden;
+  height: 100%;
+  max-height: 100%;
+  overflow: hidden;
   background-color: var(--color-night);
   color: var(--color-ivory);
   font-family: var(--font-sans);
@@ -73,17 +74,17 @@ button {
   position: relative;
   z-index: 2;
   width: 100%;
-  min-height: 100dvh;
+  height: 100dvh;
   perspective: 1200px;
   perspective-origin: 50% 45%;
-  overflow-x: hidden;
+  overflow: hidden;
 }
 
 .screen {
   position: fixed;
   inset: 0;
   width: 100%;
-  min-height: 100dvh;
+  height: 100dvh;
   overflow-y: auto;
   overflow-x: hidden;
   display: flex;

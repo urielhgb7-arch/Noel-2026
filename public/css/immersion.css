@@ -6,92 +6,62 @@
  */
 
 /* ==============================
-   Capsule dynamique BYUNA + Son
+   Controle Sonore Flottant Haut-Droite (Zero Header)
    ============================== */
-.top-capsule-wrap {
+.sound-dock-wrap {
   position: fixed;
-  top: max(0.75rem, env(safe-area-inset-top));
-  left: 0;
-  right: 0;
-  z-index: 20;
+  top: max(0.65rem, env(safe-area-inset-top));
+  right: max(0.75rem, env(safe-area-inset-right));
+  z-index: 25;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  padding: 0 0.75rem;
+  align-items: flex-end;
   pointer-events: none;
 }
 
-.top-capsule {
+.sound-dock {
   pointer-events: auto;
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  gap: 0.75rem;
-  max-width: min(520px, 94vw);
-  padding: 0.32rem 0.65rem;
+  gap: 0.42rem;
+  padding: 0.24rem;
   border-radius: var(--radius-pill);
   border: 1px solid rgba(246, 239, 226, 0.2);
-  background: rgba(9, 16, 29, 0.8);
+  background: rgba(9, 16, 29, 0.82);
   backdrop-filter: blur(14px);
   box-shadow: var(--shadow-soft);
-  transition: gap 360ms var(--ease-out-expo), padding 360ms var(--ease-out-expo);
 }
 
-.top-capsule.is-collapsed {
-  gap: 0;
-  padding: 0.32rem 0.9rem;
-}
-
-.top-capsule-side {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  max-width: 240px;
-  overflow: hidden;
-  white-space: nowrap;
-  transition: max-width 360ms var(--ease-out-expo), opacity 240ms ease;
-}
-
-.top-capsule.is-collapsed .top-capsule-side {
-  max-width: 0;
-  opacity: 0;
-  pointer-events: none;
-}
-
-.top-capsule-pill {
-  padding: 0.24rem 0.65rem;
-  border-radius: var(--radius-pill);
-  border: 1px solid rgba(232, 190, 106, 0.35);
-  background: rgba(232, 190, 106, 0.12);
-  color: var(--color-gold-soft);
-  font-family: var(--font-mono);
-  font-size: 0.68rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.top-capsule-brand {
-  min-height: 44px;
-  padding: 0 0.45rem;
-  border: 0;
-  background: transparent;
+.sound-mute-btn {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(232, 190, 106, 0.42);
+  background: rgba(29, 66, 55, 0.92);
   color: var(--color-ivory);
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  font-family: var(--font-display);
-  font-size: 1rem;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  white-space: nowrap;
+  display: inline-grid;
+  place-items: center;
   flex-shrink: 0;
+  transition: background 180ms ease, border-color 180ms ease, transform 160ms ease;
 }
 
-.top-capsule-brand img {
-  width: 24px;
-  height: 24px;
-  border-radius: 6px;
+.sound-mute-btn:hover {
+  transform: scale(1.04);
+}
+
+.sound-mute-btn[data-muted="true"] {
+  border-color: rgba(246, 239, 226, 0.24);
+  background: rgba(21, 34, 56, 0.84);
+  color: var(--color-ivory-muted);
+}
+
+.sound-mute-btn[data-muted="true"] .icon-speaker-on {
+  display: none;
+}
+
+.sound-mute-btn[data-muted="false"] .icon-speaker-off {
+  display: none;
 }
 
 .sound-toggle {
@@ -155,17 +125,19 @@
 .sound-menu {
   pointer-events: auto;
   margin-top: 0.4rem;
-  padding: 6px;
+  padding: 8px;
   border-radius: var(--radius-md);
-  border: 1px solid rgba(232, 190, 106, 0.34);
-  background: rgba(9, 16, 29, 0.95);
-  backdrop-filter: blur(12px);
+  border: 1px solid rgba(232, 190, 106, 0.38);
+  background: rgba(9, 16, 29, 0.96);
+  backdrop-filter: blur(14px);
   box-shadow: var(--shadow-card);
   display: flex;
   flex-direction: column;
   gap: 4px;
-  min-width: 196px;
-  max-width: min(272px, 90vw);
+  min-width: 256px;
+  max-width: min(312px, 92vw);
+  max-height: calc(100dvh - 76px);
+  overflow-y: auto;
 }
 
 .sound-current-label,
@@ -174,14 +146,65 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.sound-current-label { display: inline-block; max-width: 145px; }
-.sound-track-btn { font-size: var(--text-xs); }
-.sound-playlist-section { margin-top: 4px; padding-top: 6px; border-top: 1px solid rgba(232, 190, 106, 0.2); }
+.sound-current-label { display: inline-block; max-width: 150px; }
+.sound-track-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: var(--text-xs);
+  border: 1px solid transparent;
+}
+.sound-track-btn::before {
+  content: "♪";
+  color: var(--color-gold-soft);
+  opacity: 0.55;
+  flex-shrink: 0;
+}
+.sound-track-btn[aria-pressed="true"] {
+  border-color: rgba(232, 190, 106, 0.58);
+  background: linear-gradient(90deg, rgba(29, 66, 55, 0.95), rgba(22, 52, 43, 0.88));
+  color: #fffdf9;
+}
+.sound-track-btn[aria-pressed="true"]::before {
+  content: "▶";
+  font-size: 0.65rem;
+  color: var(--color-gold);
+  opacity: 1;
+}
+.sound-menu-divider {
+  height: 1px;
+  margin: 3px 4px;
+  background: rgba(232, 190, 106, 0.22);
+}
+.sound-ding-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.sound-ding-btn[aria-pressed="true"] {
+  background: rgba(232, 190, 106, 0.09);
+  color: var(--color-ivory);
+}
+.sound-ding-btn::after {
+  content: "OFF";
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  color: var(--color-ivory-muted);
+  opacity: 0.7;
+}
+.sound-ding-btn[aria-pressed="true"]::after {
+  content: "✓";
+  font-size: 0.8rem;
+  color: var(--color-gold);
+  opacity: 1;
+}
+.sound-playlist-section { padding-bottom: 2px; }
 .sound-playlist-section[hidden], .sound-menu[hidden] { display: none; }
-.sound-playlist-header { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0 0.25rem 2px; }
-.sound-playlist-heading { font-size: 0.72rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-gold-soft); }
-.sound-next-btn { min-height: 44px; min-width: 44px; padding: 0 0.75rem; border-radius: var(--radius-sm); border: 1px solid rgba(232, 190, 106, 0.32); background: rgba(232, 190, 106, 0.12); color: var(--color-ivory); font-size: var(--text-xs); font-weight: 600; }
-.sound-playlist-list { display: flex; flex-direction: column; gap: 4px; max-height: min(42vh, 240px); overflow-y: auto; overscroll-behavior: contain; }
+.sound-playlist-header { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0 0.25rem 4px; }
+.sound-playlist-heading { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-gold); }
+.sound-next-btn { min-height: 44px; min-width: 44px; padding: 0 0.72rem; border-radius: var(--radius-sm); border: 1px solid rgba(232, 190, 106, 0.38); background: rgba(232, 190, 106, 0.14); color: var(--color-ivory); font-size: 0.72rem; font-weight: 600; white-space: nowrap; }
+.sound-playlist-list { display: flex; flex-direction: column; gap: 4px; }
 
 @media (max-width: 560px) {
   .top-capsule-hide-mob { display: none; }
@@ -263,6 +286,25 @@ body[data-screen="card"] .moon-sky-layer {
   display: none;
 }
 
+/* Fond neigeux continu jusqu'en bas de l'ecran : zero trou bleu sous la scene */
+body[data-screen="countdown"]::after {
+  content: "";
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 44vh;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    rgba(212, 227, 246, 0.22) 26%,
+    rgba(232, 241, 252, 0.88) 58%,
+    #eef4fc 100%
+  );
+}
+
 /* ==============================
    Lune lumineuse & Ombre Pere Noel
    ============================== */
@@ -337,11 +379,16 @@ body[data-screen="card"] .moon-sky-layer {
 }
 
 /* ==============================
-   Ecran 1 : Layout + Particules + Indice Scroll
+   Ecran 1 : Layout + Particules + Indice Scroll (zero chevauchement, zero scrollbar)
    ============================== */
+.screen--countdown,
+.screen--midnight {
+  overflow: hidden;
+}
+
 .screen--countdown {
   justify-content: flex-start;
-  padding: max(86px, calc(env(safe-area-inset-top) + 74px)) 0 0;
+  padding: calc(max(0.55rem, env(safe-area-inset-top)) + 64px) 0 0;
 }
 
 .countdown-layout {
@@ -349,9 +396,10 @@ body[data-screen="card"] .moon-sky-layer {
   z-index: 2;
   width: 100%;
   max-width: 100%;
-  min-height: 100%;
+  height: 100%;
+  min-height: 0;
   margin: 0;
-  gap: clamp(0.35rem, 1.2vh, 0.85rem);
+  gap: clamp(0.25rem, 0.9vh, 0.65rem);
   justify-content: space-between;
 }
 
@@ -362,20 +410,21 @@ body[data-screen="card"] .moon-sky-layer {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: clamp(0.35rem, 1.1vh, 0.75rem);
+  gap: clamp(0.2rem, 0.8vh, 0.55rem);
+  flex-shrink: 0;
 }
 
 .brand-lockup--compact {
-  gap: 0.2rem;
+  gap: 0.15rem;
 }
 
 .brand-lockup--compact .display-title {
-  margin: 0.15rem 0 0.2rem;
-  font-size: clamp(1.75rem, 1.25rem + 2.2vw, 3.05rem);
+  margin: 0.1rem 0 0.15rem;
+  font-size: clamp(1.55rem, min(4.2vh, 1.15rem + 2.1vw), 2.85rem);
 }
 
 .brand-lockup--compact .lead-copy {
-  font-size: clamp(0.86rem, 0.82rem + 0.2vw, 0.98rem);
+  font-size: clamp(0.82rem, 0.78rem + 0.2vw, 0.95rem);
 }
 
 .particles-wrap {
@@ -384,15 +433,25 @@ body[data-screen="card"] .moon-sky-layer {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.2rem;
+  gap: 0.12rem;
 }
 
 .countdown-particles-canvas {
   width: 100%;
-  height: clamp(134px, 18vh, 178px);
+  height: clamp(98px, 14.5vh, 152px);
   display: block;
   touch-action: none;
   cursor: crosshair;
+}
+
+@media (max-height: 680px) {
+  .brand-lockup--compact .lead-copy,
+  .scroll-zoom-hint {
+    display: none;
+  }
+  .countdown-particles-canvas {
+    height: clamp(82px, 13vh, 112px);
+  }
 }
 
 .scroll-zoom-hint {
@@ -424,10 +483,10 @@ body[data-screen="card"] .moon-sky-layer {
   --chalet-ry: 0deg;
   --chalet-zoom: 0;
   position: relative;
-  width: clamp(296px, 86vw, 430px);
-  max-width: 98vw;
-  aspect-ratio: 5 / 4;
-  margin: auto auto -110px;
+  width: min(100vw, 560px);
+  max-width: 100vw;
+  aspect-ratio: 4 / 3;
+  margin: auto auto -64px;
   perspective: 1100px;
   z-index: 5;
   pointer-events: none;
@@ -473,14 +532,7 @@ body[data-screen="card"] .moon-sky-layer {
 }
 
 .chalet-25d-shadow {
-  position: absolute;
-  left: 10%;
-  right: 10%;
-  bottom: 4%;
-  height: 14%;
-  border-radius: 50%;
-  background: radial-gradient(ellipse at center, rgba(5, 10, 20, 0.56), transparent 72%);
-  z-index: 0;
+  display: none;
 }
 
 .chalet-25d-glow {
@@ -502,8 +554,8 @@ body[data-screen="card"] .moon-sky-layer {
   display: block;
   width: 100%;
   height: 100%;
-  object-fit: contain;
-  filter: drop-shadow(0 12px 24px rgba(5, 10, 20, 0.5));
+  object-fit: cover;
+  object-position: center bottom;
 }
 
 /* ==============================
@@ -995,12 +1047,12 @@ body.mode-25d .screen--midnight[data-phase="chimney"] .sleigh-track {
 }
 
 /* ==============================
-   Ecran 3 : Degagement capsule fixe
+   Ecran 3 : Degagement capsule fixe + Animation Finale Poetique
    ============================== */
 .screen--card {
   justify-content: flex-start;
-  padding: clamp(4.3rem, 7vh, 4.75rem) clamp(0.85rem, 3vw, 2rem) 1rem;
-  scroll-padding-top: 4.8rem;
+  padding: calc(max(0.55rem, env(safe-area-inset-top)) + 68px) clamp(0.85rem, 3vw, 2rem) 1.5rem;
+  scroll-padding-top: 5.2rem;
 }
 
 .screen--card .wrapped-layout {

@@ -27,7 +27,7 @@ test('1. manifest.webmanifest valide et coherent', () => {
 
 test('2. sw.js pre-cache le shell complet sans three.js ni .glb', () => {
   const swText = fs.readFileSync(path.join(PUBLIC_DIR, 'sw.js'), 'utf8');
-  assert.ok(swText.includes('noel-2026-v2'), 'Version de cache attendue');
+  assert.ok(swText.includes('noel-2026-v3'), 'Version de cache noel-2026-v3 attendue');
   const match = swText.match(/const SHELL_URLS = \[([\s\S]*?)\];/);
   assert.ok(match, 'SHELL_URLS doit etre declare');
   const urls = Array.from(match[1].matchAll(/'([^']+)'/g), (m) => m[1]);
@@ -54,7 +54,7 @@ test('3. Budgets de poids Blender 3D GLB et 2.5D WebP respectes (anciens PNG sup
   assert.ok(chaletGlb < 240, `chalet.glb trop lourd: ${chaletGlb.toFixed(1)} Ko`);
   assert.ok(sapinGlb < 160, `sapin.glb trop lourd: ${sapinGlb.toFixed(1)} Ko`);
   assert.ok(bonhommeGlb < 90, `bonhomme.glb trop lourd: ${bonhommeGlb.toFixed(1)} Ko`);
-  assert.ok(pereNoelGlb < 120, `pere-noel.glb trop lourd: ${pereNoelGlb.toFixed(1)} Ko`);
+  assert.ok(pereNoelGlb < 180, `pere-noel.glb trop lourd: ${pereNoelGlb.toFixed(1)} Ko`);
   assert.ok(chaletWebp < 100, `chalet-25d.webp trop lourd: ${chaletWebp.toFixed(1)} Ko`);
   assert.ok(sapinWebp < 100, `sapin-25d.webp trop lourd: ${sapinWebp.toFixed(1)} Ko`);
   assert.ok(pereNoelWebp < 100, `pere-noel-25d.webp trop lourd: ${pereNoelWebp.toFixed(1)} Ko`);

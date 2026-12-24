@@ -116,6 +116,78 @@ def add_sphere(name, radius, loc, scale=(1.0, 1.0, 1.0), segs=10, rings=6, mat=N
     return obj
 
 
+def add_tube_curve(name, pts, radii, segs_ring=10, mat=None):
+    """@brief Construit un tube 3D organique lisse le long d'une courbe de points 3D."""
+    n_pts = len(pts)
+    if n_pts < 2:
+        return None
+    vecs = [Vector(p) for p in pts]
+    tangents = []
+    for i in range(n_pts):
+        if i == 0:
+            t = vecs[1] - vecs[0]
+        elif i == n_pts - 1:
+            t = vecs[-1] - vecs[-2]
+        else:
+            t = vecs[i + 1] - vecs[i - 1]
+        if t.length < 1e-6:
+            t = Vector((0.0, 0.0, 1.0))
+        tangents.append(t.normalized())
+
+    ref = Vector((1.0, 0.0, 0.0)) if abs(tangents[0].x) < 0.85 else Vector((0.0, 1.0, 0.0))
+    normal = (ref - tangents[0] * ref.dot(tangents[0])).normalized()
+
+    verts = []
+    faces = []
+    for i in range(n_pts):
+        t = tangents[i]
+        normal = normal - t * normal.dot(t)
+        if normal.length < 1e-6:
+            fallback = Vector((0.0, 0.0, 1.0)) if abs(t.z) < 0.85 else Vector((1.0, 0.0, 0.0))
+            normal = (fallback - t * fallback.dot(t)).normalized()
+        else:
+            normal.normalize()
+        binorm = t.cross(normal).normalized()
+        r = radii[i]
+        c = vecs[i]
+        for s in range(segs_ring):
+            ang = (2.0 * math.pi * s) / segs_ring
+            offset = (normal * math.cos(ang) + binorm * math.sin(ang)) * r
+            v = c + offset
+            verts.append((v.x, v.y, v.z))
+
+    for i in range(n_pts - 1):
+        r0 = i * segs_ring
+        r1 = (i + 1) * segs_ring
+        for s in range(segs_ring):
+            sn = (s + 1) % segs_ring
+            faces.append((r0 + s, r0 + sn, r1 + sn, r1 + s))
+
+    if radii[0] > 0.002:
+        c0_idx = len(verts)
+        verts.append((vecs[0].x, vecs[0].y, vecs[0].z))
+        for s in range(segs_ring):
+            sn = (s + 1) % segs_ring
+            faces.append((c0_idx, sn, s))
+    if radii[-1] > 0.002:
+        c1_idx = len(verts)
+        verts.append((vecs[-1].x, vecs[-1].y, vecs[-1].z))
+        base = (n_pts - 1) * segs_ring
+        for s in range(segs_ring):
+            sn = (s + 1) % segs_ring
+            faces.append((c1_idx, base + s, base + sn))
+
+    mesh = bpy.data.meshes.new(name)
+    mesh.from_pydata(verts, [], faces)
+    mesh.update()
+    obj = bpy.data.objects.new(name, mesh)
+    bpy.context.collection.objects.link(obj)
+    set_smooth(obj)
+    if mat:
+        assign_mat(obj, mat)
+    return obj
+
+
 def add_scalloped_cone(name, radius_bottom, radius_top, height, loc, verts=18, flutes=7, flute_amp=0.08, mat=None):
     """@brief Cree un cone festonne pour les branches de sapin et la neige."""
     bpy.ops.mesh.primitive_cone_add(
@@ -264,28 +336,24 @@ def add_snow_rock_cluster(name, loc, scale_val, mats, objs):
         objs.append(cap)
 
 
-def build_snow_landscape(mats, objs):
-    """@brief Construit le terrain enneige vallonne blanc doux, les rochers enneiges, congeres et cadeaux."""
-    rings = 8
-    segs = 20
-    radius_max = 4.2
+def build_snow_landscape(mats, objs, wide_backdrop=False):
+    """@brief Construit le terrain enneige fondu sans bord ovale dur, rochers enneiges et cadeaux."""
+    rings = 9
+    segs = 24
+    radius_max = 4.6
     mesh = bpy.data.meshes.new("Chalet_SnowTerrainMesh")
-    verts = [(0.0, 0.0, 0.13)]
+    verts = [(0.0, 0.0, 0.11)]
     faces = []
     for r_idx in range(1, rings + 1):
         t = r_idx / rings
         rad = radius_max * t
+        falloff = 0.5 * (1.0 + math.cos(math.pi * min(1.0, t)))
         for s_idx in range(segs):
             ang = (2.0 * math.pi * s_idx) / segs
             x = rad * math.cos(ang)
-            y = rad * math.sin(ang) * 0.86
-            if rad < 1.55:
-                z = 0.12 + 0.02 * math.sin(x * 1.4)
-            elif rad < 3.55:
-                hill = 0.17 * math.sin(x * 1.15 + 0.4) * math.cos(y * 1.1) + 0.11 * math.cos(ang * 3.0)
-                z = 0.10 + hill * (1.0 - max(0.0, (rad - 3.0) / 0.9))
-            else:
-                z = -0.14
+            y = rad * math.sin(ang) * 0.90
+            ripple = 0.05 * math.sin(x * 1.2 + 0.4) * math.cos(y * 1.1)
+            z = -0.04 + (0.15 + ripple) * falloff
             verts.append((x, y, z))
 
     for s_idx in range(segs):
@@ -305,6 +373,19 @@ def build_snow_landscape(mats, objs):
     set_smooth(terrain)
     assign_mat(terrain, mats["snow"])
     objs.append(terrain)
+
+    if wide_backdrop:
+        # Nappe neigeuse avant + collines douces a l'horizon (zero bord droit ni disque ovale)
+        sheet = add_box("Chalet_WideSnowSheet", (30.0, 13.0, 0.16), (0.0, -2.5, -0.08), mat=mats["snow"])
+        objs.append(sheet)
+        for idx, (hx, hy, sx, sy, sz) in enumerate([
+            (-5.4, 2.8, 5.8, 3.2, 0.72),
+            (5.4, 2.9, 5.8, 3.2, 0.76),
+            (0.0, 3.6, 8.8, 3.4, 0.86),
+            (-3.6, -4.4, 5.8, 3.0, 0.26),
+            (3.8, -4.2, 5.8, 3.0, 0.24),
+        ]):
+            objs.append(add_sphere(f"WideHill_{idx}", 1.0, (hx, hy, -0.06), scale=(sx, sy, sz), segs=12, rings=6, mat=mats["snow"]))
 
     # Congeres douces
     drifts = [
@@ -334,13 +415,17 @@ def build_snow_landscape(mats, objs):
         objs.append(add_sphere(f"{gname}_Bow", 0.042, (gx, gy, gz + gh * 0.5 + 0.042), scale=(1.35, 0.85, 0.65), segs=6, rings=4, mat=rib_mat))
 
 
-def build_chalet_model(include_terrain=True):
-    """@brief Modelise le chalet rouge Noel chaleureux, toit enneige, poutres et guirlande."""
+def build_chalet_model(include_terrain=True, wide_backdrop=False):
+    """@brief Modelise le chalet rouge Noel chaleureux, toit enneige, poutres et guirlande.
+    @param include_terrain Inclut le terrain enneige fondu.
+    @param wide_backdrop Ajoute la nappe neigeuse large pour le rendu 2.5D.
+    @return Liste des objets Blender crees.
+    """
     mats = build_chalet_materials()
     objs = []
 
     if include_terrain:
-        build_snow_landscape(mats, objs)
+        build_snow_landscape(mats, objs, wide_backdrop=wide_backdrop)
     objs.append(add_box("Chalet_StonePlinth", (2.54, 1.96, 0.26), (0.0, 0.0, 0.22), mat=mats["stone"], bevel=0.02))
 
     # Murs rouge Noel + poutres bois fonce
@@ -408,8 +493,8 @@ def build_chalet_model(include_terrain=True):
     objs.append(add_sphere("Chalet_ChimneySnow", 0.26, (0.68, -0.22, 3.12), scale=(1.05, 1.05, 0.46), segs=8, rings=4, mat=mats["snow"]))
 
     # Porte bois fonce + couronne verte + ruban rouge + auvent enneige
-    objs.append(add_box("Chalet_DoorFrame", (0.58, 0.10, 0.96), (0.0, -0.94, 0.80), mat=mats["frame_white"]))
-    objs.append(add_box("Chalet_DoorLeaf", (0.46, 0.08, 0.88), (0.0, -0.935, 0.78), mat=mats["timber"]))
+    objs.append(add_box("Chalet_DoorFrame", (0.58, 0.08, 0.96), (0.0, -0.935, 0.80), mat=mats["frame_white"]))
+    objs.append(add_box("Chalet_DoorLeaf", (0.46, 0.08, 0.88), (0.0, -0.955, 0.78), mat=mats["timber"]))
     objs.append(add_sphere("Chalet_DoorKnob", 0.032, (0.16, -0.985, 0.74), segs=6, rings=4, mat=mats["brass"]))
 
     bpy.ops.mesh.primitive_torus_add(
@@ -610,117 +695,462 @@ def build_bonhomme_model(offset=(0.0, 0.0, 0.0), scale_val=1.0):
 
 
 def build_pere_noel_materials():
-    """@brief Retourne les materiaux du Pere Noel et de son traineau rouge et or."""
+    """@brief Retourne les materiaux PBR soignes du Pere Noel, du traineau sculpte et des 2 rennes."""
     return {
-        "red": make_material("SantaRed", "#B91C2C", roughness=0.42),
-        "gold": make_material("SantaGold", "#E8BE6A", roughness=0.22, metallic=0.86),
-        "white": make_material("SantaWhite", "#FFFDF9", roughness=0.68),
-        "skin": make_material("SantaSkin", "#F5C6A5", roughness=0.58),
-        "pine": make_material("SantaGiftPine", "#164234", roughness=0.48),
-        "deer": make_material("SantaDeer", "#7D4E2D", roughness=0.66),
-        "antler": make_material("SantaAntler", "#4A2516", roughness=0.72),
-        "coal": make_material("SantaCoal", "#181C24", roughness=0.65),
-        "rudolph": make_material("SantaRudolphNose", "#E63946", roughness=0.2, emission_hex="#FF3B4E", emission_strength=2.2),
+        "red": make_material("SantaRed", "#B91C2C", roughness=0.38),
+        "velvet": make_material("SantaVelvet", "#7A111D", roughness=0.62),
+        "gold": make_material("SantaGold", "#E8BE6A", roughness=0.20, metallic=0.88),
+        "white": make_material("SantaWhite", "#FFFDF9", roughness=0.72),
+        "skin": make_material("SantaSkin", "#F6C2A2", roughness=0.54),
+        "rosy": make_material("SantaRosy", "#E97D75", roughness=0.52),
+        "pine": make_material("SantaGiftPine", "#1B5E3F", roughness=0.44),
+        "sack": make_material("SantaSack", "#8C4A27", roughness=0.76),
+        "wood": make_material("SantaWood", "#4A2516", roughness=0.70),
+        "deer": make_material("SantaDeer", "#7E4B2B", roughness=0.58),
+        "deer_cream": make_material("SantaDeerCream", "#F3E2C7", roughness=0.66),
+        "antler": make_material("SantaAntler", "#DEC196", roughness=0.56),
+        "coal": make_material("SantaCoal", "#151922", roughness=0.32),
+        "hoof": make_material("SantaHoof", "#261B16", roughness=0.48),
+        "spark": make_material("SantaEyeSpark", "#FFFFFF", roughness=0.1, emission_hex="#FFFFFF", emission_strength=1.2),
+        "lantern": make_material("SantaLanternGlow", "#FFD970", roughness=0.18, emission_hex="#FFA826", emission_strength=2.8),
+        "rudolph": make_material("SantaRudolphNose", "#D91429", roughness=0.20, emission_hex="#FF1A35", emission_strength=2.5),
     }
 
 
-def add_reindeer(name, offset, mats, objs, is_lead=False):
-    """@brief Ajoute un renne stylise oriente vers -Y."""
-    ox, oy, oz = offset
-    objs.append(add_box(f"{name}_Body", (0.26, 0.56, 0.24), (ox, oy, oz + 0.34), mat=mats["deer"], bevel=0.04))
-    objs.append(add_box(f"{name}_Neck", (0.14, 0.14, 0.28), (ox, oy - 0.22, oz + 0.52), rot=(-0.35, 0.0, 0.0), mat=mats["deer"], bevel=0.02))
-    objs.append(add_box(f"{name}_Head", (0.16, 0.26, 0.15), (ox, oy - 0.32, oz + 0.64), mat=mats["deer"], bevel=0.03))
-    nose_mat = mats["rudolph"] if is_lead else mats["coal"]
-    objs.append(add_sphere(f"{name}_Nose", 0.042, (ox, oy - 0.45, oz + 0.64), segs=8, rings=5, mat=nose_mat))
+def build_sculpted_sleigh_hull(name, profile, wall_thick, mat):
+    """@brief Construit une caisse de traineau courbee lisse a double paroi a partir d'un profil."""
+    verts = []
+    faces = []
+    n = len(profile)
+    # Pour chaque coupe i : 8 sommets (baie G ext, haut G ext, haut G int, fond G, fond D, haut D int, haut D ext, bas D ext)
+    for (y, zb, zt, hw) in profile:
+        hw_in = max(0.08, hw - wall_thick)
+        zb_in = zb + wall_thick * 0.8
+        ring = [
+            (-hw, y, zb),
+            (-hw * 1.04, y, zt),
+            (-hw_in * 1.02, y, zt),
+            (-hw_in * 0.92, y, zb_in),
+            (hw_in * 0.92, y, zb_in),
+            (hw_in * 1.02, y, zt),
+            (hw * 1.04, y, zt),
+            (hw, y, zb),
+        ]
+        verts.extend(ring)
 
-    # 4 pattes dynamiques au galop
-    legs = [(-0.08, -0.20, 0.35), (0.08, -0.20, 0.35), (-0.08, 0.20, -0.35), (0.08, 0.20, -0.35)]
-    for idx, (lx, ly, rot_x) in enumerate(legs):
-        objs.append(add_cylinder(f"{name}_Leg{idx}", 0.032, 0.30, (ox + lx, oy + ly, oz + 0.16), rot=(rot_x, 0.0, 0.0), verts=6, mat=mats["deer"]))
+    for i in range(n - 1):
+        a = i * 8
+        b = (i + 1) * 8
+        for k in range(7):
+            faces.append((a + k, b + k, b + k + 1, a + k + 1))
+        faces.append((a + 7, b + 7, b + 0, a + 0))
 
-    # Bois du renne
+    # Fermetures avant (i=0) et arriere (i=n-1) en paroi pleine courbee
+    faces.extend([(0, 1, 2, 3), (0, 3, 4, 7), (4, 5, 6, 7)])
+    end = (n - 1) * 8
+    faces.extend([(end + 3, end + 2, end + 1, end + 0), (end + 7, end + 4, end + 3, end + 0), (end + 7, end + 6, end + 5, end + 4)])
+
+    mesh = bpy.data.meshes.new(name)
+    mesh.from_pydata(verts, [], faces)
+    mesh.update()
+    obj = bpy.data.objects.new(name, mesh)
+    bpy.context.collection.objects.link(obj)
+    set_smooth(obj)
+    assign_mat(obj, mat)
+    return obj
+
+
+def add_wrapped_gift(prefix, loc, size, rot, box_mat, rib_mat, objs):
+    """@brief Ajoute un paquet cadeau 3D avec couvercle, rubans croises et noeud."""
+    gw, gd, gh = size
+    gx, gy, gz = loc
+    objs.append(add_box(f"{prefix}_Box", (gw, gd, gh), (gx, gy, gz), rot=rot, mat=box_mat))
+    objs.append(add_box(f"{prefix}_RibA", (gw + 0.016, 0.034, gh + 0.016), (gx, gy, gz), rot=rot, mat=rib_mat))
+    objs.append(add_box(f"{prefix}_RibB", (0.034, gd + 0.016, gh + 0.016), (gx, gy, gz), rot=rot, mat=rib_mat))
+    objs.append(add_sphere(f"{prefix}_Bow", 0.036, (gx, gy, gz + gh * 0.52), scale=(1.3, 0.9, 0.65), segs=6, rings=4, mat=rib_mat))
+
+
+def add_sleigh_lantern(prefix, loc, mats, objs):
+    """@brief Ajoute une petite lanterne chaude emissive en laiton dore a l'avant du traineau."""
+    lx, ly, lz = loc
+    objs.append(add_cylinder(f"{prefix}_Base", 0.048, 0.026, (lx, ly, lz - 0.06), verts=8, mat=mats["gold"]))
+    objs.append(add_cylinder(f"{prefix}_Glass", 0.042, 0.095, (lx, ly, lz), verts=8, mat=mats["lantern"]))
+    objs.append(add_cone(f"{prefix}_Roof", 0.062, 0.012, 0.055, (lx, ly, lz + 0.072), verts=8, mat=mats["gold"]))
+    objs.append(add_sphere(f"{prefix}_Finial", 0.016, (lx, ly, lz + 0.106), segs=6, rings=4, mat=mats["gold"]))
+
+
+def build_santa_torso_and_arms(mats, objs, sy):
+    """@brief Modelise le buste rondelet du Pere Noel, fourrures, ceinture a boucle or et bras."""
     for side in (-1, 1):
-        objs.append(add_cylinder(f"{name}_Ant{side}", 0.016, 0.24, (ox + side * 0.08, oy - 0.24, oz + 0.80), rot=(-0.2, side * 0.38, 0.0), verts=6, mat=mats["antler"]))
+        objs.append(add_cylinder(f"Santa_Boot_{side}", 0.076, 0.20, (side * 0.12, sy - 0.22, 0.36), rot=(0.35, 0.0, 0.0), verts=7, mat=mats["coal"]))
+
+    objs.append(add_sphere("Santa_Belly", 0.285, (0.0, sy, 0.64), scale=(1.04, 0.96, 1.12), segs=10, rings=7, mat=mats["red"]))
+    objs.append(add_sphere("Santa_Chest", 0.235, (0.0, sy + 0.01, 0.84), scale=(1.06, 0.92, 0.92), segs=10, rings=7, mat=mats["red"]))
+
+    bpy.ops.mesh.primitive_torus_add(
+        major_radius=0.26, minor_radius=0.048, major_segments=12, minor_segments=5, location=(0.0, sy, 0.46),
+    )
+    hem = bpy.context.active_object
+    hem.name = "Santa_CoatHemFur"
+    set_smooth(hem)
+    assign_mat(hem, mats["white"])
+    objs.append(hem)
+
+    objs.append(
+        add_tube_curve(
+            "Santa_FrontFurTrim",
+            [(0.0, sy - 0.26, 0.48), (0.0, sy - 0.295, 0.68), (0.0, sy - 0.24, 0.92)],
+            [0.044, 0.046, 0.048], segs_ring=6, mat=mats["white"],
+        )
+    )
+    bpy.ops.mesh.primitive_torus_add(
+        major_radius=0.175, minor_radius=0.056, major_segments=12, minor_segments=5,
+        location=(0.0, sy - 0.01, 0.96), rotation=(0.14, 0.0, 0.0),
+    )
+    collar = bpy.context.active_object
+    collar.name = "Santa_CollarFur"
+    set_smooth(collar)
+    assign_mat(collar, mats["white"])
+    objs.append(collar)
+
+    bpy.ops.mesh.primitive_torus_add(
+        major_radius=0.272, minor_radius=0.036, major_segments=12, minor_segments=5,
+        location=(0.0, sy, 0.63), rotation=(0.06, 0.0, 0.0),
+    )
+    belt = bpy.context.active_object
+    belt.name = "Santa_Belt"
+    set_smooth(belt)
+    assign_mat(belt, mats["coal"])
+    objs.append(belt)
+    objs.append(add_box("Santa_BuckleOuter", (0.115, 0.036, 0.095), (0.0, sy - 0.298, 0.63), mat=mats["gold"], bevel=0.01))
+    objs.append(add_box("Santa_BuckleInner", (0.062, 0.040, 0.052), (0.0, sy - 0.301, 0.63), mat=mats["coal"]))
+
+    for side in (-1, 1):
+        hx, hy, hz_hand = side * 0.18, sy - 0.40, 0.78
+        objs.append(
+            add_tube_curve(
+                f"Santa_Arm_{side}",
+                [(side * 0.23, sy - 0.01, 0.88), (side * 0.25, sy - 0.20, 0.82), (hx, hy, hz_hand)],
+                [0.076, 0.068, 0.058], segs_ring=7, mat=mats["red"],
+            )
+        )
+        bpy.ops.mesh.primitive_torus_add(
+            major_radius=0.058, minor_radius=0.028, major_segments=8, minor_segments=5,
+            location=(hx, hy + 0.03, hz_hand + 0.005), rotation=(math.pi * 0.45, 0.0, side * 0.2),
+        )
+        cuff = bpy.context.active_object
+        cuff.name = f"Santa_Cuff_{side}"
+        set_smooth(cuff)
+        assign_mat(cuff, mats["white"])
+        objs.append(cuff)
+        objs.append(add_sphere(f"Santa_Mitten_{side}", 0.054, (hx, hy - 0.04, hz_hand), scale=(0.92, 1.18, 0.88), segs=7, rings=5, mat=mats["velvet"]))
+
+
+def build_santa_character(mats, objs):
+    """@brief Modelise le Pere Noel 3D expressif complet (corps, visage, barbe et bonnet courbe)."""
+    sy = -0.05
+    hz = 1.13
+    build_santa_torso_and_arms(mats, objs, sy)
+
+    objs.append(add_sphere("Santa_Head", 0.178, (0.0, sy - 0.01, hz), scale=(1.02, 0.98, 1.04), segs=10, rings=7, mat=mats["skin"]))
+    for side in (-1, 1):
+        objs.append(add_sphere(f"Santa_Ear_{side}", 0.038, (side * 0.176, sy + 0.01, hz - 0.01), scale=(0.65, 0.85, 1.1), segs=6, rings=4, mat=mats["skin"]))
+        objs.append(add_sphere(f"Santa_Cheek_{side}", 0.046, (side * 0.105, sy - 0.155, hz - 0.025), scale=(1.1, 0.72, 0.88), segs=7, rings=5, mat=mats["rosy"]))
+        objs.append(add_sphere(f"Santa_Eye_{side}", 0.024, (side * 0.064, sy - 0.172, hz + 0.032), segs=6, rings=5, mat=mats["coal"]))
+        objs.append(add_sphere(f"Santa_EyeSpark_{side}", 0.008, (side * 0.057, sy - 0.193, hz + 0.040), segs=5, rings=4, mat=mats["spark"]))
+        objs.append(
+            add_tube_curve(
+                f"Santa_Brow_{side}",
+                [(side * 0.032, sy - 0.172, hz + 0.072), (side * 0.068, sy - 0.176, hz + 0.082), (side * 0.102, sy - 0.162, hz + 0.068)],
+                [0.015, 0.017, 0.013], segs_ring=5, mat=mats["white"],
+            )
+        )
+    objs.append(add_sphere("Santa_Nose", 0.038, (0.0, sy - 0.192, hz - 0.005), scale=(1.08, 0.95, 0.92), segs=7, rings=5, mat=mats["rosy"]))
+
+    beard_lobes = [
+        ("Center", (0.0, sy - 0.165, hz - 0.13), (0.145, 0.115, 0.155)),
+        ("LowTip", (0.0, sy - 0.185, hz - 0.24), (0.105, 0.088, 0.115)),
+        ("MidL", (-0.095, sy - 0.135, hz - 0.11), (0.095, 0.088, 0.125)),
+        ("MidR", (0.095, sy - 0.135, hz - 0.11), (0.095, 0.088, 0.125)),
+        ("JawL", (-0.145, sy - 0.075, hz - 0.05), (0.072, 0.078, 0.105)),
+        ("JawR", (0.145, sy - 0.075, hz - 0.05), (0.072, 0.078, 0.105)),
+        ("ChinL", (-0.062, sy - 0.175, hz - 0.195), (0.078, 0.074, 0.095)),
+        ("ChinR", (0.062, sy - 0.175, hz - 0.195), (0.078, 0.074, 0.095)),
+    ]
+    for bname, bloc, bsc in beard_lobes:
+        objs.append(add_sphere(f"Santa_Beard_{bname}", 1.0, bloc, scale=bsc, segs=7, rings=5, mat=mats["white"]))
+
+    for side in (-1, 1):
+        objs.append(
+            add_tube_curve(
+                f"Santa_Mustache_{side}",
+                [(side * 0.012, sy - 0.196, hz - 0.042), (side * 0.068, sy - 0.198, hz - 0.054), (side * 0.126, sy - 0.172, hz - 0.040)],
+                [0.030, 0.026, 0.014], segs_ring=6, mat=mats["white"],
+            )
+        )
+
+    bpy.ops.mesh.primitive_torus_add(
+        major_radius=0.176, minor_radius=0.052, major_segments=12, minor_segments=5,
+        location=(0.0, sy + 0.005, hz + 0.105), rotation=(-0.18, 0.04, 0.0),
+    )
+    brim = bpy.context.active_object
+    brim.name = "Santa_HatBrim"
+    set_smooth(brim)
+    assign_mat(brim, mats["white"])
+    objs.append(brim)
+
+    objs.append(
+        add_tube_curve(
+            "Santa_HatCone",
+            [
+                (0.0, sy + 0.01, hz + 0.12), (0.02, sy + 0.06, hz + 0.25),
+                (0.07, sy + 0.18, hz + 0.33), (0.13, sy + 0.31, hz + 0.29), (0.16, sy + 0.39, hz + 0.20),
+            ],
+            [0.168, 0.132, 0.088, 0.048, 0.020], segs_ring=9, mat=mats["red"],
+        )
+    )
+    objs.append(add_sphere("Santa_HatPompon", 0.068, (0.17, sy + 0.41, hz + 0.18), segs=8, rings=6, mat=mats["white"]))
+
+
+def add_reindeer_antlers_and_harness(name, offset, mats, objs):
+    """@brief Ajoute les grands bois ramifies beiges et le harnais rouge a grelots dores."""
+    ox, oy, oz = offset
+    for side in (-1, 1):
+        objs.append(
+            add_tube_curve(
+                f"{name}_AntlerMain_{side}",
+                [
+                    (ox + side * 0.048, oy - 0.37, oz + 0.84), (ox + side * 0.12, oy - 0.31, oz + 0.96),
+                    (ox + side * 0.19, oy - 0.22, oz + 1.08), (ox + side * 0.21, oy - 0.26, oz + 1.20),
+                ],
+                [0.022, 0.019, 0.015, 0.007], segs_ring=5, mat=mats["antler"],
+            )
+        )
+        objs.append(add_tube_curve(f"{name}_AntlerBrow_{side}", [(ox + side * 0.10, oy - 0.33, oz + 0.93), (ox + side * 0.13, oy - 0.43, oz + 0.98)], [0.014, 0.006], segs_ring=5, mat=mats["antler"]))
+        objs.append(add_tube_curve(f"{name}_AntlerMid_{side}", [(ox + side * 0.16, oy - 0.26, oz + 1.03), (ox + side * 0.24, oy - 0.32, oz + 1.11)], [0.013, 0.006], segs_ring=5, mat=mats["antler"]))
+        objs.append(add_tube_curve(f"{name}_AntlerBack_{side}", [(ox + side * 0.19, oy - 0.23, oz + 1.09), (ox + side * 0.16, oy - 0.14, oz + 1.17)], [0.012, 0.005], segs_ring=5, mat=mats["antler"]))
+
+    bpy.ops.mesh.primitive_torus_add(
+        major_radius=0.118, minor_radius=0.024, major_segments=10, minor_segments=5,
+        location=(ox, oy - 0.27, oz + 0.50), rotation=(0.68, 0.0, 0.0),
+    )
+    collar = bpy.context.active_object
+    collar.name = f"{name}_Collar"
+    set_smooth(collar)
+    assign_mat(collar, mats["red"])
+    objs.append(collar)
+
+    bpy.ops.mesh.primitive_torus_add(
+        major_radius=0.172, minor_radius=0.018, major_segments=10, minor_segments=5,
+        location=(ox, oy - 0.06, oz + 0.39), rotation=(math.pi * 0.5, 0.0, 0.0),
+    )
+    cinch = bpy.context.active_object
+    cinch.name = f"{name}_Cinch"
+    set_smooth(cinch)
+    assign_mat(cinch, mats["red"])
+    objs.append(cinch)
+
+    for b_ang in (-0.95, -0.35, 0.35, 0.95):
+        bx = ox + 0.132 * math.sin(b_ang)
+        by = oy - 0.27 - 0.105 * math.cos(b_ang)
+        bz = oz + 0.49 - 0.075 * math.cos(b_ang)
+        objs.append(add_sphere(f"{name}_Bell_{b_ang:.2f}", 0.024, (bx, by, bz), segs=5, rings=4, mat=mats["gold"]))
+
+
+def add_reindeer(name, offset, mats, objs, is_lead=False):
+    """@brief Modelise un renne 3D dynamique au galop aerien (-Y avant) avec bois et grelots."""
+    ox, oy, oz = offset
+    objs.append(add_sphere(f"{name}_Chest", 0.172, (ox, oy - 0.17, oz + 0.38), scale=(0.90, 1.08, 1.04), segs=8, rings=6, mat=mats["deer"]))
+    objs.append(add_sphere(f"{name}_Torso", 0.165, (ox, oy + 0.05, oz + 0.39), scale=(0.88, 1.55, 0.96), segs=8, rings=6, mat=mats["deer"]))
+    objs.append(add_sphere(f"{name}_Rump", 0.158, (ox, oy + 0.28, oz + 0.40), scale=(0.90, 1.08, 0.98), segs=8, rings=6, mat=mats["deer"]))
+    objs.append(add_sphere(f"{name}_CreamBreast", 0.132, (ox, oy - 0.28, oz + 0.35), scale=(0.74, 0.85, 0.92), segs=8, rings=5, mat=mats["deer_cream"]))
+    objs.append(add_sphere(f"{name}_BellyCream", 0.120, (ox, oy + 0.04, oz + 0.30), scale=(0.68, 1.55, 0.50), segs=7, rings=5, mat=mats["deer_cream"]))
+    objs.append(add_tube_curve(f"{name}_Tail", [(ox, oy + 0.41, oz + 0.44), (ox, oy + 0.49, oz + 0.52), (ox, oy + 0.52, oz + 0.59)], [0.045, 0.052, 0.018], segs_ring=6, mat=mats["white"]))
+
+    objs.append(add_tube_curve(f"{name}_Neck", [(ox, oy - 0.22, oz + 0.43), (ox, oy - 0.31, oz + 0.58), (ox, oy - 0.37, oz + 0.72)], [0.115, 0.092, 0.076], segs_ring=8, mat=mats["deer"]))
+    objs.append(add_sphere(f"{name}_Head", 0.112, (ox, oy - 0.40, oz + 0.76), scale=(0.88, 1.08, 0.96), segs=9, rings=6, mat=mats["deer"]))
+    objs.append(add_tube_curve(f"{name}_Snout", [(ox, oy - 0.46, oz + 0.75), (ox, oy - 0.56, oz + 0.73), (ox, oy - 0.62, oz + 0.725)], [0.078, 0.060, 0.046], segs_ring=7, mat=mats["deer"]))
+    nose_mat = mats["rudolph"] if is_lead else mats["coal"]
+    objs.append(add_sphere(f"{name}_Nose", 0.048 if is_lead else 0.036, (ox, oy - 0.645, oz + 0.73), segs=8, rings=6, mat=nose_mat))
+
+    for side in (-1, 1):
+        objs.append(add_sphere(f"{name}_Eye_{side}", 0.022, (ox + side * 0.084, oy - 0.45, oz + 0.785), segs=6, rings=4, mat=mats["coal"]))
+        objs.append(add_sphere(f"{name}_EyeSpark_{side}", 0.007, (ox + side * 0.092, oy - 0.465, oz + 0.793), segs=5, rings=4, mat=mats["spark"]))
+        objs.append(add_tube_curve(f"{name}_Ear_{side}", [(ox + side * 0.075, oy - 0.35, oz + 0.82), (ox + side * 0.145, oy - 0.31, oz + 0.87), (ox + side * 0.185, oy - 0.28, oz + 0.89)], [0.026, 0.034, 0.010], segs_ring=5, mat=mats["deer"]))
+
+    add_reindeer_antlers_and_harness(name, offset, mats, objs)
+
+    for side in (-1, 1):
+        fwd = 0.04 * side
+        leg_pts = [(ox + side * 0.10, oy - 0.22, oz + 0.30), (ox + side * 0.105, oy - 0.36 + fwd, oz + 0.17), (ox + side * 0.095, oy - 0.20 + fwd, oz + 0.09)]
+        objs.append(add_tube_curve(f"{name}_FrontLeg_{side}", leg_pts, [0.048, 0.032, 0.024], segs_ring=6, mat=mats["deer"]))
+        objs.append(add_sphere(f"{name}_FrontHoof_{side}", 0.028, (ox + side * 0.095, oy - 0.17 + fwd, oz + 0.08), scale=(0.85, 1.25, 0.75), segs=6, rings=4, mat=mats["hoof"]))
+
+        lag = -0.04 * side
+        h_pts = [(ox + side * 0.10, oy + 0.27, oz + 0.34), (ox + side * 0.105, oy + 0.46 + lag, oz + 0.24), (ox + side * 0.095, oy + 0.68 + lag, oz + 0.18)]
+        objs.append(add_tube_curve(f"{name}_HindLeg_{side}", h_pts, [0.056, 0.034, 0.023], segs_ring=6, mat=mats["deer"]))
+        objs.append(add_sphere(f"{name}_HindHoof_{side}", 0.028, (ox + side * 0.095, oy + 0.71 + lag, oz + 0.17), scale=(0.85, 1.3, 0.75), segs=6, rings=4, mat=mats["hoof"]))
 
 
 def build_pere_noel_model():
-    """@brief Modelise le Pere Noel 3D en manteau rouge, traineau rouge & or et 2 rennes (-Y avant)."""
+    """@brief Modelise le traineau sculpte rouge carmin & or, le Pere Noel 3D et ses 2 rennes au galop."""
     mats = build_pere_noel_materials()
     objs = []
 
-    # Patins dores du traineau
+    # 1. Caisse du traineau sculptee aux flancs courbes elegants + moulures dorees
+    sleigh_profile = [
+        (-0.76, 0.56, 0.76, 0.38),
+        (-0.82, 0.46, 0.70, 0.41),
+        (-0.68, 0.32, 0.64, 0.44),
+        (-0.42, 0.25, 0.54, 0.46),
+        (-0.10, 0.24, 0.50, 0.47),
+        (0.24, 0.25, 0.56, 0.47),
+        (0.56, 0.29, 0.72, 0.45),
+        (0.82, 0.38, 0.92, 0.42),
+        (0.95, 0.54, 1.04, 0.38),
+    ]
+    objs.append(build_sculpted_sleigh_hull("Sleigh_SculptedHull", sleigh_profile, 0.055, mats["red"]))
+    objs.append(add_box("Sleigh_FloorWood", (0.76, 1.32, 0.04), (0.0, 0.06, 0.28), mat=mats["wood"]))
+
+    # Banquette capitonnee en velours carmin fonce
+    objs.append(add_box("Sleigh_SeatCushion", (0.74, 0.42, 0.11), (0.0, 0.10, 0.35), mat=mats["velvet"]))
+    objs.append(add_box("Sleigh_SeatBack", (0.72, 0.11, 0.36), (0.0, 0.30, 0.54), rot=(-0.20, 0.0, 0.0), mat=mats["velvet"]))
+
+    # Moulures et bordures dorees le long des flancs courbes + barre frontale doree
     for side in (-1, 1):
-        sx = side * 0.38
-        objs.append(add_box(f"Sleigh_Runner_{side}", (0.05, 1.48, 0.05), (sx, 0.12, 0.05), mat=mats["gold"]))
-        objs.append(add_box(f"Sleigh_RunnerTip_{side}", (0.05, 0.32, 0.05), (sx, -0.68, 0.14), rot=(-0.62, 0.0, 0.0), mat=mats["gold"]))
-        objs.append(add_box(f"Sleigh_StrutF_{side}", (0.04, 0.05, 0.20), (sx, -0.34, 0.16), mat=mats["gold"]))
-        objs.append(add_box(f"Sleigh_StrutB_{side}", (0.04, 0.05, 0.20), (sx, 0.44, 0.16), mat=mats["gold"]))
+        rim_pts = [(side * hw * 1.04, y, zt + 0.012) for (y, _zb, zt, hw) in sleigh_profile]
+        rim_pts.insert(0, (side * 0.37, -0.70, 0.70))
+        rim_radii = [0.024] + [0.028] * len(sleigh_profile)
+        objs.append(add_tube_curve(f"Sleigh_GoldRim_{side}", rim_pts, rim_radii, segs_ring=6, mat=mats["gold"]))
 
-    # Caisse du traineau rouge carmin + bordure or
-    objs.append(add_box("Sleigh_Base", (0.76, 1.18, 0.14), (0.0, 0.12, 0.28), mat=mats["red"], bevel=0.02))
-    objs.append(add_box("Sleigh_Back", (0.78, 0.12, 0.56), (0.0, 0.66, 0.58), rot=(-0.22, 0.0, 0.0), mat=mats["red"], bevel=0.02))
-    objs.append(add_box("Sleigh_Front", (0.76, 0.10, 0.38), (0.0, -0.44, 0.46), rot=(0.25, 0.0, 0.0), mat=mats["red"], bevel=0.02))
+        relief_pts = [(side * (hw + 0.012), y, 0.5 * (zb + zt)) for (y, zb, zt, hw) in sleigh_profile[1:-1]]
+        objs.append(add_tube_curve(f"Sleigh_SideMolding_{side}", relief_pts, [0.018] * len(relief_pts), segs_ring=5, mat=mats["gold"]))
+
+    objs.append(add_cylinder("Sleigh_FrontScrollBar", 0.026, 0.78, (0.0, -0.76, 0.76), rot=(0.0, math.pi * 0.5, 0.0), verts=7, mat=mats["gold"]))
+
+    # Longs patins metalliques dores recourbes en volute a l'avant + montants forges
     for side in (-1, 1):
-        objs.append(add_box(f"Sleigh_Side_{side}", (0.07, 1.12, 0.36), (side * 0.36, 0.12, 0.48), mat=mats["red"]))
-        objs.append(add_box(f"Sleigh_Trim_{side}", (0.08, 1.16, 0.05), (side * 0.36, 0.12, 0.66), mat=mats["gold"]))
+        sx = side * 0.40
+        runner_pts = [
+            (sx, 1.06, 0.22),
+            (sx, 0.86, 0.06),
+            (sx, 0.45, 0.04),
+            (sx, -0.52, 0.04),
+            (sx, -0.82, 0.11),
+            (sx, -1.00, 0.28),
+            (sx, -1.05, 0.48),
+            (sx, -0.96, 0.64),
+            (sx, -0.82, 0.66),
+            (sx, -0.76, 0.56),
+            (sx, -0.84, 0.50),
+        ]
+        runner_radii = [0.020, 0.028, 0.030, 0.030, 0.028, 0.026, 0.024, 0.022, 0.020, 0.018, 0.024]
+        objs.append(add_tube_curve(f"Sleigh_RunnerVolute_{side}", runner_pts, runner_radii, segs_ring=6, mat=mats["gold"]))
 
-    # Sac de cadeaux a l'arriere
-    objs.append(add_sphere("Santa_Sack", 0.30, (0.0, 0.42, 0.56), scale=(1.05, 0.95, 1.12), segs=10, rings=6, mat=mats["pine"]))
-    objs.append(add_box("Santa_Gift1", (0.20, 0.20, 0.18), (-0.14, 0.36, 0.80), rot=(0.15, 0.2, 0.3), mat=mats["red"]))
-    objs.append(add_box("Santa_Gift2", (0.18, 0.18, 0.16), (0.14, 0.44, 0.78), rot=(-0.1, -0.2, -0.4), mat=mats["gold"]))
-    objs.append(add_box("Santa_Gift3", (0.16, 0.16, 0.14), (0.0, 0.28, 0.82), rot=(0.2, 0.0, 0.2), mat=mats["white"]))
+        for idx, sy_strut in enumerate((-0.44, 0.06, 0.56)):
+            strut_pts = [
+                (sx, sy_strut, 0.05),
+                (sx * 0.98, sy_strut + 0.05 * (1 if idx == 0 else -1), 0.16),
+                (sx * 0.94, sy_strut, 0.27),
+            ]
+            objs.append(add_tube_curve(f"Sleigh_Strut_{side}_{idx}", strut_pts, [0.022, 0.020, 0.024], segs_ring=5, mat=mats["gold"]))
 
-    # Pere Noel au centre avant du traineau
-    objs.append(add_cylinder("Santa_Torso", 0.24, 0.46, (0.0, -0.06, 0.62), verts=10, mat=mats["red"]))
-    objs.append(add_cylinder("Santa_Belt", 0.248, 0.08, (0.0, -0.06, 0.54), verts=10, mat=mats["coal"]))
-    objs.append(add_box("Santa_Buckle", (0.10, 0.04, 0.08), (0.0, -0.30, 0.54), mat=mats["gold"]))
-    objs.append(add_sphere("Santa_Head", 0.16, (0.0, -0.06, 0.96), segs=10, rings=6, mat=mats["skin"]))
-    objs.append(add_sphere("Santa_Beard", 0.15, (0.0, -0.14, 0.88), scale=(1.0, 0.75, 1.1), segs=8, rings=5, mat=mats["white"]))
-    objs.append(add_cone("Santa_Hat", 0.16, 0.02, 0.30, (0.0, -0.02, 1.18), rot=(0.26, 0.0, 0.0), verts=10, mat=mats["red"]))
-    objs.append(add_sphere("Santa_Pompon", 0.05, (0.0, 0.04, 1.32), segs=6, rings=4, mat=mats["white"]))
+    for sy_bar in (-0.44, 0.56):
+        objs.append(add_cylinder(f"Sleigh_CrossBar_{sy_bar:.2f}", 0.020, 0.80, (0.0, sy_bar, 0.12), rot=(0.0, math.pi * 0.5, 0.0), verts=7, mat=mats["gold"]))
 
-    # Rênes dorees + 2 rennes en tete
+    # Petites lanternes chaudes emissives a l'avant
     for side in (-1, 1):
-        objs.append(add_cylinder(f"Sleigh_Rein_{side}", 0.012, 1.65, (side * 0.24, -1.25, 0.58), rot=(math.pi * 0.5 + 0.08, 0.0, 0.0), verts=5, mat=mats["gold"]))
+        add_sleigh_lantern(f"Sleigh_Lantern_{side}", (side * 0.45, -0.66, 0.72), mats, objs)
 
-    add_reindeer("Reindeer_1", (-0.28, -1.45, 0.18), mats, objs, is_lead=False)
-    add_reindeer("Reindeer_2", (0.28, -2.05, 0.26), mats, objs, is_lead=True)
+    # Grande hotte bombee a l'arriere remplie de paquets cadeaux colores avec rubans
+    objs.append(add_sphere("Santa_SackBody", 0.36, (0.0, 0.54, 0.66), scale=(1.10, 0.98, 1.15), segs=9, rings=6, mat=mats["sack"]))
+    bpy.ops.mesh.primitive_torus_add(
+        major_radius=0.22, minor_radius=0.026, major_segments=9, minor_segments=4,
+        location=(0.0, 0.52, 0.94), rotation=(-0.12, 0.0, 0.0),
+    )
+    rope = bpy.context.active_object
+    rope.name = "Santa_SackCord"
+    set_smooth(rope)
+    assign_mat(rope, mats["gold"])
+    objs.append(rope)
+
+    add_wrapped_gift("SackGift_1", (-0.17, 0.46, 0.98), (0.22, 0.22, 0.20), (0.18, 0.14, 0.28), mats["red"], mats["gold"], objs)
+    add_wrapped_gift("SackGift_2", (0.16, 0.52, 0.97), (0.21, 0.20, 0.19), (-0.14, -0.18, -0.32), mats["pine"], mats["gold"], objs)
+    add_wrapped_gift("SackGift_3", (0.0, 0.36, 1.02), (0.19, 0.19, 0.18), (0.22, -0.08, 0.15), mats["gold"], mats["red"], objs)
+    add_wrapped_gift("SackGift_4", (-0.04, 0.68, 1.03), (0.18, 0.18, 0.17), (-0.22, 0.12, -0.18), mats["white"], mats["red"], objs)
+    add_wrapped_gift("SackGift_5", (0.24, 0.35, 0.84), (0.17, 0.17, 0.16), (0.10, 0.25, 0.40), mats["red"], mats["white"], objs)
+
+    # 2. Pere Noel 3D expressif au poste de pilotage
+    build_santa_character(mats, objs)
+
+    # 3. Attelage de 2 rennes 3D dynamiques au galop + renes fines dorees
+    r1_pos = (-0.34, -1.68, 0.18)
+    r2_pos = (0.32, -2.32, 0.26)
+    add_reindeer("Reindeer_1", r1_pos, mats, objs, is_lead=False)
+    add_reindeer("Reindeer_2", r2_pos, mats, objs, is_lead=True)
+
+    rein_specs = [
+        ("Sleigh_Rein_L", (-0.18, -0.49, 0.78), (-0.30, -1.08, 0.64), (r1_pos[0], r1_pos[1] - 0.26, r1_pos[2] + 0.50)),
+        ("Sleigh_Rein_R", (0.18, -0.49, 0.78), (0.28, -1.28, 0.66), (r2_pos[0], r2_pos[1] - 0.26, r2_pos[2] + 0.50)),
+        ("Sleigh_Trace_L", (-0.35, -0.78, 0.56), (-0.35, -1.25, 0.48), (r1_pos[0] + 0.10, r1_pos[1] - 0.06, r1_pos[2] + 0.40)),
+        ("Sleigh_Trace_R", (0.35, -0.78, 0.56), (0.34, -1.52, 0.52), (r2_pos[0] - 0.10, r2_pos[1] - 0.06, r2_pos[2] + 0.40)),
+    ]
+    for rname, p0, p1, p2 in rein_specs:
+        objs.append(add_tube_curve(rname, [p0, p1, p2], [0.013, 0.012, 0.013], segs_ring=5, mat=mats["gold"]))
+
     return objs
 
 
-def export_glb(objs, filepath):
-    """@brief Fusionne les maillages par materiau et exporte un GLB Y-up leger."""
-    mesh_objs = [o for o in objs if o.type == "MESH"]
+def export_glb(objs, filepath, group_prefixes=()):
+    """@brief Fusionne les maillages par groupe logique et materiau puis exporte un GLB Y-up leger."""
+    mesh_objs = [o for o in objs if o is not None and o.type == "MESH"]
     bpy.ops.object.select_all(action="DESELECT")
     for obj in mesh_objs:
         obj.select_set(True)
     bpy.ops.object.parent_clear(type="CLEAR_KEEP_TRANSFORM")
 
-    by_mat = {}
+    by_bucket = {}
     for obj in mesh_objs:
         mat_key = obj.data.materials[0].name if obj.data.materials else "Default"
-        by_mat.setdefault(mat_key, []).append(obj)
+        grp = "Main"
+        for pref in group_prefixes:
+            if obj.name.startswith(pref):
+                grp = pref
+                break
+        by_bucket.setdefault((grp, mat_key), []).append(obj)
 
-    merged = []
-    for group in by_mat.values():
+    roots = {}
+    for pref in group_prefixes:
+        empty = bpy.data.objects.new(f"{pref}_Group", None)
+        bpy.context.collection.objects.link(empty)
+        roots[pref] = empty
+
+    merged = list(roots.values())
+    for (grp, mat_key), group in by_bucket.items():
         bpy.ops.object.select_all(action="DESELECT")
         for obj in group:
             obj.select_set(True)
         bpy.context.view_layer.objects.active = group[0]
         if len(group) > 1:
             bpy.ops.object.join()
-        merged.append(bpy.context.view_layer.objects.active)
+        joined = bpy.context.view_layer.objects.active
+        joined.name = f"{grp}_{mat_key}"
+        if grp in roots:
+            joined.parent = roots[grp]
+        merged.append(joined)
 
     bpy.ops.object.select_all(action="DESELECT")
     for obj in merged:
         obj.select_set(True)
-    bpy.context.view_layer.objects.active = merged[0]
+    bpy.context.view_layer.objects.active = merged[-1]
     bpy.ops.export_scene.gltf(
         filepath=filepath,
         export_format="GLB",
         use_selection=True,
         export_yup=True,
         export_apply=True,
+        export_texcoords=False,
+        export_tangents=False,
         export_materials="EXPORT",
         export_draco_mesh_compression_enable=False,
     )
@@ -813,21 +1243,21 @@ def main():
     chalet_glb = os.path.join(OUT_3D_DIR, "chalet.glb")
     export_glb(chalet_objs, chalet_glb)
 
-    # 1b. Rendu composite 2.5D WebP pour mobile (chalet + 2 sapins + 2 bonhommes bien eclaires)
+    # 1b. Rendu composite 2.5D WebP pour secours basse RAM (neige integrale sans disque ovale coupe)
     clear_scene()
-    build_chalet_model(include_terrain=True)
-    build_sapin_model(offset=(-2.2, -0.35, 0.12), scale_val=0.68)
-    build_sapin_model(offset=(2.15, -0.25, 0.12), scale_val=0.72)
-    build_bonhomme_model(offset=(-1.42, -1.68, 0.14), scale_val=0.58)
-    build_bonhomme_model(offset=(1.38, -1.62, 0.14), scale_val=0.56)
+    build_chalet_model(include_terrain=True, wide_backdrop=True)
+    build_sapin_model(offset=(-2.35, -0.35, 0.04), scale_val=0.70)
+    build_sapin_model(offset=(2.30, -0.25, 0.04), scale_val=0.74)
+    build_bonhomme_model(offset=(-1.42, -1.68, 0.05), scale_val=0.58)
+    build_bonhomme_model(offset=(1.38, -1.62, 0.05), scale_val=0.56)
     chalet_webp = os.path.join(OUT_25D_DIR, "chalet-25d.webp")
     render_25d_webp(
         chalet_webp,
         900,
         680,
-        cam_loc=(2.10, -8.80, 2.75),
-        target_loc=(0.0, -0.20, 1.15),
-        lens_mm=34.0,
+        cam_loc=(1.60, -8.60, 2.55),
+        target_loc=(0.0, -0.20, 1.05),
+        lens_mm=35.0,
         warm_lights=[
             (-0.74, -1.30, 0.96, 36.0, "#FFD27A", 0.35),
             (0.74, -1.30, 0.96, 36.0, "#FFD27A", 0.35),
@@ -860,24 +1290,25 @@ def main():
     bonhomme_glb = os.path.join(OUT_3D_DIR, "bonhomme.glb")
     export_glb(bonhomme_objs, bonhomme_glb)
 
-    # 4. Pere Noel & Traineau 3D + rendu 2.5D WebP
+    # 4. Pere Noel & Traineau 3D expert + rendu 2.5D WebP
     clear_scene()
     santa_objs = build_pere_noel_model()
     santa_webp = os.path.join(OUT_25D_DIR, "pere-noel-25d.webp")
     render_25d_webp(
         santa_webp,
-        800,
-        560,
-        cam_loc=(-2.95, -4.15, 1.85),
-        target_loc=(0.0, -0.68, 0.58),
-        lens_mm=38.0,
+        840,
+        580,
+        cam_loc=(-3.55, -4.55, 1.88),
+        target_loc=(0.0, -0.92, 0.64),
+        lens_mm=37.0,
         warm_lights=[
-            (0.32, -2.55, 0.72, 22.0, "#FF5263", 0.25),
-            (-0.60, -0.90, 1.40, 26.0, "#FFE099", 0.40),
+            (0.32, -2.98, 0.98, 28.0, "#FF4255", 0.25),
+            (-0.55, -0.70, 0.85, 26.0, "#FFD67A", 0.35),
+            (-0.85, -1.10, 1.65, 32.0, "#FFE4A3", 0.45),
         ],
     )
     santa_glb = os.path.join(OUT_3D_DIR, "pere-noel.glb")
-    export_glb(santa_objs, santa_glb)
+    export_glb(santa_objs, santa_glb, group_prefixes=("Reindeer_1", "Reindeer_2"))
 
     for path in (chalet_glb, sapin_glb, bonhomme_glb, santa_glb, chalet_webp, sapin_webp, santa_webp):
         size_kb = os.path.getsize(path) / 1024.0

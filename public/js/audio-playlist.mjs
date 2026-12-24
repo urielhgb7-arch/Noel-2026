@@ -74,27 +74,31 @@ export function parseAudioManifest(data) {
 /**
  * @brief Cree le controleur UI du menu son et de la playlist (zero innerHTML).
  * @param {{
+ *   btnMute?: HTMLElement|null,
  *   btnToggle: HTMLElement|null,
  *   currentLabel: HTMLElement|null,
  *   soundButtons: HTMLElement[],
  *   playlistSection: HTMLElement|null,
  *   playlistList: HTMLElement|null,
  *   btnNext: HTMLElement|null,
+ *   btnDing?: HTMLElement|null,
  *   modeNames: Record<string, string>,
  *   onSelectTrack: (index: number, title: string) => Promise<void>,
- *   onNextTrack: () => Promise<void>
+ *   onNextTrack: () => Promise<void>,
+ *   onToggleDing?: () => void
  * }} ui References DOM et callbacks.
- * @return {{ sync: (state: { mode: string, track: { file: string, title: string }|null, index: number }) => void, render: (playlist: Array<{ file: string, title: string }>) => void }}
+ * @return {{ sync: (state: { mode: string, track: { file: string, title: string }|null, index: number }) => void, syncDing: (enabled: boolean) => void, render: (playlist: Array<{ file: string, title: string }>) => void }}
  */
 export function createSoundPlaylistUi(ui) {
   /**
-   * @brief Met a jour l'etat actif du bouton son et des pistes affichees.
+   * @brief Met a jour l'etat actif du bouton son, du bouton muet et des pistes affichees.
    * @param {{ mode: string, track: { file: string, title: string }|null, index: number }} state
    * @return {void}
    */
   function sync(state) {
     const mode = state?.mode ?? 'coupe';
-    const label = mode === 'noel' && state?.track ? state.track.title : (ui.modeNames[mode] ?? 'Coupé');
+    const isMuted = mode === 'coupe';
+    const label = mode === 'noel' && state?.track ? state.track.title : (ui.modeNames[mode] ?? 'Playlist');
     for (const item of ui.soundButtons) {
       item.setAttribute('aria-pressed', String(item.getAttribute('data-sound') === mode));
     }
@@ -104,10 +108,15 @@ export function createSoundPlaylistUi(ui) {
         btn.setAttribute('aria-pressed', String(active));
       }
     }
-    if (ui.currentLabel) ui.currentLabel.textContent = label;
+    if (ui.currentLabel) ui.currentLabel.textContent = isMuted ? 'Playlist' : label;
     if (ui.btnToggle) {
-      ui.btnToggle.dataset.active = String(mode !== 'coupe');
-      ui.btnToggle.setAttribute('aria-label', `Ambiance sonore : ${label}`);
+      ui.btnToggle.dataset.active = String(!isMuted);
+      ui.btnToggle.setAttribute('aria-label', `Playlist et ambiances : ${label}`);
+    }
+    if (ui.btnMute) {
+      ui.btnMute.dataset.muted = String(isMuted);
+      ui.btnMute.setAttribute('aria-pressed', String(isMuted));
+      ui.btnMute.setAttribute('aria-label', isMuted ? 'Réactiver le son' : 'Couper le son');
     }
   }
 
@@ -142,5 +151,19 @@ export function createSoundPlaylistUi(ui) {
     ui.onNextTrack();
   });
 
-  return { sync, render };
+  ui.btnDing?.addEventListener('click', () => {
+    ui.onToggleDing?.();
+  });
+
+  /**
+   * @brief Met a jour l'etat visuel ARIA de l'option ding cristallin par seconde.
+   * @param {boolean} enabled Etat actif du ding.
+   * @return {void}
+   */
+  function syncDing(enabled) {
+    if (!ui.btnDing) return;
+    ui.btnDing.setAttribute('aria-pressed', String(Boolean(enabled)));
+  }
+
+  return { sync, syncDing, render };
 }

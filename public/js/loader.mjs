@@ -108,12 +108,13 @@ function buildTreeGarlandBulbs(svgEl) {
  *   modalEl: HTMLElement|null,
  *   btnYes: HTMLElement|null,
  *   btnNo: HTMLElement|null,
- *   onEnableSound: () => Promise<void>|void
- * }} opts References DOM et callback d'activation sonore.
+ *   onEnableSound: () => Promise<void>|void,
+ *   onDeclineSound?: () => void
+ * }} opts References DOM et callbacks sonores.
  * @return {{ open: () => void, close: () => void, destroy: () => void }}
  */
 function createSoundPromptModal(opts) {
-  const { modalEl, btnYes, btnNo, onEnableSound } = opts;
+  const { modalEl, btnYes, btnNo, onEnableSound, onDeclineSound } = opts;
   let isOpen = false;
   let closeTimer = 0;
 
@@ -146,6 +147,7 @@ function createSoundPromptModal(opts) {
 
   const onNo = () => {
     close();
+    onDeclineSound?.();
   };
 
   const onBackdrop = (ev) => {
@@ -187,6 +189,7 @@ function createSoundPromptModal(opts) {
  * @param {{
  *   preloadAssets: (onProgress: (ratio: number) => void) => Promise<void>,
  *   onEnableSound: () => Promise<void>|void,
+ *   onDeclineSound?: () => void,
  *   fastMode?: boolean
  * }} opts Configuration de prechargement et callbacks.
  * @return {{ ready: Promise<void>, destroy: () => void }}
@@ -206,6 +209,7 @@ export function runGarlandLoader(opts) {
     btnYes,
     btnNo,
     onEnableSound: opts.onEnableSound,
+    onDeclineSound: opts.onDeclineSound,
   });
 
   if (!loaderEl) {

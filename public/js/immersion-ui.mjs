@@ -114,15 +114,6 @@ export function initImmersionLayer(opts) {
     ? bindChaletScrollZoom(opts.countdownScreen, opts.isCountdownActive, opts.onChaletZoom)
     : () => {};
 
-  const capsuleEl = document.getElementById('top-capsule');
-  const capsuleBtn = document.getElementById('btn-capsule-brand');
-  const onCapsuleToggle = () => {
-    if (!capsuleEl || !capsuleBtn) return;
-    const collapsed = capsuleEl.classList.toggle('is-collapsed');
-    capsuleBtn.setAttribute('aria-expanded', String(!collapsed));
-  };
-  capsuleBtn?.addEventListener('click', onCapsuleToggle);
-
   const templateButtons = Array.from(document.querySelectorAll('[data-template]'));
   const templateListeners = [];
   for (const btn of templateButtons) {
@@ -145,7 +136,6 @@ export function initImmersionLayer(opts) {
       particles.destroy();
       snowball.destroy();
       unbindZoom();
-      capsuleBtn?.removeEventListener('click', onCapsuleToggle);
       for (const off of templateListeners) off();
     },
   };

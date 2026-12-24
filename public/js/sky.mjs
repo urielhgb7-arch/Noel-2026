@@ -17,19 +17,24 @@ function isCompactDevice() {
 /**
  * @brief Initialise le moteur atmospherique lie au canvas d'arriere-plan.
  * @param {HTMLCanvasElement} canvas Element canvas plein ecran.
- * @return {{ emitGoldTrail: (x: number, y: number, count?: number) => void, setSnowIntensity: (factor: number) => void, destroy: () => void }}
+ * @return {{ emitGoldTrail: (x: number, y: number, count?: number) => void, setSnowIntensity: (factor: number) => void, setParallax: (nx: number, ny: number) => void, destroy: () => void }}
  */
 export function createSkyEngine(canvas) {
   const ctx = canvas.getContext('2d');
   if (!ctx) {
-    return { emitGoldTrail: () => {}, setSnowIntensity: () => {}, destroy: () => {} };
+    return { emitGoldTrail: () => {}, setSnowIntensity: () => {}, setParallax: () => {}, destroy: () => {} };
   }
 
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const moonLayer = /** @type {HTMLElement|null} */ (document.querySelector('.moon-sky-layer'));
   let width = 0;
   let height = 0;
   let dpr = 1;
   let snowIntensity = 1;
+  let targetParallaxX = 0;
+  let targetParallaxY = 0;
+  let parallaxX = 0;
+  let parallaxY = 0;
   let rafId = 0;
   let lastTime = 0;
   let disposed = false;
@@ -107,13 +112,24 @@ export function createSkyEngine(canvas) {
   function drawFrame(dt, timeSec) {
     ctx.clearRect(0, 0, width, height);
 
+    if (!reducedMotion) {
+      parallaxX += (targetParallaxX - parallaxX) * Math.min(1, dt * 6.5 || 0.12);
+      parallaxY += (targetParallaxY - parallaxY) * Math.min(1, dt * 6.5 || 0.12);
+      if (moonLayer) {
+        moonLayer.style.transform = `translate3d(${(-parallaxX * 20).toFixed(2)}px, ${(-parallaxY * 13).toFixed(2)}px, 0)`;
+      }
+    }
+
     for (let i = 0; i < stars.length; i += 1) {
       const s = stars[i];
       const twinkle = reducedMotion ? 0.85 : 0.6 + 0.4 * Math.sin(timeSec * s.speed + s.phase);
+      const depthShift = 5 + s.r * 5.5;
+      const sx = ((s.x - parallaxX * depthShift) % width + width) % width;
+      const sy = Math.max(2, s.y - parallaxY * depthShift * 0.7);
       ctx.globalAlpha = s.a * twinkle;
       ctx.fillStyle = s.gold ? '#E8BE6A' : '#F6EFE2';
       ctx.beginPath();
-      ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+      ctx.arc(sx, sy, s.r, 0, Math.PI * 2);
       ctx.fill();
     }
 
@@ -234,6 +250,18 @@ export function createSkyEngine(canvas) {
   }
 
   /**
+   * @brief Met a jour la cible de parallaxe inverse du ciel etoile et de la Lune.
+   * @param {number} nx Coordonnee normalisee [-1..1] horizontale.
+   * @param {number} ny Coordonnee normalisee [-1..1] verticale.
+   * @return {void}
+   */
+  function setParallax(nx, ny) {
+    if (reducedMotion) return;
+    targetParallaxX = Math.max(-1, Math.min(1, nx));
+    targetParallaxY = Math.max(-1, Math.min(1, ny));
+  }
+
+  /**
    * @brief Libere les ecouteurs et annule la boucle d'animation.
    * @return {void}
    */
@@ -243,6 +271,7 @@ export function createSkyEngine(canvas) {
       window.cancelAnimationFrame(rafId);
       rafId = 0;
     }
+    if (moonLayer) moonLayer.style.transform = '';
     window.removeEventListener('resize', resize);
     document.removeEventListener('visibilitychange', onVisibilityChange);
   }
@@ -252,5 +281,5 @@ export function createSkyEngine(canvas) {
   document.addEventListener('visibilitychange', onVisibilityChange);
   startLoop();
 
-  return { emitGoldTrail, setSnowIntensity, destroy };
+  return { emitGoldTrail, setSnowIntensity, setParallax, destroy };
 }

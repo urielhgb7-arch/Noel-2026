@@ -16,7 +16,13 @@ import {
   isSafeAudioFile,
   parseAudioManifest,
 } from '../public/js/audio-playlist.mjs';
-import { createMp3TrackPlayer } from '../public/js/audio-tracks.mjs';
+import {
+  CLASSIC_SYNTH_SCORES,
+  DEFAULT_CHRISTMAS_CLASSICS,
+  createMp3TrackPlayer,
+  mergeClassicPlaylist,
+} from '../public/js/audio-tracks.mjs';
+import { createAmbienceEngine } from '../public/js/audio.mjs';
 import { syncAudioManifest } from '../scripts/sync-audio.mjs';
 
 const ROOT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -274,7 +280,50 @@ test('5. createSoundPlaylistUi rend la liste via createElement/textContent sans 
   }
 });
 
-test('6. Verification statique : zero innerHTML ni tiret cadratin dans les modules audio et UI', () => {
+test('6. Playlist des 4 classiques toujours presente (Web Audio + fusion MP3) et ding seconde', () => {
+  assert.equal(DEFAULT_CHRISTMAS_CLASSICS.length, 4);
+  for (const c of DEFAULT_CHRISTMAS_CLASSICS) {
+    assert.ok(CLASSIC_SYNTH_SCORES[c.id], `Arrangement manquant pour ${c.id}`);
+  }
+
+  const base = mergeClassicPlaylist([]);
+  assert.equal(base.length, 4);
+  assert.deepEqual(
+    base.map((t) => ({ title: t.title, hasMp3: t.hasMp3 })),
+    [
+      { title: 'Carol of the Bells', hasMp3: false },
+      { title: 'Feliz Navidad', hasMp3: false },
+      { title: 'Jingle Bell Rock', hasMp3: false },
+      { title: 'Douce Nuit (Silent Night)', hasMp3: false },
+    ]
+  );
+
+  const merged = mergeClassicPlaylist([
+    { file: 'feliz-navidad.mp3', title: 'Feliz Navidad' },
+    { file: 'last-christmas.mp3', title: 'Last Christmas' },
+  ]);
+  assert.equal(merged.length, 5);
+  assert.equal(merged[1].hasMp3, true);
+  assert.equal(merged[0].hasMp3, false);
+  assert.equal(merged[4].title, 'Last Christmas');
+  assert.equal(merged[4].hasMp3, true);
+
+  const prevWindow = globalThis.window;
+  globalThis.window = /** @type {any} */ ({});
+  try {
+    const engine = createAmbienceEngine();
+    assert.equal(engine.getPlaylist().length, 4);
+    assert.equal(engine.isDingEnabled(), true);
+    assert.doesNotThrow(() => engine.playSecondDing(42));
+    assert.doesNotThrow(() => engine.playSecondDing(5));
+    assert.equal(engine.setDingEnabled(false), false);
+    engine.destroy();
+  } finally {
+    globalThis.window = prevWindow;
+  }
+});
+
+test('7. Verification statique : zero innerHTML ni tiret cadratin dans les modules audio et UI', () => {
   const checked = [
     'public/js/audio-playlist.mjs',
     'public/js/audio-tracks.mjs',

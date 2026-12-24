@@ -4,25 +4,25 @@
  * glisser pour former une boule, relacher pour la lancer sur 5 obstacles festifs.
  */
 
-const OBSTACLE_TYPES = ['tree', 'snowman', 'gifts', 'snowman', 'tree'];
-const OBSTACLE_XS = [0.14, 0.32, 0.5, 0.68, 0.86];
+const OBSTACLE_TYPES = ['snowman', 'snowman'];
+const OBSTACLE_XS = [0.28, 0.72];
 
 /**
- * @brief Construit les 5 obstacles festifs repartis sur le banc de neige.
+ * @brief Construit les zones cibles invisibles alignees sur les bonhommes du rendu 2.5D (zero sticker 2D plat).
  * @param {number} width Largeur logique du canvas.
  * @param {number} height Hauteur logique du canvas.
- * @return {Array<object>} Liste des obstacles avec geometrie et etat de chute.
+ * @return {Array<object>} Liste des cibles invisibles sur la neige.
  */
 function buildObstacles(width, height) {
-  const groundY = height * 0.62;
-  const scale = width < 480 ? 0.76 : 1;
+  const groundY = height * 0.42;
+  const scale = width < 480 ? 0.82 : 1;
   return OBSTACLE_TYPES.map((kind, idx) => ({
     id: idx,
     kind,
     x: width * OBSTACLE_XS[idx],
-    y: groundY + (idx % 2 === 0 ? 4 : -2),
-    w: 32 * scale,
-    h: (kind === 'gifts' ? 30 : 44) * scale,
+    y: groundY,
+    w: 44 * scale,
+    h: 54 * scale,
     scale,
     state: 'standing',
     tilt: 0,
@@ -243,7 +243,6 @@ function renderGameFrame(state, dt) {
         obs.state = 'fallen';
       }
     }
-    drawObstacle(ctx, obs);
   }
 
   const drawBall = (x, y, r) => {
@@ -371,11 +370,11 @@ export function createSnowballGame(canvas, opts) {
     drag: { active: false, startX: 0, startY: 0, x: 0, y: 0, vx: 0, vy: 0, r: 8, dist: 0 },
     syncHud() {
       if (opts.statusEl) {
-        opts.statusEl.textContent = state.knocked >= 5
-          ? '5/5 · Tous renversés !'
-          : `${state.knocked}/5 · Glisse pour lancer une boule`;
+        opts.statusEl.textContent = state.knocked >= 2
+          ? '2/2 · Bonhommes touchés !'
+          : `${state.knocked}/2 · Glisse dans la neige pour lancer une boule`;
       }
-      if (opts.resetBtn) opts.resetBtn.dataset.complete = String(state.knocked >= 5);
+      if (opts.resetBtn) opts.resetBtn.dataset.complete = String(state.knocked >= 2);
     },
   };
 

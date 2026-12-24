@@ -174,7 +174,7 @@
       <section id="screen-midnight" class="screen screen--midnight" data-phase="idle" aria-label="Scène de minuit" aria-hidden="true">
         <div class="midnight-toolbar">
           <button id="btn-back-countdown" type="button" class="btn-tiny">Décompte</button>
-          <button id="btn-replay" type="button" class="btn-tiny">Rejouer</button>
+          <button id="btn-replay" type="button" class="btn-tiny">Revoir l'intro</button>
         </div>
 
         <div class="midnight-moon" aria-hidden="true">
@@ -359,56 +359,74 @@
                 Revoir le sapin
               </button>
             </nav>
+
+            <footer id="site-finale" class="site-finale" aria-label="Signature de Noël">
+              <div class="finale-aurora" aria-hidden="true"></div>
+              <div class="finale-sparks" aria-hidden="true">
+                <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+              </div>
+              <span class="finale-rule" aria-hidden="true"></span>
+              <p class="finale-signature">Joyeux Noël · Minuit à l'Abri</p>
+            </footer>
           </div>
         </div>
       </section>
     </main>
 
-    <!-- BARRE CAPSULE DYNAMIQUE + CONTROLE SONORE (JAMAIS AUTOPLAY) -->
-    <div class="top-capsule-wrap">
-      <nav id="top-capsule" class="top-capsule" aria-label="Barre d'ambiance">
+    <!-- CONTROLE SONORE FLOTTANT HAUT-DROITE (BOUTON COUPER/REACTIVER + PLAYLIST, ZERO HEADER) -->
+    <div class="sound-dock-wrap">
+      <div class="sound-dock" role="group" aria-label="Contrôle du son">
         <button
-          id="btn-capsule-brand"
+          id="btn-sound-mute"
           type="button"
-          class="top-capsule-brand"
-          aria-expanded="true"
-          aria-label="Réduire ou développer la barre supérieure"
+          class="sound-mute-btn"
+          data-muted="true"
+          aria-pressed="true"
+          aria-label="Réactiver le son"
+          title="Couper ou réactiver le son"
         >
-          <img src="/assets/logo.svg" width="24" height="24" alt="" />
-          <span>Minuit à l'Abri</span>
+          <svg class="icon-speaker-on" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+          </svg>
+          <svg class="icon-speaker-off" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+            <line x1="23" y1="9" x2="17" y2="15" />
+            <line x1="17" y1="9" x2="23" y2="15" />
+          </svg>
         </button>
 
-        <div class="top-capsule-side">
-          <button
-            id="btn-sound-toggle"
-            type="button"
-            class="sound-toggle"
-            data-active="false"
-            aria-haspopup="true"
-            aria-expanded="false"
-            aria-controls="sound-menu"
-            aria-label="Ambiance sonore : Coupé"
-          >
-            <span class="sound-eq" aria-hidden="true">
-              <i></i><i></i><i></i>
-            </span>
-            <span id="sound-current-label" class="sound-current-label">Coupé</span>
-          </button>
-        </div>
-      </nav>
+        <button
+          id="btn-sound-toggle"
+          type="button"
+          class="sound-toggle"
+          data-active="false"
+          aria-haspopup="true"
+          aria-expanded="false"
+          aria-controls="sound-menu"
+          aria-label="Playlist et ambiances : Coupé"
+        >
+          <span class="sound-eq" aria-hidden="true">
+            <i></i><i></i><i></i>
+          </span>
+          <span id="sound-current-label" class="sound-current-label">Playlist</span>
+        </button>
+      </div>
 
       <div id="sound-menu" class="sound-menu" role="group" aria-label="Ambiance sonore" hidden>
-        <button type="button" class="sound-btn" data-sound="noel" aria-pressed="false">Musique de Noël</button>
-        <button type="button" class="sound-btn" data-sound="boite" aria-pressed="false">Boîte à musique</button>
-        <button type="button" class="sound-btn" data-sound="cheminee" aria-pressed="false">Cheminée douce</button>
-        <button type="button" class="sound-btn" data-sound="coupe" aria-pressed="true">Coupé</button>
-        <div id="sound-playlist-section" class="sound-playlist-section" hidden>
+        <div id="sound-playlist-section" class="sound-playlist-section">
           <div class="sound-playlist-header">
-            <span class="sound-playlist-heading">Classiques de Noël</span>
-            <button id="btn-sound-next" type="button" class="sound-next-btn" aria-label="Morceau suivant">Suivant</button>
+            <span class="sound-playlist-heading">Playlist de Noël</span>
+            <button id="btn-sound-next" type="button" class="sound-next-btn" aria-label="Piste suivante">Piste suivante &#9197;</button>
           </div>
-          <div id="sound-playlist-list" class="sound-playlist-list" role="group" aria-label="Liste des classiques de Noël"></div>
+          <div id="sound-playlist-list" class="sound-playlist-list" role="group" aria-label="Playlist des classiques de Noël"></div>
         </div>
+        <div class="sound-menu-divider" aria-hidden="true"></div>
+        <button type="button" class="sound-btn" data-sound="cheminee" aria-pressed="false">Feu de cheminée</button>
+        <button type="button" class="sound-btn" data-sound="boite" aria-pressed="false">Boîte à musique</button>
+        <button id="btn-sound-ding" type="button" class="sound-btn sound-ding-btn" aria-pressed="true">Clochette seconde</button>
+        <button type="button" class="sound-btn" data-sound="coupe" aria-pressed="true">Coupé</button>
       </div>
     </div>
 

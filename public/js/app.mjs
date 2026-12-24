@@ -92,6 +92,7 @@ async function bootstrap() {
     return;
   }
 
+  const btnSoundMute = document.getElementById('btn-sound-mute');
   const btnSoundToggle = document.getElementById('btn-sound-toggle');
   const soundMenu = document.getElementById('sound-menu');
   const soundCurrentLabel = document.getElementById('sound-current-label');
@@ -99,18 +100,26 @@ async function bootstrap() {
   const soundPlaylistSection = document.getElementById('sound-playlist-section');
   const soundPlaylistList = document.getElementById('sound-playlist-list');
   const btnSoundNext = document.getElementById('btn-sound-next');
+  const btnSoundDing = document.getElementById('btn-sound-ding');
+  const siteFinaleEl = document.getElementById('site-finale');
 
   const modeNames = {
     coupe: 'Coupé',
-    noel: 'Musique de Noël',
+    noel: 'Playlist de Noël',
     boite: 'Boîte à musique',
-    cheminee: 'Cheminée douce',
+    cheminee: 'Feu de cheminée',
   };
 
+  let lastActiveSound = /** @type {{ mode: 'noel'|'boite'|'cheminee', index: number }} */ ({ mode: 'noel', index: 0 });
   let soundUi = /** @type {ReturnType<typeof createSoundPlaylistUi>|null} */ (null);
   const sky = createSkyEngine(skyCanvas);
   const ambience = createAmbienceEngine({
-    onTrackChange: (state) => soundUi?.sync(state),
+    onTrackChange: (state) => {
+      if (state.mode === 'noel' || state.mode === 'boite' || state.mode === 'cheminee') {
+        lastActiveSound = { mode: state.mode, index: typeof state.index === 'number' ? state.index : 0 };
+      }
+      soundUi?.sync(state);
+    },
   });
   const cardEl = /** @type {HTMLElement} */ (document.getElementById('collector-card'));
   const tilt = attachCardTilt(cardEl);
@@ -119,13 +128,22 @@ async function bootstrap() {
     preloadAssets: preloadSceneAssets,
     fastMode: previewRequested,
     onEnableSound: async () => {
-      const activeMode = await ambience.setMode('noel');
+      const activeMode = await ambience.setMode('noel', 0);
       if (activeMode === 'noel') {
         const track = ambience.getCurrentTrack();
-        announce(track ? `Musique de Noël : ${track.title}.` : 'Musique de Noël activée.');
+        announce(track ? `Playlist de Noël : ${track.title}.` : 'Playlist de Noël activée.');
       }
     },
+    onDeclineSound: () => {
+      ambience.setExplicitMute(true);
+    },
   });
+
+  const onFirstGesture = () => {
+    ambience.unlockOnGesture();
+  };
+  window.addEventListener('pointerdown', onFirstGesture, { passive: true });
+  window.addEventListener('keydown', onFirstGesture);
 
   const elDays = document.getElementById('cd-days');
   const elHours = document.getElementById('cd-hours');
@@ -154,6 +172,7 @@ async function bootstrap() {
   let currentShareUrl = `${window.location.origin}${window.location.pathname}`;
   let currentCard = PUBLIC_CARD;
   let lastDigits = { d: '', h: '', m: '', s: '' };
+  let lastDingSec = -1;
 
   /**
    * @brief Met a jour l'etat visuel ARIA des ecrans avec transition 3D CSS.
@@ -234,6 +253,14 @@ async function bootstrap() {
     setDigit(elHours, 'h', pad2(hours));
     setDigit(elMinutes, 'm', pad2(minutes));
     setDigit(elSeconds, 's', pad2(seconds));
+
+    if (lastDingSec !== totalSec) {
+      const shouldChime = lastDingSec !== -1 && activeScreen === 'countdown';
+      lastDingSec = totalSec;
+      if (shouldChime) {
+        ambience.playSecondDing(totalSec);
+      }
+    }
     return false;
   }
 
@@ -300,8 +327,8 @@ async function bootstrap() {
     sequenceTimers.push(
       window.setTimeout(() => {
         setMidnightPhase('sleigh');
-        if (!useWebGL) trackSleighTrail(2900);
-      }, 350)
+        if (!useWebGL) trackSleighTrail(3400);
+      }, 300)
     );
     sequenceTimers.push(
       window.setTimeout(() => {
@@ -312,27 +339,27 @@ async function bootstrap() {
             sky.emitGoldTrail(rect.left + rect.width * 0.5, rect.top, 22);
           }
         }
-      }, 3150)
+      }, 4150)
     );
     sequenceTimers.push(
       window.setTimeout(() => {
         setMidnightPhase('door');
-      }, 4650)
+      }, 5650)
     );
     sequenceTimers.push(
       window.setTimeout(() => {
         setMidnightPhase('tree');
-      }, 5300)
+      }, 6300)
     );
     sequenceTimers.push(
       window.setTimeout(() => {
         setMidnightPhase('gifts');
-      }, 6050)
+      }, 7000)
     );
     sequenceTimers.push(
       window.setTimeout(() => {
         setMidnightPhase('ready');
-      }, 6650)
+      }, 7600)
     );
   }
 
@@ -419,6 +446,7 @@ async function bootstrap() {
     onSnowHit: () => ambience.playSnowChime(),
     onOpenGift: () => openGiftAndRevealCard(null),
     emitGoldTrail: (x, y, count) => sky.emitGoldTrail(x, y, count),
+    onParallax: (nx, ny) => sky.setParallax(nx, ny),
   });
   applyChaletZoom = hybridScenes.setChaletZoom;
 
@@ -465,8 +493,27 @@ async function bootstrap() {
     onEnterCard: () => {
       announce('Ta carte de Noël est ouverte.');
       cardEl.focus({ preventScroll: true });
+      if (siteFinaleEl && cardScreen.scrollHeight <= cardScreen.clientHeight + 24) {
+        siteFinaleEl.classList.add('is-end-pulse');
+      }
     },
   });
+
+  // Reaction douce end-pulse au scroll en bas de l'ecran final + masquage header propre
+  let finalePulseCooldown = 0;
+  const onCardScroll = () => {
+    const scrolledTop = cardScreen.scrollTop > 10;
+    document.body.classList.toggle('is-card-scrolled', scrolledTop);
+    if (!siteFinaleEl) return;
+    const atBottom = cardScreen.scrollTop + cardScreen.clientHeight >= cardScreen.scrollHeight - 28;
+    siteFinaleEl.classList.toggle('is-end-pulse', atBottom);
+    const now = performance.now();
+    if (atBottom && now - finalePulseCooldown > 2400) {
+      finalePulseCooldown = now;
+      sky.emitGoldTrail(window.innerWidth * 0.5, window.innerHeight - 36, 12);
+    }
+  };
+  cardScreen.addEventListener('scroll', onCardScroll, { passive: true });
 
   // Demarrage sur la sequence de minuit si ?preview ou si minuit est deja passe.
   const midnightReached = updateCountdown();
@@ -480,7 +527,7 @@ async function bootstrap() {
         countdownTimer = 0;
         playMidnightSequence(false);
       }
-    }, 1000);
+    }, 250);
   }
 
   // Controleurs de navigation.
@@ -551,28 +598,38 @@ async function bootstrap() {
     });
   }
 
-  // Selecteur d'ambiance sonore MP3 / Web Audio (strictement au clic).
+  // Selecteur d'ambiance sonore MP3 / Web Audio (4 classiques toujours presents et jouables).
   soundUi = createSoundPlaylistUi({
+    btnMute: btnSoundMute,
     btnToggle: btnSoundToggle,
     currentLabel: soundCurrentLabel,
     soundButtons,
     playlistSection: soundPlaylistSection,
     playlistList: soundPlaylistList,
     btnNext: btnSoundNext,
+    btnDing: btnSoundDing,
     modeNames,
     onSelectTrack: async (index, title) => {
       if ((await ambience.setMode('noel', index)) === 'noel') {
-        announce(`Musique de Noël : ${title}.`);
+        announce(`Playlist de Noël : ${title}.`);
       }
       setSoundMenuOpen(false);
     },
     onNextTrack: async () => {
       const mode = await ambience.nextTrack();
       const current = ambience.getCurrentTrack();
-      if (mode === 'noel' && current) announce(`Morceau suivant : ${current.title}.`);
+      if (mode === 'noel' && current) announce(`Piste suivante : ${current.title}.`);
+    },
+    onToggleDing: () => {
+      const next = ambience.setDingEnabled(!ambience.isDingEnabled());
+      if (next) ambience.setExplicitMute(false);
+      soundUi?.syncDing(next);
+      announce(next ? 'Clochette chaque seconde activée.' : 'Clochette chaque seconde coupée.');
     },
   });
-  ambience.loadPlaylist().then((list) => soundUi?.render(list)).catch(() => {}); // Playlist optionnelle.
+  soundUi.render(ambience.getPlaylist());
+  soundUi.syncDing(ambience.isDingEnabled());
+  ambience.loadPlaylist().then((list) => soundUi?.render(list)).catch(() => {}); // Enrichissement manifeste optionnel.
 
   /**
    * @brief Ouvre ou ferme le menu d'ambiance sonore.
@@ -585,6 +642,20 @@ async function bootstrap() {
     btnSoundToggle.setAttribute('aria-expanded', String(open));
   }
 
+  btnSoundMute?.addEventListener('click', async (ev) => {
+    ev.stopPropagation();
+    if (ambience.getMode() !== 'coupe') {
+      ambience.setExplicitMute(true);
+      await ambience.setMode('coupe');
+      announce('Son coupé.');
+      return;
+    }
+    ambience.setExplicitMute(false);
+    const resumed = await ambience.setMode(lastActiveSound.mode, lastActiveSound.index);
+    const current = ambience.getCurrentTrack();
+    announce(resumed === 'noel' && current ? `Son réactivé : ${current.title}.` : 'Son réactivé.');
+  });
+
   btnSoundToggle?.addEventListener('click', (ev) => {
     ev.stopPropagation();
     setSoundMenuOpen(Boolean(soundMenu?.hidden));
@@ -593,7 +664,7 @@ async function bootstrap() {
   document.addEventListener('click', (ev) => {
     if (!soundMenu || soundMenu.hidden) return;
     const target = /** @type {Node|null} */ (ev.target);
-    if (target && !target.closest?.('.top-capsule-wrap')) {
+    if (target && !target.closest?.('.sound-dock-wrap')) {
       setSoundMenuOpen(false);
     }
   });
@@ -632,6 +703,9 @@ async function bootstrap() {
 
   window.addEventListener('beforeunload', () => {
     if (countdownTimer) window.clearInterval(countdownTimer);
+    window.removeEventListener('pointerdown', onFirstGesture);
+    window.removeEventListener('keydown', onFirstGesture);
+    cardScreen.removeEventListener('scroll', onCardScroll);
     clearSequenceTimers();
     loader.destroy();
     hybridScenes.destroy();

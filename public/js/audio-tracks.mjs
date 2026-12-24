@@ -14,6 +14,132 @@ export const TRACK_FILES = {
   boite: 'boite-a-musique.mp3',
 };
 
+export const DEFAULT_CHRISTMAS_CLASSICS = [
+  { id: 'carol-of-the-bells', file: 'carol-of-the-bells.mp3', title: 'Carol of the Bells' },
+  { id: 'feliz-navidad', file: 'feliz-navidad.mp3', title: 'Feliz Navidad' },
+  { id: 'jingle-bell-rock', file: 'jingle-bell-rock.mp3', title: 'Jingle Bell Rock' },
+  { id: 'douce-nuit', file: 'douce-nuit.mp3', title: 'Douce Nuit (Silent Night)' },
+];
+
+export const CLASSIC_SYNTH_SCORES = {
+  'carol-of-the-bells': {
+    stepMs: 185,
+    cyclesBeforeNext: 2,
+    steps: [
+      { f: 932.33, h: 587.33, b: 196.0 }, { f: 0 }, { f: 880.0 }, { f: 932.33 }, { f: 783.99, h: 466.16 }, { f: 0 },
+      { f: 932.33, h: 587.33, b: 174.61 }, { f: 0 }, { f: 880.0 }, { f: 932.33 }, { f: 783.99, h: 466.16 }, { f: 0 },
+      { f: 932.33, h: 587.33, b: 155.56 }, { f: 0 }, { f: 880.0 }, { f: 932.33 }, { f: 783.99, h: 466.16 }, { f: 0 },
+      { f: 932.33, h: 587.33, b: 146.83 }, { f: 0 }, { f: 880.0 }, { f: 932.33 }, { f: 783.99, h: 466.16 }, { f: 0 },
+      { f: 1174.66, h: 783.99, b: 130.81 }, { f: 0 }, { f: 1046.5 }, { f: 1174.66 }, { f: 932.33, h: 587.33 }, { f: 0 },
+      { f: 1174.66, h: 783.99, b: 196.0 }, { f: 0 }, { f: 1046.5 }, { f: 1174.66 }, { f: 932.33, h: 587.33 }, { f: 0 },
+      { f: 1174.66, h: 698.46, b: 155.56 }, { f: 1174.66 }, { f: 1174.66 }, { f: 1046.5 }, { f: 932.33 }, { f: 880.0, b: 146.83 },
+      { f: 783.99, h: 587.33, b: 196.0 }, { f: 0 }, { f: 880.0 }, { f: 739.99 }, { f: 783.99, h: 466.16, b: 196.0 }, { f: 0 },
+    ],
+  },
+  'feliz-navidad': {
+    stepMs: 205,
+    cyclesBeforeNext: 2,
+    steps: [
+      { f: 392.0 }, { f: 523.25, h: 349.23, b: 146.83 }, { f: 0 }, { f: 493.88 }, { f: 523.25 }, { f: 440.0, h: 349.23 }, { f: 0 }, { f: 0 },
+      { f: 440.0 }, { f: 587.33, h: 392.0, b: 196.0 }, { f: 0 }, { f: 523.25 }, { f: 493.88 }, { f: 392.0, h: 329.63, b: 130.81 }, { f: 0 }, { f: 0 },
+      { f: 392.0 }, { f: 523.25, h: 349.23, b: 174.61 }, { f: 0 }, { f: 493.88 }, { f: 523.25 }, { f: 440.0, h: 329.63, b: 220.0 }, { f: 0 }, { f: 440.0 },
+      { f: 493.88, b: 146.83 }, { f: 523.25 }, { f: 493.88 }, { f: 440.0 }, { f: 392.0, b: 196.0 }, { f: 440.0 }, { f: 392.0 }, { f: 523.25, h: 329.63, b: 130.81 },
+    ],
+  },
+  'jingle-bell-rock': {
+    stepMs: 220,
+    cyclesBeforeNext: 2,
+    steps: [
+      { f: 1046.5, h: 659.25, b: 130.81 }, { f: 1046.5 }, { f: 1046.5, h: 659.25 }, { f: 0 },
+      { f: 987.77, h: 622.25, b: 164.81 }, { f: 987.77 }, { f: 987.77, h: 622.25 }, { f: 0 },
+      { f: 880.0, h: 523.25, b: 174.61 }, { f: 987.77 }, { f: 880.0 }, { f: 659.25, h: 523.25, b: 196.0 },
+      { f: 0 }, { f: 0 }, { f: 880.0 }, { f: 0 },
+      { f: 880.0, h: 587.33, b: 146.83 }, { f: 987.77 }, { f: 880.0 }, { f: 659.25 },
+      { f: 783.99, b: 196.0 }, { f: 880.0 }, { f: 987.77 }, { f: 0 },
+      { f: 880.0, h: 587.33, b: 146.83 }, { f: 698.46 }, { f: 587.33 }, { f: 659.25 },
+      { f: 698.46, b: 196.0 }, { f: 783.99, h: 523.25, b: 130.81 }, { f: 0 }, { f: 0 },
+    ],
+  },
+  'douce-nuit': {
+    stepMs: 310,
+    cyclesBeforeNext: 1,
+    steps: [
+      { f: 783.99, h: 523.25, b: 130.81 }, { f: 0 }, { f: 0 }, { f: 880.0 }, { f: 783.99, h: 523.25 }, { f: 0 },
+      { f: 659.25, h: 392.0, b: 196.0 }, { f: 0 }, { f: 0 }, { f: 0, b: 130.81 }, { f: 0 }, { f: 0 },
+      { f: 783.99, h: 523.25, b: 130.81 }, { f: 0 }, { f: 0 }, { f: 880.0 }, { f: 783.99, h: 523.25 }, { f: 0 },
+      { f: 659.25, h: 392.0, b: 196.0 }, { f: 0 }, { f: 0 }, { f: 0, b: 130.81 }, { f: 0 }, { f: 0 },
+      { f: 1174.66, h: 587.33, b: 196.0 }, { f: 0 }, { f: 0 }, { f: 0 }, { f: 1174.66, h: 587.33 }, { f: 0 },
+      { f: 987.77, h: 587.33, b: 146.83 }, { f: 0 }, { f: 0 }, { f: 0, b: 196.0 }, { f: 0 }, { f: 0 },
+      { f: 1046.5, h: 659.25, b: 130.81 }, { f: 0 }, { f: 0 }, { f: 0 }, { f: 1046.5, h: 523.25 }, { f: 0 },
+      { f: 783.99, h: 523.25, b: 164.81 }, { f: 0 }, { f: 0 }, { f: 0, b: 130.81 }, { f: 0 }, { f: 0 },
+    ],
+  },
+};
+
+/**
+ * @brief Normalise un nom de piste en cle canonique pour faire correspondre MP3 et classiques.
+ * @param {string} fileOrId Nom de fichier ou identifiant.
+ * @return {string} Cle kebab minuscule.
+ */
+function normalizeClassicStem(fileOrId) {
+  const stem = String(fileOrId)
+    .replace(/\.(mp3|m4a|ogg)$/i, '')
+    .replace(/^\d{1,3}\s*[-_.]\s+/, '')
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+  if (stem === 'silent-night' || stem === 'douce-nuit-silent-night') return 'douce-nuit';
+  return stem;
+}
+
+/**
+ * @brief Fusionne les 4 classiques toujours disponibles avec les MP3 eventuels du manifeste.
+ * @param {Array<{ file: string, title: string }>} [mp3Playlist] Playlist issue de manifest.json.
+ * @return {Array<{ id: string, file: string, title: string, hasMp3: boolean }>} Playlist complete (>= 4 titres).
+ */
+export function mergeClassicPlaylist(mp3Playlist = []) {
+  const byStem = new Map();
+  for (const item of mp3Playlist) {
+    if (!item || !isSafeAudioFile(item.file)) continue;
+    const key = normalizeClassicStem(item.file);
+    if (!byStem.has(key)) byStem.set(key, item);
+  }
+
+  const usedFiles = new Set();
+  const merged = DEFAULT_CHRISTMAS_CLASSICS.map((classic) => {
+    const matched = byStem.get(classic.id);
+    if (matched) {
+      usedFiles.add(matched.file);
+      return {
+        id: classic.id,
+        file: matched.file,
+        title: classic.title,
+        hasMp3: true,
+      };
+    }
+    return {
+      id: classic.id,
+      file: classic.file,
+      title: classic.title,
+      hasMp3: false,
+    };
+  });
+
+  for (const item of mp3Playlist) {
+    if (!item || !isSafeAudioFile(item.file) || usedFiles.has(item.file)) continue;
+    usedFiles.add(item.file);
+    merged.push({
+      id: normalizeClassicStem(item.file) || 'custom',
+      file: item.file,
+      title: item.title || formatTrackTitle(item.file),
+      hasMp3: true,
+    });
+  }
+
+  return merged;
+}
+
 export const NOEL_CAROL_NOTES = [
   { f: 392.0, b: 261.63 }, { f: 440.0, b: 261.63 }, { f: 392.0, b: 261.63 }, { f: 329.63, b: 261.63 },
   { f: 392.0, b: 293.66 }, { f: 440.0, b: 293.66 }, { f: 392.0, b: 293.66 }, { f: 329.63, b: 293.66 },
@@ -180,8 +306,32 @@ export function createMp3TrackPlayer(opts = {}) {
     return true;
   }
 
+  /**
+   * @brief Lit directement un morceau MP3 specifique de la playlist fusionnee.
+   * @param {{ file: string, title: string }} track Morceau cible.
+   * @param {number} index Index dans la playlist fusionnee.
+   * @param {() => void} [onEnded] Rappel en fin de piste.
+   * @return {Promise<boolean>} True si la lecture MP3 a demarre.
+   */
+  async function playDirectTrack(track, index, onEnded) {
+    const seq = ++playSeq;
+    activeMode = 'noel';
+    const ok = await playFile(track.file, false, seq);
+    if (seq !== playSeq || !ok) return false;
+    playlistIndex = index;
+    activeTrack = { file: track.file, title: track.title, index };
+    if (activeAudio && onEnded) {
+      activeAudio.onended = () => {
+        if (seq === playSeq && activeMode === 'noel') onEnded();
+      };
+    }
+    opts.onTrackChange?.({ mode: 'noel', track, index });
+    return true;
+  }
+
   return {
     tryPlay,
+    playDirectTrack,
     loadPlaylist: async () => (await loadManifest()).playlist,
     getCurrentIndex: () => playlistIndex,
     getCurrentTrack: () => activeTrack,

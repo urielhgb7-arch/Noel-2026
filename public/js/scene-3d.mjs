@@ -56,22 +56,18 @@ export function isWebGLAvailable() {
 }
 
 /**
- * @brief Detecte un petit telephone ou appareil contraint (< 900px, RAM <= 4 Go ou <= 4 coeurs).
- * @return {boolean} True pour utiliser le mode 2.5D WebP sans telecharger three.js.
+ * @brief Detecte uniquement un appareil tres contraint en memoire (RAM <= 2 Go).
+ * La vraie 3D WebGL est activee sur tous les ecrans PC, fenetres reduites et smartphones modernes.
+ * @return {boolean} True uniquement si deviceMemory <= 2.
  */
 export function isLowEndOrMobileDevice() {
-  const narrow = window.innerWidth < 900;
   const mem = /** @type {number|undefined} */ (/** @type {any} */ (navigator).deviceMemory);
-  const cpu = navigator.hardwareConcurrency;
-  const lowMem = typeof mem === 'number' && mem <= 4;
-  const lowCpu = typeof cpu === 'number' && cpu <= 4;
-  const coarse = !window.matchMedia('(pointer: fine)').matches;
-  return narrow || lowMem || lowCpu || coarse;
+  return typeof mem === 'number' && mem <= 2;
 }
 
 /**
- * @brief Determine si l'appareil affiche la scene 3D WebGL plein ecran (PC) ou le mode 2.5D WebP.
- * @return {boolean} True pour le mode WebGL PC.
+ * @brief Determine si l'appareil affiche la scene 3D WebGL plein ecran ou le secours 2.5D WebP.
+ * @return {boolean} True pour le mode WebGL 3D (PC et mobile moderne).
  */
 export function shouldUseWebGL() {
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -156,7 +152,16 @@ export function preloadSceneAssets(onProgress = () => {}) {
 }
 
 /**
- * @brief Cree un renderer Three.js plein ecran 100% transparent (zéro boite bleue).
+ * @brief Calcule le pixelRatio optimal (plafonne a 1.35 sur mobile/compact, 2 sur grand ecran).
+ * @return {number} Ratio de pixels adapte.
+ */
+function computeOptimalPixelRatio() {
+  const isMobile = window.innerWidth < 768 || window.matchMedia('(pointer: coarse)').matches;
+  return Math.min(window.devicePixelRatio || 1, isMobile ? 1.35 : 2);
+}
+
+/**
+ * @brief Cree un renderer Three.js plein ecran 100% transparent (zero boite bleue).
  * @param {any} THREE Module Three.js.
  * @param {HTMLCanvasElement} canvas Canvas plein ecran.
  * @return {any} Renderer initialise.
@@ -169,7 +174,7 @@ function createFullscreenRenderer(THREE, canvas) {
     powerPreference: 'high-performance',
   });
   renderer.setClearColor(0x000000, 0);
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setPixelRatio(computeOptimalPixelRatio());
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.25;
@@ -193,13 +198,13 @@ function disposeObjectTree(root) {
 }
 
 /**
- * @brief Construit le grand sol enneige blanc continu et deux groupes de rochers enneiges.
+ * @brief Construit le grand vallon enneige 100% integral (bord a bord jusqu'en bas de l'ecran) et ses rochers.
  * @param {any} THREE Module Three.js.
  * @param {any} parent Groupe exterieur.
  * @return {void}
  */
 function buildSnowGroundAndRocks(THREE, parent) {
-  const geo = new THREE.PlaneGeometry(42, 32, 36, 28);
+  const geo = new THREE.PlaneGeometry(130, 100, 56, 44);
   geo.rotateX(-Math.PI / 2);
   const pos = geo.attributes.position;
   for (let i = 0; i < pos.count; i += 1) {
@@ -207,11 +212,15 @@ function buildSnowGroundAndRocks(THREE, parent) {
     const z = pos.getZ(i);
     const dist = Math.hypot(x, z + 1.2);
     let y = 0;
-    if (dist > 2.2) {
-      y = 0.14 * Math.sin(x * 0.45) * Math.cos(z * 0.5) + Math.min(0.45, (dist - 2.2) * 0.035);
+    if (dist > 2.4) {
+      y = 0.13 * Math.sin(x * 0.42) * Math.cos(z * 0.46) + Math.min(0.42, (dist - 2.4) * 0.025);
     }
-    if (z > 4.2) {
-      y -= (z - 4.2) * 0.03;
+    if (z < -6.0) {
+      const backDepth = Math.min(1, (-6.0 - z) / 26.0);
+      y += backDepth * backDepth * (1.85 + 0.55 * Math.cos(x * 0.16));
+    }
+    if (z > 4.0) {
+      y = Math.max(0.02, y * 0.35);
     }
     pos.setY(i, y);
   }
@@ -219,11 +228,11 @@ function buildSnowGroundAndRocks(THREE, parent) {
 
   const snowMat = new THREE.MeshStandardMaterial({
     color: 0xf4f8ff,
-    roughness: 0.78,
+    roughness: 0.76,
     metalness: 0.02,
   });
   const ground = new THREE.Mesh(geo, snowMat);
-  ground.position.set(0, -0.02, 0.5);
+  ground.position.set(0, -0.02, 4.0);
   parent.add(ground);
 
   const rockMat = new THREE.MeshStandardMaterial({ color: 0x566882, roughness: 0.85 });
@@ -388,7 +397,53 @@ function buildCabinInterior(THREE) {
 }
 
 /**
- * @brief Monte la vraie scene 3D plein ecran sur PC (Ecran 1 exterieur + Ecran 2 cinematographique).
+ * @brief Construit la courbe 3D fluide CatmullRomCurve3 du Pere Noel depuis la pleine Lune
+ * jusqu'au passage en gros plan devant la camera puis vers la cheminee du chalet.
+ * @param {any} THREE Module Three.js.
+ * @param {any} camera Camera perspective active.
+ * @return {any} Instance CatmullRomCurve3.
+ */
+function buildSantaFlightCurve(THREE, camera) {
+  const vw = window.innerWidth || 1;
+  const vh = window.innerHeight || 1;
+  const moonEl = document.querySelector('.night-moon');
+  let moonNdcX = 0.72;
+  let moonNdcY = 0.72;
+  if (moonEl) {
+    const r = moonEl.getBoundingClientRect();
+    if (r.width > 0 && r.height > 0) {
+      moonNdcX = ((r.left + r.width * 0.5) / vw) * 2 - 1;
+      moonNdcY = -(((r.top + r.height * 0.5) / vh) * 2 - 1);
+    }
+  }
+
+  const camY = 2.35;
+  const camZ = 9.2;
+  const startZ = -17.0;
+  const depth = camZ - startZ;
+  const halfH = depth * Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5));
+  const halfW = halfH * camera.aspect;
+  const moonX = moonNdcX * halfW;
+  const moonY = Math.max(3.6, camY + moonNdcY * halfH);
+  const spanX = Math.max(0.55, Math.min(1.15, camera.aspect * 0.88));
+
+  return new THREE.CatmullRomCurve3(
+    [
+      new THREE.Vector3(moonX, moonY, startZ),
+      new THREE.Vector3(moonX * 0.22 - 1.85 * spanX, 3.95, -6.4),
+      new THREE.Vector3(-1.95 * spanX, 2.48, 2.5),
+      new THREE.Vector3(0.06 * spanX, 2.22, 6.25),
+      new THREE.Vector3(1.75 * spanX, 3.18, 2.4),
+      new THREE.Vector3(0.72, 3.42, -0.94),
+    ],
+    false,
+    'centripetal',
+    0.5
+  );
+}
+
+/**
+ * @brief Monte la vraie scene 3D plein ecran sur PC et mobile moderne.
  * @param {{
  *   countdownScreen: HTMLElement,
  *   midnightScreen: HTMLElement,
@@ -397,7 +452,8 @@ function buildCabinInterior(THREE) {
  *   isCardActive: () => boolean,
  *   onSnowHit: () => void,
  *   onOpenGift: () => void,
- *   emitGoldTrail?: (x: number, y: number, count?: number) => void
+ *   emitGoldTrail?: (x: number, y: number, count?: number) => void,
+ *   onParallax?: (nx: number, ny: number) => void
  * }} opts Configuration et callbacks.
  * @return {{ setZoom: (progress: number) => void, setMidnightPhase: (phase: string) => void, triggerGiftOpen: () => void, destroy: () => void }}
  */
@@ -494,10 +550,49 @@ function mountFullscreenWebGL(opts) {
       return { group: g, wobble: 0 };
     });
 
-    // Pere Noel + traineau 3D (Ecran 2 phase sleigh)
+    // Pere Noel + traineau 3D + lumiere hero rapprochee + sillage d'etoiles 3D
     const santaPivot = new THREE.Group();
     santaPivot.visible = false;
     scene.add(santaPivot);
+
+    const santaHeroLight = new THREE.PointLight(0xffe4a8, 0, 11.0);
+    scene.add(santaHeroLight);
+
+    /** @type {any} */
+    let reindeerWing = null;
+    /** @type {any} */
+    let reindeerLead = null;
+    /** @type {any} */
+    let santaCurve = null;
+
+    const sleighSparks = [];
+    const sparkGeoStar = new THREE.OctahedronGeometry(0.055, 0);
+    const sparkMatBright = new THREE.MeshBasicMaterial({ color: 0xffe89e });
+    const sparkMatWarm = new THREE.MeshBasicMaterial({ color: 0xe8be6a });
+    const emitSleighSparks3D = (origin, count) => {
+      for (let i = 0; i < count; i += 1) {
+        if (sleighSparks.length >= 84) {
+          const oldest = sleighSparks.shift();
+          if (oldest) scene.remove(oldest.mesh);
+        }
+        const mesh = new THREE.Mesh(sparkGeoStar, i % 2 === 0 ? sparkMatBright : sparkMatWarm);
+        mesh.position.set(
+          origin.x + (Math.random() - 0.5) * 0.48,
+          origin.y + (Math.random() - 0.5) * 0.32 + 0.12,
+          origin.z + (Math.random() - 0.5) * 0.48
+        );
+        scene.add(mesh);
+        sleighSparks.push({
+          mesh,
+          vx: (Math.random() - 0.5) * 0.9,
+          vy: -0.25 + Math.random() * 0.75,
+          vz: (Math.random() - 0.5) * 0.9,
+          spin: (Math.random() - 0.5) * 8,
+          life: 0,
+          maxLife: 0.75 + Math.random() * 0.55,
+        });
+      }
+    };
 
     // Cadeaux tombant dans la cheminee + particules de fumee
     const chimneyGifts = [];
@@ -556,7 +651,9 @@ function mountFullscreenWebGL(opts) {
     loadGlbCached(loader, PERE_NOEL_GLB_URL, 'pereNoel').then((proto) => {
       if (disposed || !proto) return;
       const santa = proto.clone(true);
-      santa.scale.setScalar(0.68);
+      santa.scale.setScalar(0.76);
+      reindeerWing = santa.getObjectByName('Reindeer_1_Group') || null;
+      reindeerLead = santa.getObjectByName('Reindeer_2_Group') || null;
       santaPivot.add(santa);
     });
 
@@ -686,8 +783,9 @@ function mountFullscreenWebGL(opts) {
       if (opts.isCardActive()) return;
       const vw = window.innerWidth || 1;
       const vh = window.innerHeight || 1;
-      const nx = (ev.clientX / vw) * 2 - 1;
-      const ny = (ev.clientY / vh) * 2 - 1;
+      const nx = Math.max(-1, Math.min(1, (ev.clientX / vw) * 2 - 1));
+      const ny = Math.max(-1, Math.min(1, (ev.clientY / vh) * 2 - 1));
+      opts.onParallax?.(nx, ny);
 
       if (opts.isMidnightActive()) {
         if (drag.mode === 'look') {
@@ -718,9 +816,24 @@ function mountFullscreenWebGL(opts) {
         targetOrbitPitch = Math.max(-0.14, Math.min(0.14, targetOrbitPitch + (ev.clientY - drag.lastY) * 0.002));
         drag.lastX = ev.clientX;
         drag.lastY = ev.clientY;
+        opts.onParallax?.(targetOrbitYaw / 0.45, -targetOrbitPitch / 0.14);
       } else if (ev.pointerType === 'mouse') {
-        targetOrbitYaw = nx * 0.24;
-        targetOrbitPitch = -ny * 0.07;
+        targetOrbitYaw = nx * 0.28;
+        targetOrbitPitch = -ny * 0.09;
+      }
+    };
+
+    const onDeviceOrientation = (ev) => {
+      if (opts.isCardActive() || ev.gamma === null || ev.beta === null) return;
+      const gx = Math.max(-1, Math.min(1, ev.gamma / 28));
+      const gy = Math.max(-1, Math.min(1, (ev.beta - 46) / 28));
+      opts.onParallax?.(gx, gy);
+      if (opts.isCountdownActive() && drag.mode === 'none') {
+        targetOrbitYaw = gx * 0.32;
+        targetOrbitPitch = -gy * 0.11;
+      } else if (opts.isMidnightActive() && drag.mode === 'none') {
+        targetInteriorYaw = -gx * 0.38;
+        targetInteriorPitch = -gy * 0.16;
       }
     };
 
@@ -761,11 +874,21 @@ function mountFullscreenWebGL(opts) {
     window.addEventListener('pointermove', onPointerMove, { passive: true });
     window.addEventListener('pointerup', onPointerUp, { passive: true });
     window.addEventListener('pointercancel', onPointerUp, { passive: true });
+    window.addEventListener('deviceorientation', onDeviceOrientation, { passive: true });
+
+    const applyResponsiveCameraFov = () => {
+      const aspect = (window.innerWidth || 1) / (window.innerHeight || 1);
+      camera.aspect = aspect;
+      camera.fov = aspect < 1 ? Math.min(48, 40 + (1 - aspect) * 14) : 40;
+      camera.updateProjectionMatrix();
+      santaCurve = null;
+    };
+    applyResponsiveCameraFov();
 
     const onResize = () => {
       if (disposed) return;
-      camera.aspect = window.innerWidth / window.innerHeight;
-      camera.updateProjectionMatrix();
+      renderer.setPixelRatio(computeOptimalPixelRatio());
+      applyResponsiveCameraFov();
       renderer.setSize(window.innerWidth, window.innerHeight, false);
     };
     window.addEventListener('resize', onResize, { passive: true });
@@ -773,6 +896,29 @@ function mountFullscreenWebGL(opts) {
     let rafId = 0;
     const clock = new THREE.Clock();
     const tmpVec = new THREE.Vector3();
+    const aheadVec = new THREE.Vector3();
+    const behindVec = new THREE.Vector3();
+    const tPrevVec = new THREE.Vector3();
+    const tNextVec = new THREE.Vector3();
+
+    const stepSleighSparks = (dt) => {
+      for (let i = sleighSparks.length - 1; i >= 0; i -= 1) {
+        const sp = sleighSparks[i];
+        sp.life += dt;
+        if (sp.life >= sp.maxLife) {
+          scene.remove(sp.mesh);
+          sleighSparks.splice(i, 1);
+          continue;
+        }
+        const ratio = 1 - sp.life / sp.maxLife;
+        sp.mesh.position.x += sp.vx * dt;
+        sp.mesh.position.y += sp.vy * dt;
+        sp.mesh.position.z += sp.vz * dt;
+        sp.mesh.rotation.y += sp.spin * dt;
+        sp.mesh.rotation.z += sp.spin * 0.7 * dt;
+        sp.mesh.scale.setScalar(ratio * (0.65 + 0.35 * Math.sin(sp.life * 22)));
+      }
+    };
 
     const stepSnowballPhysics = (dt) => {
       for (let i = activeBalls.length - 1; i >= 0; i -= 1) {
@@ -876,6 +1022,7 @@ function mountFullscreenWebGL(opts) {
         exteriorGroup.visible = true;
         interior.group.visible = false;
         santaPivot.visible = false;
+        santaHeroLight.intensity = 0;
         for (const cg of chimneyGifts) cg.visible = false;
         for (const sp of smokePuffs) sp.mesh.visible = false;
 
@@ -883,18 +1030,22 @@ function mountFullscreenWebGL(opts) {
         orbitYaw += (targetOrbitYaw - orbitYaw) * 0.08;
         orbitPitch += (targetOrbitPitch - orbitPitch) * 0.08;
 
-        const baseDist = 11.4 - currentZoom * 5.6;
-        const baseY = 2.8 - currentZoom * 1.05 + orbitPitch * 2.2;
+        const portraitFactor = camera.aspect < 1 ? Math.min(1, (1 - camera.aspect) * 1.8) : 0;
+        const baseDist = 11.4 + portraitFactor * 2.1 - currentZoom * 5.6;
+        const baseY = 2.8 + portraitFactor * 0.35 - currentZoom * 1.05 + orbitPitch * 2.2;
+        const lookBaseY = 3.02 + portraitFactor * 0.42 - currentZoom * 1.75;
         camera.position.set(Math.sin(orbitYaw) * baseDist, baseY, Math.cos(orbitYaw) * baseDist);
-        camera.lookAt(0, 3.05 - currentZoom * 1.75, -0.4);
+        camera.lookAt(0, lookBaseY, -0.4);
 
         stepSnowballPhysics(dt);
+        stepSleighSparks(dt);
         renderer.render(scene, camera);
         return;
       }
 
       if (opts.isMidnightActive()) {
         phaseElapsed += dt;
+        stepSleighSparks(dt);
         const inInterior = midnightPhase === 'tree' || midnightPhase === 'gifts' || midnightPhase === 'ready';
 
         if (!inInterior) {
@@ -902,29 +1053,57 @@ function mountFullscreenWebGL(opts) {
           interior.group.visible = false;
 
           if (midnightPhase === 'rising' || midnightPhase === 'sleigh') {
-            camera.position.set(0.2, 2.3, 9.0);
-            camera.lookAt(0.4, 2.35, -2.0);
-            const t = Math.min(1, phaseElapsed / 2.9);
+            camera.position.set(0, 2.35, 9.2);
+            camera.lookAt(0, 2.35, -1.8);
+            if (!santaCurve) {
+              santaCurve = buildSantaFlightCurve(THREE, camera);
+            }
+            const t = Math.min(1, phaseElapsed / 3.8);
             santaPivot.visible = midnightPhase === 'sleigh';
             if (santaPivot.visible) {
-              // Part tout petit de la lune (haut droite, loin) et avance en grossissant devant l'ecran
-              const sx = 5.4 - t * 5.6 + Math.sin(t * Math.PI) * 1.1;
-              const sy = 4.4 - t * 2.8 + Math.sin(t * Math.PI) * 0.65;
-              const sz = -17.0 + t * 25.2;
-              santaPivot.position.set(sx, sy, sz);
-              santaPivot.rotation.set(0.08, -0.25 + t * 0.18, Math.sin(t * Math.PI) * 0.08);
-              const sc = 0.22 + t * 1.45;
+              const u = Math.max(0, Math.min(1, t + 0.085 * Math.sin(t * Math.PI * 2)));
+              santaCurve.getPointAt(u, tmpVec);
+              santaCurve.getPointAt(Math.min(1, u + 0.018), aheadVec);
+              santaCurve.getPointAt(Math.max(0, u - 0.018), behindVec);
+
+              santaPivot.position.copy(tmpVec);
+              santaPivot.lookAt(aheadVec);
+
+              // Inclinaison naturelle dans le virage (roll + pitch) + galop ondulant des 2 rennes
+              tPrevVec.subVectors(tmpVec, behindVec).normalize();
+              tNextVec.subVectors(aheadVec, tmpVec).normalize();
+              const turnY = tPrevVec.z * tNextVec.x - tPrevVec.x * tNextVec.z;
+              const bankRoll = THREE.MathUtils.clamp(turnY * 3.6, -0.42, 0.42);
+              santaPivot.rotateZ(bankRoll);
+
+              if (reindeerWing) {
+                reindeerWing.position.y = Math.sin(elapsed * 9.5) * 0.055;
+                reindeerWing.rotation.x = Math.cos(elapsed * 9.5) * 0.085;
+              }
+              if (reindeerLead) {
+                reindeerLead.position.y = Math.sin(elapsed * 9.5 + 1.35) * 0.062;
+                reindeerLead.rotation.x = Math.cos(elapsed * 9.5 + 1.35) * 0.095;
+              }
+
+              const sc = 0.16 + 0.56 * Math.sin(Math.pow(u, 0.76) * Math.PI * 0.86);
               santaPivot.scale.setScalar(sc);
 
-              tmpVec.copy(santaPivot.position).project(camera);
-              const screenX = (tmpVec.x * 0.5 + 0.5) * window.innerWidth;
-              const screenY = (-tmpVec.y * 0.5 + 0.5) * window.innerHeight;
+              santaHeroLight.intensity = 4.6;
+              santaHeroLight.position.set(tmpVec.x * 0.7, tmpVec.y + 1.05, Math.min(8.8, tmpVec.z + 2.2));
+
+              emitSleighSparks3D(tmpVec, 3);
+              aheadVec.copy(tmpVec).project(camera);
+              const screenX = (aheadVec.x * 0.5 + 0.5) * window.innerWidth;
+              const screenY = (-aheadVec.y * 0.5 + 0.5) * window.innerHeight;
               if (screenX > -80 && screenX < window.innerWidth + 80) {
-                opts.emitGoldTrail?.(screenX, screenY, 3);
+                opts.emitGoldTrail?.(screenX, screenY, 5);
               }
+            } else {
+              santaHeroLight.intensity = 0;
             }
           } else if (midnightPhase === 'chimney' || midnightPhase === 'door') {
             santaPivot.visible = false;
+            santaHeroLight.intensity = 0;
             const ct = Math.min(1, phaseElapsed / 2.0);
             // Plongee vers la cheminee (0.72, 3.1, -0.92)
             const cx = 0.35 + ct * 0.37;
@@ -1008,6 +1187,7 @@ function mountFullscreenWebGL(opts) {
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerup', onPointerUp);
       window.removeEventListener('pointercancel', onPointerUp);
+      window.removeEventListener('deviceorientation', onDeviceOrientation);
       window.removeEventListener('resize', onResize);
       disposeObjectTree(scene);
       renderer.dispose();
@@ -1024,7 +1204,11 @@ function mountFullscreenWebGL(opts) {
       if (midnightPhase !== phase) {
         midnightPhase = phase;
         phaseElapsed = 0;
+        if (phase === 'sleigh') {
+          santaCurve = null;
+        }
         if (phase === 'idle' || phase === 'rising') {
+          santaCurve = null;
           giftOpenAnim = false;
           giftOpenT = 0;
         }
@@ -1155,7 +1339,7 @@ function mountMidnight25D(midnightScreen) {
 }
 
 /**
- * @brief Monte la scene 3D plein ecran (PC WebGL) ou les scenes 2.5D WebP (mobile).
+ * @brief Monte la scene 3D plein ecran (PC et mobile moderne WebGL) ou les scenes 2.5D WebP.
  * @param {{
  *   countdownScreen: HTMLElement,
  *   midnightScreen: HTMLElement,
@@ -1164,7 +1348,8 @@ function mountMidnight25D(midnightScreen) {
  *   isCardActive: () => boolean,
  *   onSnowHit: () => void,
  *   onOpenGift: () => void,
- *   emitGoldTrail?: (x: number, y: number, count?: number) => void
+ *   emitGoldTrail?: (x: number, y: number, count?: number) => void,
+ *   onParallax?: (nx: number, ny: number) => void
  * }} opts References et callbacks applicatifs.
  * @return {{ mode: 'webgl'|'25d', setChaletZoom: (progress: number) => void, setMidnightPhase: (phase: string) => void, triggerGiftOpen: () => void, destroy: () => void }}
  */
@@ -1192,6 +1377,31 @@ export function mountHybridScenes(opts) {
     cleanups.push(chaletCtrl.destroy);
   }
   cleanups.push(mountMidnight25D(opts.midnightScreen));
+
+  const apply25DParallax = (nx, ny) => {
+    opts.onParallax?.(nx, ny);
+    if (chaletContainer && opts.isCountdownActive()) {
+      chaletContainer.classList.add('is-pointer-active');
+      chaletContainer.style.setProperty('--chalet-ry', `${(nx * 6.5).toFixed(2)}deg`);
+      chaletContainer.style.setProperty('--chalet-rx', `${(-ny * 3.5).toFixed(2)}deg`);
+    }
+  };
+  const onMove25D = (ev) => {
+    if (opts.isCardActive()) return;
+    const nx = Math.max(-1, Math.min(1, (ev.clientX / (window.innerWidth || 1)) * 2 - 1));
+    const ny = Math.max(-1, Math.min(1, (ev.clientY / (window.innerHeight || 1)) * 2 - 1));
+    apply25DParallax(nx, ny);
+  };
+  const onGyro25D = (ev) => {
+    if (opts.isCardActive() || ev.gamma === null || ev.beta === null) return;
+    apply25DParallax(Math.max(-1, Math.min(1, ev.gamma / 28)), Math.max(-1, Math.min(1, (ev.beta - 46) / 28)));
+  };
+  window.addEventListener('pointermove', onMove25D, { passive: true });
+  window.addEventListener('deviceorientation', onGyro25D, { passive: true });
+  cleanups.push(() => {
+    window.removeEventListener('pointermove', onMove25D);
+    window.removeEventListener('deviceorientation', onGyro25D);
+  });
 
   return {
     mode: '25d',

@@ -1,0 +1,20 @@
+{
+  "name": "Minuit à l'Abri",
+  "short_name": "Minuit",
+  "description": "Un refuge d'hiver pour attendre minuit et ouvrir une carte de Noël personnelle.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#0E1728",
+  "theme_color": "#0E1728",
+  "lang": "fr",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

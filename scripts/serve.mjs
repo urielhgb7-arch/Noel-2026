@@ -21,6 +21,8 @@ const MIME_TYPES = {
   '.mjs': 'text/javascript; charset=utf-8',
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
+  '.webp': 'image/webp',
+  '.webmanifest': 'application/manifest+json; charset=utf-8',
   '.glb': 'model/gltf-binary',
   '.json': 'application/json; charset=utf-8',
   '.enc': 'application/octet-stream',
@@ -51,6 +53,10 @@ function applyHeaders(res, reqPath) {
   res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
   if (reqPath.startsWith('/cards/')) {
     res.setHeader('Cache-Control', 'no-store, private');
+  }
+  if (reqPath === '/sw.js') {
+    res.setHeader('Cache-Control', 'no-cache');
+    res.setHeader('Service-Worker-Allowed', '/');
   }
 }
 

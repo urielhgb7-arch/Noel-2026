@@ -1,6 +1,6 @@
 """@file generate-blender-assets.py
 @brief Genere les modeles 3D GLB (chalet.glb, sapin.glb) et les rendus 2.5D
-transparents (chalet-25d.png, sapin-25d.png) via Blender 5.3 CLI.
+transparents WebP (chalet-25d.webp, sapin-25d.webp) via Blender 5.3 CLI.
 """
 
 import math
@@ -173,6 +173,8 @@ def build_chalet_materials():
         "brass": make_material("ChaletBrass", "#E8BE6A", roughness=0.25, metallic=0.85),
         "pine": make_material("ChaletWreath", "#1B4D3E", roughness=0.72),
         "berry": make_material("ChaletBerry", "#C44B2B", roughness=0.35),
+        "ivory": make_material("ChaletGiftIvory", "#F6EFE2", roughness=0.38),
+        "gift_pine": make_material("ChaletGiftPine", "#1D4237", roughness=0.42),
     }
 
 
@@ -196,7 +198,7 @@ def add_window(name, loc, rot_z, size, mats, objs):
         add_box(f"{name}_MullH", (w * 0.90, 0.05, 0.042), (0.0, -0.026, 0.0), mat=mats["timber"]),
         add_sphere(
             f"{name}_SillSnow", 0.055, (0.0, -0.065, -h * 0.5 + 0.032),
-            scale=(w * 7.8, 0.95, 0.55), segs=10, rings=6, mat=mats["snow"],
+            scale=(w * 7.8, 0.95, 0.55), segs=7, rings=4, mat=mats["snow"],
         ),
     ]
     for p in parts:
@@ -204,13 +206,102 @@ def add_window(name, loc, rot_z, size, mats, objs):
         objs.append(p)
 
 
+def build_snow_landscape(mats, objs):
+    """@brief Construit le terrain enneige vallonne, les congeres, mini-sapins et cadeaux 3D."""
+    # Terrain vallonne circulaire basse densite autour du chalet
+    rings = 10
+    segs = 20
+    radius_max = 3.9
+    mesh = bpy.data.meshes.new("Chalet_SnowTerrainMesh")
+    verts = [(0.0, 0.0, 0.14)]
+    faces = []
+    for r_idx in range(1, rings + 1):
+        t = r_idx / rings
+        rad = radius_max * t
+        for s_idx in range(segs):
+            ang = (2.0 * math.pi * s_idx) / segs
+            x = rad * math.cos(ang)
+            y = rad * math.sin(ang) * 0.84
+            # Plateau doux sous le chalet puis vallons et bord tombant
+            if rad < 1.55:
+                z = 0.12 + 0.02 * math.sin(x * 1.4)
+            elif rad < 3.35:
+                hill = 0.18 * math.sin(x * 1.15 + 0.4) * math.cos(y * 1.1) + 0.12 * math.cos(ang * 3.0)
+                z = 0.10 + hill * (1.0 - max(0.0, (rad - 2.9) / 0.8))
+            else:
+                z = -0.14
+            verts.append((x, y, z))
+
+    for s_idx in range(segs):
+        s_next = (s_idx + 1) % segs
+        faces.append((0, 1 + s_idx, 1 + s_next))
+    for r_idx in range(1, rings):
+        row_a = 1 + (r_idx - 1) * segs
+        row_b = 1 + r_idx * segs
+        for s_idx in range(segs):
+            s_next = (s_idx + 1) % segs
+            faces.append((row_a + s_idx, row_b + s_idx, row_b + s_next, row_a + s_next))
+
+    mesh.from_pydata(verts, [], faces)
+    mesh.update()
+    terrain = bpy.data.objects.new("Chalet_SnowTerrain", mesh)
+    bpy.context.collection.objects.link(terrain)
+    set_smooth(terrain)
+    assign_mat(terrain, mats["snow"])
+    objs.append(terrain)
+
+    # Congeres douces autour de l'allee et des cotes
+    drifts = [
+        ("Drift_L", (-1.78, -1.12, 0.01), (1.15, 0.80, 0.20)),
+        ("Drift_R", (1.80, -1.04, 0.01), (1.18, 0.84, 0.21)),
+        ("Drift_Back", (0.15, 1.50, 0.04), (1.90, 0.90, 0.26)),
+    ]
+    for dname, dloc, dscale in drifts:
+        objs.append(add_sphere(dname, 1.0, dloc, scale=dscale, segs=10, rings=5, mat=mats["snow"]))
+
+    # Petits sapins enneiges de part et d'autre du chalet
+    mini_pines = [
+        ("MiniPine_L1", (-2.15, -0.35, 0.12), 0.78),
+        ("MiniPine_L2", (-1.72, 0.92, 0.14), 0.92),
+        ("MiniPine_R1", (2.18, -0.25, 0.12), 0.82),
+        ("MiniPine_R2", (1.76, 1.02, 0.14), 0.70),
+    ]
+    for pname, (px, py, pz), ps in mini_pines:
+        objs.append(add_cylinder(f"{pname}_Trunk", 0.06 * ps, 0.28 * ps, (px, py, pz + 0.14 * ps), verts=6, mat=mats["log"]))
+        for t_idx, (tz, rb, h) in enumerate(((0.46, 0.44, 0.56), (0.80, 0.30, 0.46))):
+            objs.append(
+                add_scalloped_cone(
+                    f"{pname}_Tier{t_idx}", rb * ps, 0.04 * ps, h * ps,
+                    (px, py, pz + tz * ps), verts=10, flutes=5, flute_amp=0.09, mat=mats["pine"],
+                )
+            )
+            objs.append(
+                add_scalloped_cone(
+                    f"{pname}_Snow{t_idx}", rb * 0.70 * ps, 0.05 * ps, h * 0.38 * ps,
+                    (px, py, pz + (tz + h * 0.28) * ps), verts=10, flutes=5, flute_amp=0.08, mat=mats["snow"],
+                )
+            )
+
+    # 3 cadeaux 3D pres du perron
+    gifts = [
+        ("ChaletGift_1", (-0.58, -1.28, 0.24), (0.28, 0.28, 0.24), 0.24, mats["berry"], mats["brass"]),
+        ("ChaletGift_2", (0.56, -1.26, 0.22), (0.24, 0.24, 0.20), -0.32, mats["gift_pine"], mats["brass"]),
+        ("ChaletGift_3", (0.78, -1.04, 0.20), (0.20, 0.20, 0.16), 0.18, mats["ivory"], mats["berry"]),
+    ]
+    for gname, (gx, gy, gz), (gw, gd, gh), grot, box_mat, rib_mat in gifts:
+        objs.append(add_box(f"{gname}_Box", (gw, gd, gh), (gx, gy, gz), rot=(0.0, 0.0, grot), mat=box_mat))
+        objs.append(add_box(f"{gname}_Lid", (gw + 0.03, gd + 0.03, 0.045), (gx, gy, gz + gh * 0.5), rot=(0.0, 0.0, grot), mat=box_mat))
+        objs.append(add_box(f"{gname}_RibA", (gw + 0.038, 0.04, gh + 0.052), (gx, gy, gz + 0.012), rot=(0.0, 0.0, grot), mat=rib_mat))
+        objs.append(add_box(f"{gname}_RibB", (0.04, gd + 0.038, gh + 0.052), (gx, gy, gz + 0.012), rot=(0.0, 0.0, grot), mat=rib_mat))
+        objs.append(add_sphere(f"{gname}_Bow", 0.042, (gx, gy, gz + gh * 0.5 + 0.042), scale=(1.35, 0.85, 0.65), segs=6, rings=4, mat=rib_mat))
+
+
 def build_chalet_model():
-    """@brief Modélise le chalet de Noël chaleureux et retourne la liste des objets."""
+    """@brief Modelise le chalet de Noel chaleureux, paysage neige et cadeaux 3D."""
     mats = build_chalet_materials()
     objs = []
 
-    # Socle neigeux doux + soubassement pierre
-    objs.append(add_sphere("Chalet_SnowBase", 1.0, (0.0, 0.0, 0.05), scale=(2.32, 1.92, 0.22), segs=16, rings=8, mat=mats["snow"]))
+    build_snow_landscape(mats, objs)
     objs.append(add_box("Chalet_StonePlinth", (2.54, 1.96, 0.26), (0.0, 0.0, 0.22), mat=mats["stone"], bevel=0.02))
 
     # Corps principal en bois chaud + rondins horizontaux
@@ -269,20 +360,20 @@ def build_chalet_model():
         ez = 1.49
         for iy in range(-3, 4):
             r = 0.11 if iy % 2 == 0 else 0.095
-            objs.append(add_sphere(f"Chalet_EaveSnow_{side}_{iy}", r, (ex, iy * 0.34, ez), scale=(0.95, 1.9, 0.75), segs=8, rings=5, mat=mats["snow"]))
+            objs.append(add_sphere(f"Chalet_EaveSnow_{side}_{iy}", r, (ex, iy * 0.34, ez), scale=(0.95, 1.9, 0.75), segs=6, rings=4, mat=mats["snow"]))
 
     # Cheminee en briques + capuchon neige
     objs.append(add_box("Chalet_Chimney", (0.36, 0.36, 1.15), (0.68, -0.22, 2.45), mat=mats["brick"]))
     objs.append(add_box("Chalet_ChimneyRim", (0.44, 0.44, 0.10), (0.68, -0.22, 3.01), mat=mats["stone"]))
-    objs.append(add_sphere("Chalet_ChimneySnow", 0.25, (0.68, -0.22, 3.09), scale=(1.05, 1.05, 0.46), segs=10, rings=6, mat=mats["snow"]))
+    objs.append(add_sphere("Chalet_ChimneySnow", 0.25, (0.68, -0.22, 3.09), scale=(1.05, 1.05, 0.46), segs=8, rings=5, mat=mats["snow"]))
 
     # Porte en bois + couronne verte + auvent enneige
     objs.append(add_box("Chalet_DoorFrame", (0.58, 0.10, 0.96), (0.0, -0.94, 0.80), mat=mats["timber"]))
     objs.append(add_box("Chalet_DoorLeaf", (0.46, 0.08, 0.88), (0.0, -0.935, 0.78), mat=mats["log"]))
-    objs.append(add_sphere("Chalet_DoorKnob", 0.032, (0.16, -0.985, 0.74), segs=8, rings=5, mat=mats["brass"]))
+    objs.append(add_sphere("Chalet_DoorKnob", 0.032, (0.16, -0.985, 0.74), segs=6, rings=4, mat=mats["brass"]))
 
     bpy.ops.mesh.primitive_torus_add(
-        major_radius=0.13, minor_radius=0.04, major_segments=12, minor_segments=6,
+        major_radius=0.13, minor_radius=0.04, major_segments=10, minor_segments=5,
         location=(0.0, -0.99, 0.98), rotation=(math.pi * 0.5, 0.0, 0.0),
     )
     wreath = bpy.context.active_object
@@ -293,7 +384,7 @@ def build_chalet_model():
     for ang in (0.4, 1.7, 3.0, 4.3, 5.5):
         bx = 0.13 * math.cos(ang)
         bz = 0.98 + 0.13 * math.sin(ang)
-        objs.append(add_sphere(f"Chalet_Berry_{ang:.1f}", 0.022, (bx, -1.03, bz), segs=6, rings=4, mat=mats["berry"]))
+        objs.append(add_sphere(f"Chalet_Berry_{ang:.1f}", 0.022, (bx, -1.03, bz), segs=5, rings=4, mat=mats["berry"]))
 
     objs.append(add_box("Chalet_PorchStep", (0.86, 0.42, 0.12), (0.0, -1.12, 0.24), mat=mats["stone"]))
     objs.append(add_box("Chalet_PorchRoof", (0.86, 0.54, 0.07), (0.0, -1.16, 1.38), rot=(0.24, 0.0, 0.0), mat=mats["timber"]))
@@ -311,7 +402,7 @@ def build_chalet_model():
         t = i / 4.0
         bx = t * 1.12
         bz = 2.40 - abs(t) * 0.85
-        objs.append(add_sphere(f"Chalet_Bulb_{i}", 0.036, (bx, -1.14, bz), segs=8, rings=5, mat=mats["bulb_gold"]))
+        objs.append(add_sphere(f"Chalet_Bulb_{i}", 0.036, (bx, -1.14, bz), segs=6, rings=4, mat=mats["bulb_gold"]))
 
     return objs
 
@@ -402,11 +493,32 @@ def build_sapin_model():
 
 
 def export_glb(objs, filepath):
-    """@brief Selectionne les objets et exporte en GLB Y-up sans compression externe."""
+    """@brief Fusionne les maillages par materiau et exporte un GLB Y-up ultra-leger."""
+    mesh_objs = [o for o in objs if o.type == "MESH"]
     bpy.ops.object.select_all(action="DESELECT")
-    for obj in objs:
+    for obj in mesh_objs:
         obj.select_set(True)
-    bpy.context.view_layer.objects.active = objs[0]
+    bpy.ops.object.parent_clear(type="CLEAR_KEEP_TRANSFORM")
+
+    by_mat = {}
+    for obj in mesh_objs:
+        mat_key = obj.data.materials[0].name if obj.data.materials else "Default"
+        by_mat.setdefault(mat_key, []).append(obj)
+
+    merged = []
+    for group in by_mat.values():
+        bpy.ops.object.select_all(action="DESELECT")
+        for obj in group:
+            obj.select_set(True)
+        bpy.context.view_layer.objects.active = group[0]
+        if len(group) > 1:
+            bpy.ops.object.join()
+        merged.append(bpy.context.view_layer.objects.active)
+
+    bpy.ops.object.select_all(action="DESELECT")
+    for obj in merged:
+        obj.select_set(True)
+    bpy.context.view_layer.objects.active = merged[0]
     bpy.ops.export_scene.gltf(
         filepath=filepath,
         export_format="GLB",
@@ -446,17 +558,17 @@ def setup_night_world():
     bpy.context.scene.world = world
 
 
-def render_25d_png(filepath, res_x, res_y, cam_loc, target_loc, lens_mm, warm_lights):
-    """@brief Configure EEVEE transparent et rend une image PNG 2.5D."""
+def render_25d_webp(filepath, res_x, res_y, cam_loc, target_loc, lens_mm, warm_lights):
+    """@brief Configure EEVEE transparent et rend une image WebP 2.5D haute qualite."""
     scene = bpy.context.scene
     scene.render.engine = "BLENDER_EEVEE"
     scene.render.resolution_x = res_x
     scene.render.resolution_y = res_y
     scene.render.resolution_percentage = 100
     scene.render.film_transparent = True
-    scene.render.image_settings.file_format = "PNG"
+    scene.render.image_settings.file_format = "WEBP"
+    scene.render.image_settings.quality = 82
     scene.render.image_settings.color_mode = "RGBA"
-    scene.render.image_settings.color_depth = "8"
     scene.eevee.taa_render_samples = 24
     scene.eevee.use_shadows = True
 
@@ -495,40 +607,38 @@ def render_25d_png(filepath, res_x, res_y, cam_loc, target_loc, lens_mm, warm_li
 
 
 def main():
-    """@brief Point d'entree : genere chalet.glb, sapin.glb, chalet-25d.png et sapin-25d.png."""
+    """@brief Point d'entree : genere chalet.glb, sapin.glb, chalet-25d.webp et sapin-25d.webp."""
     os.makedirs(OUT_3D_DIR, exist_ok=True)
     os.makedirs(OUT_25D_DIR, exist_ok=True)
 
-    # 1. Chalet 3D + rendu 2.5D
+    # 1. Chalet 3D + rendu 2.5D WebP (export_glb fusionne les maillages apres le rendu)
     clear_scene()
     chalet_objs = build_chalet_model()
-    chalet_glb = os.path.join(OUT_3D_DIR, "chalet.glb")
-    export_glb(chalet_objs, chalet_glb)
-    chalet_png = os.path.join(OUT_25D_DIR, "chalet-25d.png")
-    render_25d_png(
-        chalet_png,
-        900,
-        720,
-        cam_loc=(1.95, -5.95, 2.25),
-        target_loc=(0.0, 0.0, 1.38),
-        lens_mm=43.0,
+    chalet_webp = os.path.join(OUT_25D_DIR, "chalet-25d.webp")
+    render_25d_webp(
+        chalet_webp,
+        880,
+        704,
+        cam_loc=(2.35, -8.35, 2.80),
+        target_loc=(0.0, 0.0, 1.22),
+        lens_mm=34.0,
         warm_lights=[
             (-0.72, -1.25, 0.95, 24.0, "#FFCB6B", 0.35),
             (0.72, -1.25, 0.95, 24.0, "#FFCB6B", 0.35),
             (0.0, -1.32, 1.25, 20.0, "#FFD88A", 0.30),
         ],
     )
+    chalet_glb = os.path.join(OUT_3D_DIR, "chalet.glb")
+    export_glb(chalet_objs, chalet_glb)
 
-    # 2. Sapin 3D + rendu 2.5D
+    # 2. Sapin 3D + rendu 2.5D WebP
     clear_scene()
     sapin_objs = build_sapin_model()
-    sapin_glb = os.path.join(OUT_3D_DIR, "sapin.glb")
-    export_glb(sapin_objs, sapin_glb)
-    sapin_png = os.path.join(OUT_25D_DIR, "sapin-25d.png")
-    render_25d_png(
-        sapin_png,
-        720,
-        900,
+    sapin_webp = os.path.join(OUT_25D_DIR, "sapin-25d.webp")
+    render_25d_webp(
+        sapin_webp,
+        700,
+        875,
         cam_loc=(0.55, -5.65, 2.20),
         target_loc=(0.0, 0.0, 1.68),
         lens_mm=45.0,
@@ -537,8 +647,10 @@ def main():
             (-0.6, -1.4, 1.75, 16.0, "#FFCB6B", 0.45),
         ],
     )
+    sapin_glb = os.path.join(OUT_3D_DIR, "sapin.glb")
+    export_glb(sapin_objs, sapin_glb)
 
-    for path in (chalet_glb, sapin_glb, chalet_png, sapin_png):
+    for path in (chalet_glb, sapin_glb, chalet_webp, sapin_webp):
         size_kb = os.path.getsize(path) / 1024.0
         print(f"[blender-assets] {os.path.relpath(path, ROOT_DIR)} -> {size_kb:.1f} Ko")
 

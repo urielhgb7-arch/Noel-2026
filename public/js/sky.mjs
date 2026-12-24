@@ -1,10 +1,18 @@
 /**
  * @file sky.mjs
  * @brief Ciel etoile, neige legere et trainee de poudre doree sur canvas 2D.
- * Respecte prefers-reduced-motion et se met en pause quand l'onglet est cache.
+ * Respecte prefers-reduced-motion et reduit les particules sur petit telephone.
  */
 
-const MAX_TRAIL_PARTICLES = 220;
+/**
+ * @brief Indique si l'appareil est contraint (petit ecran ou faible memoire/CPU).
+ * @return {boolean} True pour limiter la charge particules.
+ */
+function isCompactDevice() {
+  const mem = /** @type {number|undefined} */ (/** @type {any} */ (navigator).deviceMemory);
+  const cpu = navigator.hardwareConcurrency;
+  return window.innerWidth < 900 || (typeof mem === 'number' && mem <= 4) || (typeof cpu === 'number' && cpu <= 4);
+}
 
 /**
  * @brief Initialise le moteur atmospherique lie au canvas d'arriere-plan.
@@ -25,6 +33,7 @@ export function createSkyEngine(canvas) {
   let rafId = 0;
   let lastTime = 0;
   let disposed = false;
+  let maxTrail = isCompactDevice() ? 90 : 220;
 
   /** @type {Array<{ x: number, y: number, r: number, a: number, speed: number, phase: number, gold: boolean }>} */
   let stars = [];
@@ -39,8 +48,14 @@ export function createSkyEngine(canvas) {
    */
   function seedScene() {
     const area = width * height;
-    const starCount = Math.min(130, Math.max(48, Math.round(area / 12000)));
-    const flakeCount = Math.min(68, Math.max(22, Math.round(area / 22000)));
+    const compact = isCompactDevice();
+    maxTrail = compact ? 90 : 220;
+    const starCount = compact
+      ? Math.min(54, Math.max(28, Math.round(area / 18000)))
+      : Math.min(130, Math.max(48, Math.round(area / 12000)));
+    const flakeCount = compact
+      ? Math.min(20, Math.max(12, Math.round(area / 32000)))
+      : Math.min(68, Math.max(22, Math.round(area / 22000)));
 
     stars = Array.from({ length: starCount }, () => ({
       x: Math.random() * width,
@@ -194,7 +209,7 @@ export function createSkyEngine(canvas) {
   function emitGoldTrail(x, y, count = 5) {
     if (reducedMotion) return;
     for (let i = 0; i < count; i += 1) {
-      if (sparks.length >= MAX_TRAIL_PARTICLES) sparks.shift();
+      if (sparks.length >= maxTrail) sparks.shift();
       const angle = Math.random() * Math.PI * 2;
       const speed = 12 + Math.random() * 44;
       sparks.push({

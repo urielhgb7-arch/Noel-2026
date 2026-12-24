@@ -31,7 +31,10 @@ function computeLayout(targetMs, width, height) {
   parts.push({ val: pad(seconds), lbl: 'Secondes', isSec: true });
 
   const isMob = width < 480;
-  const step = 3;
+  const mem = /** @type {number|undefined} */ (/** @type {any} */ (navigator).deviceMemory);
+  const cpu = navigator.hardwareConcurrency;
+  const compact = window.innerWidth < 900 || (typeof mem === 'number' && mem <= 4) || (typeof cpu === 'number' && cpu <= 4);
+  const step = compact ? 4 : 3;
   if (parts.length === 4 && isMob) {
     const fs = Math.min(62, width * 0.175, height * 0.27);
     const centers = [

@@ -134,9 +134,11 @@ async function bootstrap() {
   const elDaysWrap = document.getElementById('cd-days-wrap');
 
   const btnPreview = document.getElementById('btn-preview');
+  const btnInstallPwa = document.getElementById('btn-install-pwa');
   const btnReplay = document.getElementById('btn-replay');
   const btnBackCountdown = document.getElementById('btn-back-countdown');
   const btnOpenGift = document.getElementById('btn-open-gift');
+  const midnightChimney = document.getElementById('midnight-chimney');
   const giftButtons = Array.from(document.querySelectorAll('.gift-box'));
   const btnBackScene = document.getElementById('btn-back-scene');
   const btnDownload = document.getElementById('btn-download');
@@ -257,7 +259,7 @@ async function bootstrap() {
   }
 
   /**
-   * @brief Declenche la choregraphie de minuit (rideau, traineau, sapin, cadeaux).
+   * @brief Declenche la choregraphie de minuit (traineau, cadeaux cheminee, porte 3D, sapin, cadeaux).
    * @param {boolean} isPreview Indique un apercu anticipe.
    * @return {void}
    */
@@ -270,7 +272,7 @@ async function bootstrap() {
     setActiveScreen('midnight');
     announce(
       isPreview
-        ? 'Aperçu de minuit lancé : le traîneau passe, le sapin et les cadeaux apparaissent.'
+        ? 'Aperçu de minuit lancé : le traîneau passe, les cadeaux tombent dans la cheminée et la porte s\'ouvre.'
         : 'Minuit ! Joyeux Noël. Un cadeau t\'attend.'
     );
 
@@ -284,22 +286,36 @@ async function bootstrap() {
       window.setTimeout(() => {
         midnightScreen.dataset.phase = 'sleigh';
         trackSleighTrail(2900);
-      }, 420)
+      }, 400)
+    );
+    sequenceTimers.push(
+      window.setTimeout(() => {
+        midnightScreen.dataset.phase = 'chimney';
+        const rect = midnightChimney?.getBoundingClientRect();
+        if (rect && rect.width > 0) {
+          sky.emitGoldTrail(rect.left + rect.width * 0.5, rect.top, 22);
+        }
+      }, 1550)
+    );
+    sequenceTimers.push(
+      window.setTimeout(() => {
+        midnightScreen.dataset.phase = 'door';
+      }, 2750)
     );
     sequenceTimers.push(
       window.setTimeout(() => {
         midnightScreen.dataset.phase = 'tree';
-      }, 1650)
+      }, 3550)
     );
     sequenceTimers.push(
       window.setTimeout(() => {
         midnightScreen.dataset.phase = 'gifts';
-      }, 2550)
+      }, 4300)
     );
     sequenceTimers.push(
       window.setTimeout(() => {
         midnightScreen.dataset.phase = 'ready';
-      }, 3350)
+      }, 4950)
     );
   }
 
@@ -359,10 +375,13 @@ async function bootstrap() {
     errorBanner.hidden = resolved.status !== 'error';
   }
 
+  let applyChaletZoom = /** @type {(progress: number) => void} */ (() => {});
+
   const immersion = initImmersionLayer({
     targetDate: TARGET_MIDNIGHT,
     countdownScreen,
     isCountdownActive: () => activeScreen === 'countdown',
+    onChaletZoom: (progress) => applyChaletZoom(progress),
     onSnowHit: () => ambience.playSnowChime(),
     onSelectTemplate: (templateId) => {
       renderCardDom({ cardEl }, currentCard, currentShareUrl, templateId);
@@ -375,6 +394,33 @@ async function bootstrap() {
     midnightScreen,
     isCountdownActive: () => activeScreen === 'countdown',
     isMidnightActive: () => activeScreen === 'midnight',
+  });
+  applyChaletZoom = hybridScenes.setChaletZoom;
+
+  // Enregistrement Service Worker hors-ligne + bouton installation PWA discret
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {});
+  }
+  let deferredInstallPrompt = /** @type {any} */ (null);
+  window.addEventListener('beforeinstallprompt', (ev) => {
+    ev.preventDefault();
+    deferredInstallPrompt = ev;
+    if (btnInstallPwa) btnInstallPwa.hidden = false;
+  });
+  window.addEventListener('appinstalled', () => {
+    deferredInstallPrompt = null;
+    if (btnInstallPwa) btnInstallPwa.hidden = true;
+  });
+  btnInstallPwa?.addEventListener('click', async () => {
+    if (!deferredInstallPrompt) return;
+    deferredInstallPrompt.prompt();
+    try {
+      await deferredInstallPrompt.userChoice;
+    } catch {
+      // Annulation utilisateur silencieuse.
+    }
+    deferredInstallPrompt = null;
+    btnInstallPwa.hidden = true;
   });
 
   renderCardDom({ cardEl }, currentCard, currentShareUrl, immersion.getTemplate());

@@ -182,10 +182,11 @@ function applySlideState(ctx, nextIndex) {
     else ctx.btnPrev.removeAttribute('disabled');
   }
   if (ctx.btnNext) {
-    let nextLabel = 'Suivant';
-    if (clamped === ctx.slides.length - 1) nextLabel = 'Revoir l\'intro';
-    else if (clamped === ctx.slides.length - 2) nextLabel = 'Ouvrir la carte';
-    ctx.btnNext.textContent = nextLabel;
+    const isLast = clamped === ctx.slides.length - 1;
+    ctx.btnNext.hidden = isLast;
+    if (!isLast) {
+      ctx.btnNext.textContent = clamped === ctx.slides.length - 2 ? 'Ouvrir la carte' : 'Suivant';
+    }
   }
   return clamped;
 }

@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Minuit à l'Abri</title>
+    <meta name="description" content="Un refuge d'hiver pour attendre minuit et ouvrir une carte de Noël personnelle." />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="theme-color" content="#0E1728" />
+    <meta property="og:title" content="Minuit à l'Abri" />
+    <meta property="og:description" content="Attends minuit devant la fenêtre éclairée et ouvre ton cadeau." />
+    <meta property="og:type" content="website" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=DM+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap"
+    />
+    <link rel="stylesheet" href="/css/tokens.css" />
+    <link rel="stylesheet" href="/css/styles.css" />
+  </head>
+  <body>
+    <canvas id="sky-canvas" aria-hidden="true"></canvas>
+    <div id="live-status" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+
+    <main id="stage" class="stage" data-screen="countdown">
+      <!-- ECRAN 1 : DECOMPTE VERS MINUIT -->
+      <section id="screen-countdown" class="screen screen--countdown" aria-label="Décompte vers minuit">
+        <div class="screen-inner countdown-layout">
+          <header class="brand-lockup">
+            <img src="/assets/logo.svg" width="56" height="56" alt="" class="brand-logo" />
+            <p class="eyebrow">L'Arche Étoilée · 24 décembre 2026</p>
+            <h1 class="display-title">Minuit à l'Abri</h1>
+            <p class="lead-copy">La veillée commence. À minuit pile, ton cadeau s'illuminera.</p>
+          </header>
+
+          <div class="countdown-zone" aria-label="Temps restant avant le 25 décembre 2026 à 00:00">
+            <p id="cd-days-wrap" class="days-pill" hidden>
+              <span id="cd-days" class="mono-num">00</span>
+              <span class="days-label">jour(s)</span>
+            </p>
+
+            <div class="dials-grid">
+              <div class="dial">
+                <svg class="dial-svg" viewBox="0 0 120 120" aria-hidden="true">
+                  <circle class="dial-track" cx="60" cy="60" r="52" />
+                  <circle id="ring-hours" class="dial-progress" cx="60" cy="60" r="52" stroke-dasharray="326.73" stroke-dashoffset="326.73" />
+                </svg>
+                <div class="dial-readout">
+                  <span id="cd-hours" class="digit mono-num">00</span>
+                  <span class="dial-label">heures</span>
+                </div>
+              </div>
+
+              <div class="dial">
+                <svg class="dial-svg" viewBox="0 0 120 120" aria-hidden="true">
+                  <circle class="dial-track" cx="60" cy="60" r="52" />
+                  <circle id="ring-minutes" class="dial-progress" cx="60" cy="60" r="52" stroke-dasharray="326.73" stroke-dashoffset="326.73" />
+                </svg>
+                <div class="dial-readout">
+                  <span id="cd-minutes" class="digit mono-num">00</span>
+                  <span class="dial-label">minutes</span>
+                </div>
+              </div>
+
+              <div class="dial">
+                <svg class="dial-svg" viewBox="0 0 120 120" aria-hidden="true">
+                  <circle class="dial-track" cx="60" cy="60" r="52" />
+                  <circle id="ring-seconds" class="dial-progress dial-progress--gold" cx="60" cy="60" r="52" stroke-dasharray="326.73" stroke-dashoffset="326.73" />
+                </svg>
+                <div class="dial-readout">
+                  <span id="cd-seconds" class="digit mono-num">00</span>
+                  <span class="dial-label">secondes</span>
+                </div>
+              </div>
+            </div>
+            <p class="target-note">25 décembre 2026 à 00:00 (heure locale)</p>
+          </div>
+
+          <div class="countdown-actions">
+            <button id="btn-preview" type="button" class="btn-ghost">
+              Aperçu de minuit
+            </button>
+          </div>
+
+          <!-- Chalet refuge sur la ligne d'hiver -->
+          <div class="chalet-horizon" aria-hidden="true">
+            <svg class="chalet-svg" viewBox="0 0 360 112" width="360" height="112">
+              <defs>
+                <radialGradient id="chaletGlow" cx="50%" cy="62%" r="48%">
+                  <stop offset="0%" stop-color="#E8BE6A" stop-opacity="0.34" />
+                  <stop offset="100%" stop-color="#E8BE6A" stop-opacity="0" />
+                </radialGradient>
+              </defs>
+              <ellipse cx="180" cy="76" rx="84" ry="32" fill="url(#chaletGlow)" />
+              <!-- Sapins lateraux discrets -->
+              <path d="M88 94 L104 54 L120 94 Z M104 58 L92 84 H116 Z" fill="#17362D" />
+              <path d="M242 94 L256 60 L270 94 Z" fill="#17362D" />
+              <!-- Cheminee et fumee legere -->
+              <rect x="202" y="34" width="9" height="18" rx="1.5" fill="#152238" stroke="#E8BE6A" stroke-width="0.9" />
+              <path d="M206.5 30 Q204 22 209 16 Q213 11 209 6" fill="none" stroke="#ECE2CE" stroke-width="1.4" stroke-linecap="round" opacity="0.45" />
+              <!-- Corps du chalet et toit enneige -->
+              <rect x="138" y="60" width="84" height="36" rx="2" fill="#152238" stroke="rgba(232,190,106,0.45)" stroke-width="1.1" />
+              <path d="M126 63 L180 28 L234 63 Z" fill="#1D4237" stroke="#E8BE6A" stroke-width="1.4" stroke-linejoin="round" />
+              <path d="M124 63 L180 27 L236 63" fill="none" stroke="#F6EFE2" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+              <!-- Fenetre cintree chaude -->
+              <path d="M172 96 V79 A8 8 0 0 1 188 79 V96 Z" fill="#E8BE6A" />
+              <path d="M180 71 V96 M172 83 H188" stroke="#0E1728" stroke-width="1.4" />
+              <!-- Petites fenetres laterales -->
+              <rect x="150" y="73" width="11" height="11" rx="1.5" fill="#E8BE6A" opacity="0.88" />
+              <rect x="199" y="73" width="11" height="11" rx="1.5" fill="#E8BE6A" opacity="0.88" />
+              <!-- Neige au sol -->
+              <path d="M24 98 Q180 88 336 98" fill="none" stroke="#ECE2CE" stroke-width="2.2" stroke-linecap="round" opacity="0.78" />
+            </svg>
+          </div>
+        </div>
+      </section>
+
+      <!-- ECRAN 2 : SCENE DE MINUIT (TRAINEAU, SAPIN, CADEAUX) -->
+      <section id="screen-midnight" class="screen screen--midnight" data-phase="idle" aria-label="Scène de minuit" aria-hidden="true">
+        <div class="midnight-toolbar">
+          <button id="btn-back-countdown" type="button" class="btn-tiny">Décompte</button>
+          <button id="btn-replay" type="button" class="btn-tiny">Rejouer</button>
+        </div>
+
+        <!-- Traineau SVG traversant le ciel -->
+        <div id="sleigh" class="sleigh-track" aria-hidden="true">
+          <svg viewBox="0 0 260 88" class="sleigh-svg">
+            <defs>
+              <linearGradient id="sleighGold" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#E8BE6A" />
+                <stop offset="100%" stop-color="#F6EFE2" />
+              </linearGradient>
+            </defs>
+            <!-- Renes dorees -->
+            <path d="M98 46 Q142 36 184 44" fill="none" stroke="#E8BE6A" stroke-width="1.4" stroke-dasharray="3 2" opacity="0.85" />
+            <!-- Renne avant -->
+            <g fill="url(#sleighGold)" transform="translate(178, 18)">
+              <path d="M10 26 C18 20 30 20 38 24 L48 16 C51 14 55 16 54 20 L48 27 L52 44 H47 L42 32 L30 33 L24 46 H19 L23 33 C16 32 10 30 10 26 Z" />
+              <path d="M47 16 L51 6 M49 11 L56 8 M45 14 L42 6 M43 9 L38 8" stroke="#E8BE6A" stroke-width="1.8" stroke-linecap="round" fill="none" />
+              <circle cx="55" cy="18" r="2.2" fill="#9E4A24" />
+            </g>
+            <!-- Renne arriere -->
+            <g fill="url(#sleighGold)" transform="translate(126, 26)" opacity="0.92">
+              <path d="M8 22 C16 17 26 17 34 21 L42 14 C45 12 48 14 47 17 L42 23 L45 38 H41 L37 28 L26 29 L21 40 H16 L20 29 C14 28 8 26 8 22 Z" />
+              <path d="M42 14 L45 5 M44 9 L50 7 M40 12 L37 6" stroke="#E8BE6A" stroke-width="1.6" stroke-linecap="round" fill="none" />
+            </g>
+            <!-- Traineau & Pere Noel -->
+            <g transform="translate(14, 22)">
+              <!-- Patin -->
+              <path d="M4 52 H78 C88 52 94 45 90 36" fill="none" stroke="#E8BE6A" stroke-width="3.2" stroke-linecap="round" />
+              <path d="M22 44 V52 M66 44 V52" stroke="#E8BE6A" stroke-width="2.6" />
+              <!-- Corps du traineau -->
+              <path d="M10 26 C18 22 24 34 38 34 H78 C82 34 84 44 76 44 H20 C12 44 6 34 10 26 Z" fill="#9E4A24" stroke="#E8BE6A" stroke-width="1.6" />
+              <!-- Sac de cadeaux -->
+              <circle cx="28" cy="24" r="10" fill="#1D4237" stroke="#E8BE6A" stroke-width="1.2" />
+              <!-- Silhouette Pere Noel -->
+              <path d="M45 34 C46 18 54 14 60 18 C66 22 68 28 68 34 Z" fill="#F6EFE2" />
+              <circle cx="56" cy="14" r="6" fill="#ECE2CE" />
+              <path d="M50 11 L61 3 L65 11 Z" fill="#9E4A24" />
+              <circle cx="63" cy="3" r="2.2" fill="#F6EFE2" />
+            </g>
+          </svg>
+        </div>
+
+        <div class="midnight-content">
+          <div class="midnight-heading">
+            <p class="eyebrow eyebrow--gold">Minuit sonné</p>
+            <h2 class="midnight-title">Joyeux Noël</h2>
+          </div>
+
+          <!-- Scene centrale : sapin + cadeaux + sol enneige -->
+          <div class="winter-stage">
+            <div class="pine-wrap" aria-hidden="true">
+              <svg class="pine-svg" viewBox="0 0 240 300">
+                <!-- Halo doux derriere l'etoile -->
+                <circle cx="120" cy="28" r="26" fill="#E8BE6A" opacity="0.16" />
+                <!-- Etoile 4 branches -->
+                <path d="M120 4 L125 21 L142 26 L125 31 L120 48 L115 31 L98 26 L115 21 Z" fill="#E8BE6A" />
+                <!-- Tronc -->
+                <rect x="106" y="246" width="28" height="36" rx="3" fill="#4A2C1D" />
+                <!-- Etages du sapin -->
+                <path d="M120 44 L76 112 H164 Z" fill="#285748" stroke="#E8BE6A" stroke-width="1.2" stroke-linejoin="round" />
+                <path d="M120 88 L56 176 H184 Z" fill="#1D4237" stroke="#E8BE6A" stroke-width="1.2" stroke-linejoin="round" />
+                <path d="M120 142 L34 252 H206 Z" fill="#17362D" stroke="#E8BE6A" stroke-width="1.3" stroke-linejoin="round" />
+                <!-- Guirlandes dorees discretes -->
+                <path d="M88 106 Q120 120 152 106 M70 162 Q120 182 170 162 M54 222 Q120 246 186 222" fill="none" stroke="#E8BE6A" stroke-width="1.6" stroke-dasharray="2 6" stroke-linecap="round" opacity="0.88" />
+                <!-- Boules dorees et cuivre -->
+                <circle cx="106" cy="96" r="4.5" fill="#E8BE6A" />
+                <circle cx="136" cy="138" r="5" fill="#9E4A24" />
+                <circle cx="94" cy="158" r="4.5" fill="#F6EFE2" />
+                <circle cx="152" cy="196" r="5.5" fill="#E8BE6A" />
+                <circle cx="82" cy="222" r="5" fill="#9E4A24" />
+                <circle cx="122" cy="208" r="4.2" fill="#F6EFE2" />
+                <circle cx="164" cy="234" r="4.5" fill="#E8BE6A" />
+              </svg>
+            </div>
+
+            <div class="gifts-row">
+              <button type="button" class="gift-box gift-box--copper" aria-label="Ouvrir le cadeau de gauche">
+                <span class="gift-lid">
+                  <span class="gift-bow" aria-hidden="true"></span>
+                </span>
+                <span class="gift-body">
+                  <span class="gift-ribbon-v" aria-hidden="true"></span>
+                </span>
+              </button>
+
+              <button type="button" class="gift-box gift-box--focal" data-focal="true" aria-label="Ouvrir ton cadeau principal">
+                <span class="gift-lid">
+                  <span class="gift-bow" aria-hidden="true"></span>
+                </span>
+                <span class="gift-body">
+                  <span class="gift-ribbon-v" aria-hidden="true"></span>
+                </span>
+              </button>
+
+              <button type="button" class="gift-box gift-box--ivory" aria-label="Ouvrir le cadeau de droite">
+                <span class="gift-lid">
+                  <span class="gift-bow" aria-hidden="true"></span>
+                </span>
+                <span class="gift-body">
+                  <span class="gift-ribbon-v" aria-hidden="true"></span>
+                </span>
+              </button>
+            </div>
+
+            <div class="snow-horizon" aria-hidden="true"></div>
+          </div>
+
+          <div class="midnight-cta-wrap">
+            <button id="btn-open-gift" type="button" class="btn-primary">
+              Ouvre ton cadeau
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ECRAN 3 : EXPERIENCE WRAPPED & CARTE COLLECTOR 3D -->
+      <section id="screen-card" class="screen screen--card" aria-label="Rétrospective et carte de Noël" aria-hidden="true">
+        <div class="screen-inner wrapped-layout">
+          <p id="card-error" class="error-banner" role="alert" hidden>
+            Ce lien ne permet pas d'ouvrir une carte. Voici l'édition publique de Minuit à l'Abri.
+          </p>
+
+          <div id="wrapped-shell" class="wrapped-shell">
+            <div class="wrapped-topbar">
+              <div id="wrapped-progress" class="wrapped-progress" aria-hidden="true"></div>
+              <span id="wrapped-counter" class="wrapped-counter mono-num">1 / 3</span>
+              <button
+                id="btn-wrapped-pause"
+                type="button"
+                class="wrapped-pause-btn"
+                aria-pressed="false"
+                aria-label="Mettre en pause le défilement"
+              >
+                <svg class="wrapped-pause-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                  <rect class="icon-pause-bar" x="6" y="5" width="4" height="14" rx="1" fill="currentColor" />
+                  <rect class="icon-pause-bar" x="14" y="5" width="4" height="14" rx="1" fill="currentColor" />
+                  <path class="icon-play-tri" d="M7 5.5L18.5 12L7 18.5V5.5Z" fill="currentColor" />
+                </svg>
+              </button>
+            </div>
+
+            <div id="wrapped-stage" class="wrapped-stage">
+              <div id="wrapped-card-slide" class="wrapped-slide wrapped-slide--card" data-state="after" aria-hidden="true">
+                <div class="card-perspective">
+                  <article id="collector-card" class="collector-card" tabindex="-1" aria-labelledby="card-name">
+                    <div class="card-ribbon-top" aria-hidden="true"></div>
+                    <div id="card-marquee" class="card-marquee" hidden>
+                      <div id="card-marquee-track" class="card-marquee-track">
+                        <span id="card-marquee-primary" class="card-marquee-text"></span>
+                        <span id="card-marquee-clone" class="card-marquee-text" aria-hidden="true"></span>
+                      </div>
+                    </div>
+                    <div class="card-glare" aria-hidden="true"></div>
+
+                    <div class="card-inner">
+                      <header class="card-head">
+                        <img src="/assets/logo.svg" width="46" height="46" alt="" class="card-emblem" />
+                        <span id="card-badge" class="card-badge">Édition publique</span>
+                        <p id="card-greeting" class="card-greeting">Édition 2026</p>
+                        <h2 id="card-name" class="card-name">Joyeux Noël 2026</h2>
+                        <div class="card-rule" aria-hidden="true"></div>
+                      </header>
+
+                      <div id="card-body" class="card-body"></div>
+
+                      <footer class="card-foot">
+                        <div class="card-meta">
+                          <p class="card-brand">Minuit à l'Abri</p>
+                          <p id="card-signature" class="card-signature">25 décembre 2026</p>
+                        </div>
+                        <figure class="card-qr-wrap">
+                          <canvas id="card-qr" class="card-qr" width="168" height="168" aria-label="QR code du lien de cette carte"></canvas>
+                          <figcaption class="card-qr-caption">Scanner pour rouvrir</figcaption>
+                        </figure>
+                      </footer>
+                    </div>
+                  </article>
+                </div>
+
+                <div class="card-actions">
+                  <button id="btn-download" type="button" class="btn-primary">
+                    Télécharger ma carte (PNG)
+                  </button>
+                  <button id="btn-copy" type="button" class="btn-secondary">
+                    Copier le lien
+                  </button>
+                  <button id="btn-gyro" type="button" class="btn-secondary" hidden>
+                    Activer le relief
+                  </button>
+                </div>
+                <p id="card-feedback" class="card-feedback" aria-live="polite"></p>
+              </div>
+            </div>
+
+            <nav class="wrapped-nav" aria-label="Navigation des chapitres">
+              <button id="btn-wrapped-prev" type="button" class="btn-secondary">
+                Précédent
+              </button>
+              <button id="btn-wrapped-next" type="button" class="btn-primary">
+                Suivant
+              </button>
+              <button id="btn-back-scene" type="button" class="btn-ghost">
+                Revoir le sapin
+              </button>
+            </nav>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- CONTROLE SONORE WEB AUDIO EN HAUT A DROITE (JAMAIS AUTOPLAY) -->
+    <div class="sound-control">
+      <button
+        id="btn-sound-toggle"
+        type="button"
+        class="sound-toggle"
+        aria-haspopup="true"
+        aria-expanded="false"
+        aria-controls="sound-menu"
+        aria-label="Ambiance sonore : Coupé"
+      >
+        <svg class="sound-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+          <path d="M4 9.5V14.5H8L13 18.5V5.5L8 9.5H4Z" fill="currentColor" />
+          <path class="sound-waves" d="M16.5 8.5C17.7 9.7 17.7 14.3 16.5 15.5M19 6C21.2 8.5 21.2 15.5 19 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+        </svg>
+        <span id="sound-current-label" class="sound-current-label">Coupé</span>
+      </button>
+
+      <div id="sound-menu" class="sound-menu" role="group" aria-label="Ambiance sonore" hidden>
+        <button type="button" class="sound-btn" data-sound="boite" aria-pressed="false">Boîte à musique</button>
+        <button type="button" class="sound-btn" data-sound="cheminee" aria-pressed="false">Cheminée douce</button>
+        <button type="button" class="sound-btn" data-sound="coupe" aria-pressed="true">Coupé</button>
+      </div>
+    </div>
+
+    <script type="module" src="/js/app.mjs"></script>
+  </body>
+</html>

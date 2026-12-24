@@ -1,0 +1,17 @@
+# Interdire l'envoi des sources privees, cles et liens sur Vercel
+cartes.json
+LIENS.md
+liens.csv
+.cards-keys.json
+
+# Fichiers hors execution statique
+scripts/
+tests/
+docs/
+package.json
+README.md
+*.test.mjs
+.git/
+node_modules/
+.env
+.env.*

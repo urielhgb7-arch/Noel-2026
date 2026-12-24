@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="L'Arche Etoilee">
+  <rect width="64" height="64" rx="14" fill="#0E1728"/>
+  <!-- Etoile polaire 4 branches -->
+  <path d="M32 7 L34.1 13.9 L41 16 L34.1 18.1 L32 25 L29.9 18.1 L23 16 L29.9 13.9 Z" fill="#E8BE6A"/>
+  <!-- Toit / silhouette sapin -->
+  <path d="M32 22 L12 52 H52 Z" fill="#1D4237" stroke="#E8BE6A" stroke-width="1.8" stroke-linejoin="round"/>
+  <!-- Fenetre cintree eclairee -->
+  <path d="M26 52 V41 A6 6 0 0 1 38 41 V52 Z" fill="#E8BE6A"/>
+  <path d="M32 35 V52 M26 43.5 H38" stroke="#0E1728" stroke-width="1.5"/>
+  <!-- Ligne d'assise neige -->
+  <path d="M9 52.5 H55" stroke="#F6EFE2" stroke-width="2" stroke-linecap="round"/>
+</svg>

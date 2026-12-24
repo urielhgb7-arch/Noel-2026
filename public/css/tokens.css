@@ -1,0 +1,79 @@
+/**
+ * @file tokens.css
+ * @brief Jetons de design (60/28/9/3) pour Minuit a l'Abri.
+ * Contrastes verifies WCAG AA (>= 4.5:1 corps, >= 3:1 grands titres).
+ */
+
+:root {
+  /* Palette 60 % nuit */
+  --color-night: #0e1728;
+  --color-night-elevated: #152238;
+  --color-night-deep: #09101d;
+
+  /* Palette 28 % papier et encre */
+  --color-ivory: #f6efe2;
+  --color-cream: #ece2ce;
+  --color-ink: #162033;
+  --color-ink-muted: #455066;
+  --color-ivory-muted: #c8beac;
+
+  /* Palette 9 % sapin et cuivre */
+  --color-pine: #1d4237;
+  --color-pine-light: #285748;
+  --color-copper: #9e4a24;
+  --color-copper-light: #b85d33;
+
+  /* Palette 3 % or signature */
+  --color-gold: #e8be6a;
+  --color-gold-soft: #f2d593;
+  --color-gold-dim: rgba(232, 190, 106, 0.28);
+
+  /* Couleur personnalisable par destinataire (surchargee via CSSOM valide) */
+  --card-accent: #1d4237;
+  --card-accent-ink: #f6efe2;
+  --wrapped-bg-top: #09101d;
+  --wrapped-bg-mid: #0e1728;
+  --wrapped-bg-bottom: #152238;
+  --wrapped-accent: #e8be6a;
+  --wrapped-glow-rgb: 232, 190, 106;
+
+  /* Typographie */
+  --font-display: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  --font-sans: "DM Sans", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
+
+  /* Echelle fluide */
+  --text-xs: clamp(0.75rem, 0.72rem + 0.15vw, 0.82rem);
+  --text-sm: clamp(0.875rem, 0.84rem + 0.2vw, 0.96rem);
+  --text-base: clamp(0.98rem, 0.94rem + 0.25vw, 1.08rem);
+  --text-lg: clamp(1.15rem, 1.05rem + 0.5vw, 1.45rem);
+  --text-xl: clamp(1.65rem, 1.35rem + 1.4vw, 2.55rem);
+  --text-2xl: clamp(2.15rem, 1.65rem + 2.6vw, 4.1rem);
+  --text-digit: clamp(1.85rem, 1.25rem + 2.8vw, 3.35rem);
+
+  /* Espacements et rayons */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --space-8: 4rem;
+
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --radius-pill: 999px;
+
+  /* Ombres et profondeurs */
+  --shadow-card: 0 28px 64px rgba(5, 10, 20, 0.62), 0 4px 18px rgba(5, 10, 20, 0.36);
+  --shadow-soft: 0 12px 32px rgba(5, 10, 20, 0.42);
+
+  /* Courbes de mouvement */
+  --ease-out-expo: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out-soft: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-fast: 180ms;
+  --dur-med: 420ms;
+  --dur-slow: 850ms;
+}

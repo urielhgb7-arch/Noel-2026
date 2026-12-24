@@ -1,0 +1,17 @@
+{
+  "name": "minuit-a-labri",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Minuit a l'Abri : site statique de voeux de Noel 2026 avec cartes chiffrees AES-256-GCM cote client.",
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build:cards": "node scripts/build-cards.mjs",
+    "build:cards:keep": "node scripts/build-cards.mjs --keep",
+    "dev": "node scripts/serve.mjs",
+    "test": "node --test tests/*.test.mjs"
+  }
+}

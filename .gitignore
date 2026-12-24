@@ -1,0 +1,15 @@
+# Donnees privees et cles locales (ne jamais versionner)
+cartes.json
+LIENS.md
+liens.csv
+.cards-keys.json
+
+# Dependances et deploiement
+node_modules/
+.vercel/
+.env
+.env.*
+
+# Systeme
+.DS_Store
+Thumbs.db

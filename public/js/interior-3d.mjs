@@ -6,8 +6,368 @@
  * guirlandes au plafond, chute elastique des cadeaux et tourne-disque vinyle 3D.
  */
 
+/** @type {WeakMap<object, { papers: Map<string, any>, ribbons: Map<number, any>, tagTex: any }>} */
+const giftTextureCache = new WeakMap();
+
 /**
- * @brief Construit un cadeau 3D festif avec rubans croises et noeud.
+ * @brief Retourne ou initialise le cache de textures de cadeaux pour l'instance Three.js.
+ * @param {any} THREE Module Three.js.
+ * @return {{ papers: Map<string, any>, ribbons: Map<number, any>, tagTex: any }}
+ */
+function getGiftAssetCache(THREE) {
+  let cache = giftTextureCache.get(THREE);
+  if (!cache) {
+    cache = {
+      papers: new Map(),
+      ribbons: new Map(),
+      tagTex: createGiftTagTexture(THREE),
+    };
+    giftTextureCache.set(THREE, cache);
+  }
+  return cache;
+}
+
+/**
+ * @brief Determine le style de papier cadeau a partir de la couleur demandee.
+ * @param {number} boxColor Couleur hexadecimale.
+ * @return {'red'|'green'|'ivory'} Style de papier.
+ */
+function resolvePaperStyle(boxColor) {
+  const r = (boxColor >> 16) & 0xff;
+  const g = (boxColor >> 8) & 0xff;
+  const b = boxColor & 0xff;
+  if (r > 210 && g > 205 && b > 195) return 'ivory';
+  if (g > r + 15) return 'green';
+  return 'red';
+}
+
+/**
+ * @brief Dessine un petit flocon ou etoile doree sur un contexte Canvas 2D.
+ * @param {CanvasRenderingContext2D} ctx Contexte 2D.
+ * @param {number} x Centre X.
+ * @param {number} y Centre Y.
+ * @param {number} r Rayon.
+ * @param {string} color Couleur.
+ * @return {void}
+ */
+function drawTinyStarOrFlake(ctx, x, y, r, color) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color;
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  for (let i = 0; i < 6; i += 1) {
+    const a = (i * Math.PI) / 3;
+    ctx.moveTo(0, 0);
+    ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+  }
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(0, 0, Math.max(1.2, r * 0.24), 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+/**
+ * @brief Dessine un brin de houx (2 feuilles vertes et 3 baies rouges) sur papier ivoire.
+ * @param {CanvasRenderingContext2D} ctx Contexte 2D.
+ * @param {number} x Centre X.
+ * @param {number} y Centre Y.
+ * @param {number} angle Rotation en radians.
+ * @return {void}
+ */
+function drawHollySprig(ctx, x, y, angle) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angle);
+  ctx.fillStyle = '#1b5e3f';
+  for (const side of [-1, 1]) {
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.quadraticCurveTo(side * 9, -7, side * 14, 0);
+    ctx.quadraticCurveTo(side * 8, 6, 0, 0);
+    ctx.fill();
+  }
+  ctx.fillStyle = '#c82333';
+  for (const [bx, by] of [[0, -2.5], [-2.8, 1.8], [2.8, 1.8]]) {
+    ctx.beginPath();
+    ctx.arc(bx, by, 2.3, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+/**
+ * @brief Genere et met en cache une texture procedurale 512x512 de papier cadeau festif.
+ * @param {any} THREE Module Three.js.
+ * @param {'red'|'green'|'ivory'} style Style du papier.
+ * @return {any} CanvasTexture SRGB.
+ */
+function getWrappedPaperTexture(THREE, style) {
+  const cache = getGiftAssetCache(THREE);
+  if (cache.papers.has(style)) return cache.papers.get(style);
+
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 512;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    if (style === 'red') {
+      const grad = ctx.createLinearGradient(0, 0, 512, 512);
+      grad.addColorStop(0, '#9e1322');
+      grad.addColorStop(0.5, '#be1c2d');
+      grad.addColorStop(1, '#981120');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 512, 512);
+
+      // Rayures diagonales satinees + lisere or discret
+      for (let i = -512; i < 1024; i += 48) {
+        ctx.fillStyle = 'rgba(255, 224, 210, 0.09)';
+        ctx.beginPath();
+        ctx.moveTo(i, 0);
+        ctx.lineTo(i + 20, 0);
+        ctx.lineTo(i - 492, 512);
+        ctx.lineTo(i - 512, 512);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.strokeStyle = 'rgba(232, 190, 106, 0.22)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(i + 22, 0);
+        ctx.lineTo(i - 490, 512);
+        ctx.stroke();
+      }
+      for (let y = 32; y < 512; y += 64) {
+        for (let x = ((y / 64) % 2) * 32 + 24; x < 512; x += 64) {
+          drawTinyStarOrFlake(ctx, x, y, 7, 'rgba(255, 232, 165, 0.52)');
+        }
+      }
+    } else if (style === 'green') {
+      const grad = ctx.createLinearGradient(0, 0, 512, 512);
+      grad.addColorStop(0, '#134a31');
+      grad.addColorStop(0.5, '#1d6443');
+      grad.addColorStop(1, '#12462e');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 512, 512);
+
+      // Tartan / losanges festifs dores et rouges
+      ctx.lineWidth = 2;
+      for (let i = -512; i < 1024; i += 64) {
+        ctx.strokeStyle = 'rgba(232, 190, 106, 0.34)';
+        ctx.beginPath();
+        ctx.moveTo(i, 0);
+        ctx.lineTo(i + 512, 512);
+        ctx.moveTo(i + 512, 0);
+        ctx.lineTo(i, 512);
+        ctx.stroke();
+      }
+      ctx.lineWidth = 3;
+      for (let i = 32; i < 512; i += 64) {
+        ctx.strokeStyle = 'rgba(185, 28, 44, 0.30)';
+        ctx.beginPath();
+        ctx.moveTo(i, 0);
+        ctx.lineTo(i, 512);
+        ctx.moveTo(0, i);
+        ctx.lineTo(512, i);
+        ctx.stroke();
+      }
+      for (let y = 32; y < 512; y += 64) {
+        for (let x = 32; x < 512; x += 64) {
+          drawTinyStarOrFlake(ctx, x, y, 5.5, 'rgba(255, 235, 175, 0.58)');
+        }
+      }
+    } else {
+      const grad = ctx.createLinearGradient(0, 0, 512, 512);
+      grad.addColorStop(0, '#fffdf7');
+      grad.addColorStop(0.5, '#f8f0e0');
+      grad.addColorStop(1, '#f4e9d6');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 512, 512);
+
+      // Pois dores et brins de houx
+      for (let y = 26; y < 512; y += 56) {
+        for (let x = 28; x < 512; x += 56) {
+          const ox = x + ((Math.floor(y / 56) % 2) * 26);
+          if (((x + y) / 56) % 2 === 0) {
+            ctx.fillStyle = 'rgba(220, 172, 74, 0.62)';
+            ctx.beginPath();
+            ctx.arc(ox % 512, y, 4.2, 0, Math.PI * 2);
+            ctx.fill();
+          } else {
+            drawHollySprig(ctx, ox % 512, y, ((x * 7 + y) % 10) * 0.25);
+          }
+        }
+      }
+    }
+
+    // Ombrage doux de pliage papier sur les bords
+    const edgeAlpha = style === 'ivory' ? 0.12 : 0.24;
+    const vTop = ctx.createLinearGradient(0, 0, 0, 26);
+    vTop.addColorStop(0, `rgba(12, 6, 8, ${edgeAlpha})`);
+    vTop.addColorStop(1, 'rgba(12, 6, 8, 0)');
+    ctx.fillStyle = vTop;
+    ctx.fillRect(0, 0, 512, 26);
+    const vBot = ctx.createLinearGradient(0, 512, 0, 486);
+    vBot.addColorStop(0, `rgba(12, 6, 8, ${edgeAlpha})`);
+    vBot.addColorStop(1, 'rgba(12, 6, 8, 0)');
+    ctx.fillStyle = vBot;
+    ctx.fillRect(0, 486, 512, 26);
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  cache.papers.set(style, tex);
+  return tex;
+}
+
+/**
+ * @brief Genere et met en cache une texture de ruban satin tisse a double lisere dore.
+ * @param {any} THREE Module Three.js.
+ * @param {number} ribbonColor Couleur hexadecimale du ruban.
+ * @return {any} CanvasTexture SRGB.
+ */
+function getSatinRibbonTexture(THREE, ribbonColor) {
+  const cache = getGiftAssetCache(THREE);
+  if (cache.ribbons.has(ribbonColor)) return cache.ribbons.get(ribbonColor);
+
+  const r = (ribbonColor >> 16) & 0xff;
+  const g = (ribbonColor >> 8) & 0xff;
+  const b = ribbonColor & 0xff;
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    const baseGrad = ctx.createLinearGradient(0, 0, 256, 0);
+    baseGrad.addColorStop(0, `rgb(${Math.round(r * 0.72)}, ${Math.round(g * 0.72)}, ${Math.round(b * 0.72)})`);
+    baseGrad.addColorStop(0.5, `rgb(${Math.min(255, Math.round(r * 1.12))}, ${Math.min(255, Math.round(g * 1.12))}, ${Math.min(255, Math.round(b * 1.12))})`);
+    baseGrad.addColorStop(1, `rgb(${Math.round(r * 0.72)}, ${Math.round(g * 0.72)}, ${Math.round(b * 0.72)})`);
+    ctx.fillStyle = baseGrad;
+    ctx.fillRect(0, 0, 256, 256);
+
+    // Fin tissage soyeux
+    ctx.strokeStyle = 'rgba(255, 250, 232, 0.10)';
+    ctx.lineWidth = 1;
+    for (let y = 2; y < 256; y += 6) {
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(256, y);
+      ctx.stroke();
+    }
+
+    // Double lisere dore sur les deux bords
+    ctx.fillStyle = 'rgba(255, 238, 178, 0.92)';
+    ctx.fillRect(10, 0, 7, 256);
+    ctx.fillRect(239, 0, 7, 256);
+    ctx.fillStyle = 'rgba(176, 128, 38, 0.78)';
+    ctx.fillRect(20, 0, 3, 256);
+    ctx.fillRect(233, 0, 3, 256);
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  cache.ribbons.set(ribbonColor, tex);
+  return tex;
+}
+
+/**
+ * @brief Genere une etiquette cadeau ivoire bordee d'or avec oeillet metallique.
+ * @param {any} THREE Module Three.js.
+ * @return {any} CanvasTexture SRGB.
+ */
+function createGiftTagTexture(THREE) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 160;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    ctx.fillStyle = '#fff9ec';
+    ctx.fillRect(0, 0, 256, 160);
+    ctx.strokeStyle = '#d4a644';
+    ctx.lineWidth = 6;
+    ctx.strokeRect(8, 8, 240, 144);
+    ctx.strokeStyle = '#e8be6a';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(16, 16, 224, 128);
+
+    // Oeillet dore et motif festif minimal
+    ctx.strokeStyle = '#c89532';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(38, 80, 9, 0, Math.PI * 2);
+    ctx.stroke();
+
+    drawTinyStarOrFlake(ctx, 82, 62, 10, '#c89532');
+    ctx.fillStyle = '#8b242c';
+    ctx.fillRect(108, 56, 106, 6);
+    ctx.fillStyle = 'rgba(139, 36, 44, 0.55)';
+    ctx.fillRect(108, 76, 86, 4);
+    ctx.fillRect(108, 92, 64, 4);
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+/**
+ * @brief Construit un chou couture a 6 boucles, noeud bombe et 2 queues en V sur le couvercle.
+ * @param {any} THREE Module Three.js.
+ * @param {any} ribMat Materiau ruban satin.
+ * @param {number} s Facteur d'echelle proportionnel a la boite.
+ * @return {any} Groupe 3D de la rosace.
+ */
+function buildBowRosette3D(THREE, ribMat, s) {
+  const bowGroup = new THREE.Group();
+  const loopGeo = new THREE.TorusGeometry(0.052 * s, 0.015 * s, 10, 20);
+  for (let i = 0; i < 6; i += 1) {
+    const holder = new THREE.Group();
+    holder.rotation.y = (i * Math.PI) / 3 + 0.22;
+    const loop = new THREE.Mesh(loopGeo, ribMat);
+    loop.scale.set(0.58, 1.0, 1.38);
+    loop.rotation.x = 0.48;
+    loop.position.set(0, 0.028 * s, 0.052 * s);
+    holder.add(loop);
+    bowGroup.add(holder);
+  }
+
+  const centerKnot = new THREE.Mesh(new THREE.SphereGeometry(0.032 * s, 12, 10), ribMat);
+  centerKnot.scale.set(1.18, 0.78, 1.18);
+  centerKnot.position.y = 0.026 * s;
+  bowGroup.add(centerKnot);
+
+  // 2 pans de ruban ondules decoupes en queue d'aronde (swallowtail)
+  const tailShape = new THREE.Shape();
+  const len = 0.175 * s;
+  const hw = 0.026 * s;
+  tailShape.moveTo(0, -hw * 0.65);
+  tailShape.lineTo(len, -hw * 1.15);
+  tailShape.lineTo(len - 0.036 * s, 0);
+  tailShape.lineTo(len, hw * 1.15);
+  tailShape.lineTo(0, hw * 0.65);
+  tailShape.closePath();
+
+  const tailGeo = new THREE.ExtrudeGeometry(tailShape, { depth: 0.004 * s, bevelEnabled: false, curveSegments: 6 });
+  tailGeo.rotateX(-Math.PI / 2);
+  const pos = tailGeo.attributes.position;
+  for (let i = 0; i < pos.count; i += 1) {
+    const px = pos.getX(i);
+    pos.setY(i, pos.getY(i) + Math.sin((px / len) * Math.PI * 1.4) * 0.014 * s);
+  }
+  tailGeo.computeVertexNormals();
+
+  for (const ang of [0.42, -0.48]) {
+    const tail = new THREE.Mesh(tailGeo, ribMat);
+    tail.position.y = 0.006 * s;
+    tail.rotation.y = ang + Math.PI * 0.25;
+    bowGroup.add(tail);
+  }
+
+  return bowGroup;
+}
+
+/**
+ * @brief Construit un cadeau 3D luxueusement emballe (papier a motifs, satin a lisere or, chou 6 boucles, etiquette).
  * @param {any} THREE Module Three.js.
  * @param {{ w: number, h: number, d: number, boxColor: number, ribbonColor: number, x: number, z: number, rotY: number }} cfg Specification.
  * @return {any} Groupe 3D du cadeau.
@@ -17,34 +377,72 @@ export function createGiftMesh3D(THREE, cfg) {
   g.position.set(cfg.x, 0, cfg.z);
   g.rotation.y = cfg.rotY;
 
-  const boxMat = new THREE.MeshStandardMaterial({ color: cfg.boxColor, roughness: 0.42 });
-  const ribMat = new THREE.MeshStandardMaterial({ color: cfg.ribbonColor, roughness: 0.24, metalness: 0.68 });
+  const style = resolvePaperStyle(cfg.boxColor);
+  const paperTex = getWrappedPaperTexture(THREE, style);
+  const ribbonTex = getSatinRibbonTexture(THREE, cfg.ribbonColor);
+  const cache = getGiftAssetCache(THREE);
+
+  const boxMat = new THREE.MeshStandardMaterial({
+    map: paperTex,
+    roughness: 0.34,
+    metalness: 0.08,
+  });
+  const ribMat = new THREE.MeshStandardMaterial({
+    map: ribbonTex,
+    roughness: 0.2,
+    metalness: 0.55,
+  });
+  const lidShadowMat = new THREE.MeshBasicMaterial({
+    color: 0x0b0507,
+    transparent: true,
+    opacity: 0.34,
+  });
 
   const body = new THREE.Mesh(new THREE.BoxGeometry(cfg.w, cfg.h, cfg.d), boxMat);
   body.position.y = cfg.h * 0.5;
-  body.userData.isGift = true;
 
+  // Ombre fine sous le rebord du couvercle pour le relief volumetrique
+  const underLidShadow = new THREE.Mesh(new THREE.BoxGeometry(cfg.w + 0.008, 0.024, cfg.d + 0.008), lidShadowMat);
+  underLidShadow.position.y = cfg.h - 0.026;
+
+  const ribW = Math.max(0.052, Math.min(cfg.w, cfg.d) * 0.145);
+  const ribBodyA = new THREE.Mesh(new THREE.BoxGeometry(cfg.w + 0.012, cfg.h + 0.004, ribW), ribMat);
+  ribBodyA.position.y = cfg.h * 0.5;
+  const ribBodyB = new THREE.Mesh(new THREE.BoxGeometry(ribW, cfg.h + 0.004, cfg.d + 0.012), ribMat);
+  ribBodyB.position.y = cfg.h * 0.5;
+
+  // Couvercle emboite + rubans croises + chou 6 boucles + etiquette ivoire bordee d'or
   const lid = new THREE.Group();
   lid.position.y = cfg.h;
-  const lidBox = new THREE.Mesh(new THREE.BoxGeometry(cfg.w + 0.05, 0.07, cfg.d + 0.05), boxMat);
-  lidBox.userData.isGift = true;
-  const bow = new THREE.Mesh(new THREE.TorusKnotGeometry(0.08, 0.022, 24, 6), ribMat);
-  bow.position.y = 0.07;
-  bow.scale.set(1.1, 0.7, 1.1);
-  bow.userData.isGift = true;
-  lid.add(lidBox, bow);
+  const lidH = Math.max(0.06, cfg.h * 0.18);
+  const lidW = cfg.w + 0.04;
+  const lidD = cfg.d + 0.04;
+  const lidCenterY = lidH * 0.5 - 0.018;
 
-  const ribA = new THREE.Mesh(new THREE.BoxGeometry(cfg.w + 0.03, cfg.h + 0.02, 0.06), ribMat);
-  ribA.position.y = cfg.h * 0.5;
-  ribA.userData.isGift = true;
-  const ribB = new THREE.Mesh(new THREE.BoxGeometry(0.06, cfg.h + 0.02, cfg.d + 0.03), ribMat);
-  ribB.position.y = cfg.h * 0.5;
-  ribB.userData.isGift = true;
+  const lidBox = new THREE.Mesh(new THREE.BoxGeometry(lidW, lidH, lidD), boxMat);
+  lidBox.position.y = lidCenterY;
+  const ribLidA = new THREE.Mesh(new THREE.BoxGeometry(lidW + 0.012, lidH + 0.01, ribW * 1.04), ribMat);
+  ribLidA.position.y = lidCenterY + 0.001;
+  const ribLidB = new THREE.Mesh(new THREE.BoxGeometry(ribW * 1.04, lidH + 0.01, lidD + 0.012), ribMat);
+  ribLidB.position.y = lidCenterY + 0.001;
 
-  g.add(body, ribA, ribB, lid);
+  const scaleFactor = Math.max(0.75, Math.min(cfg.w, cfg.d) / 0.42);
+  const bow = buildBowRosette3D(THREE, ribMat, scaleFactor);
+  bow.position.y = lidH - 0.012;
+
+  const tagMat = new THREE.MeshStandardMaterial({ map: cache.tagTex, roughness: 0.45, metalness: 0.08 });
+  const tag = new THREE.Mesh(new THREE.BoxGeometry(0.125 * scaleFactor, 0.005, 0.076 * scaleFactor), tagMat);
+  tag.position.set(cfg.w * 0.22, lidH - 0.008, cfg.d * 0.22);
+  tag.rotation.set(0.04, 0.48, -0.05);
+
+  lid.add(lidBox, ribLidA, ribLidB, bow, tag);
+  g.add(body, underLidShadow, ribBodyA, ribBodyB, lid);
+
+  g.traverse((node) => {
+    node.userData.isGift = true;
+  });
   g.userData.lid = lid;
   g.userData.baseH = cfg.h;
-  g.userData.isGift = true;
   return g;
 }
 
@@ -93,57 +491,342 @@ function createWoodPlankTexture(THREE) {
 }
 
 /**
- * @brief Genere la texture de ciel bleu nuit etoile avec croissant de lune pour la fenetre.
- * @param {any} THREE Module Three.js.
- * @return {any} CanvasTexture prete pour l'arriere-plan de la fenetre.
+ * @brief Dessine un renne articule en silhouette noire avec cycle de galop fluide et bois mobiles.
+ * @param {CanvasRenderingContext2D} ctx Contexte 2D.
+ * @param {number} x Centre X.
+ * @param {number} y Centre Y.
+ * @param {number} phase Phase de galop en radians.
+ * @param {number} sc Echelle.
+ * @return {void}
  */
-function createNightSkyWindowTexture(THREE) {
+function drawReindeerSilhouette(ctx, x, y, phase, sc) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(sc, sc);
+  ctx.rotate(Math.sin(phase) * 0.11);
+
+  ctx.fillStyle = '#090e1a';
+  ctx.strokeStyle = '#090e1a';
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+
+  // Corps elance + croupe + queue
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 11.5, 4.4, -0.06, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(-10.5, -1.5);
+  ctx.lineTo(-14.5, -4.5);
+  ctx.lineTo(-12.2, -0.2);
+  ctx.closePath();
+  ctx.fill();
+
+  // Cou dresse + tete + bois ramifies avec leger hochement
+  const headNod = Math.cos(phase) * 0.11;
+  ctx.save();
+  ctx.translate(8.5, -2.5);
+  ctx.rotate(headNod);
+  ctx.beginPath();
+  ctx.moveTo(-2.5, 2.5);
+  ctx.quadraticCurveTo(2.2, -5.5, 5.2, -10.5);
+  ctx.lineTo(8.5, -10.2);
+  ctx.quadraticCurveTo(6.2, -3.5, 2.4, 3.2);
+  ctx.closePath();
+  ctx.fill();
+
+  // Museau fin
+  ctx.beginPath();
+  ctx.ellipse(9.2, -10.0, 4.8, 2.1, 0.12, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Bois ramifies
+  ctx.lineWidth = 1.45;
+  ctx.beginPath();
+  ctx.moveTo(5.6, -12.0);
+  ctx.quadraticCurveTo(2.2, -19.5, -1.8, -22.2);
+  ctx.moveTo(3.4, -16.8);
+  ctx.lineTo(6.8, -19.8);
+  ctx.moveTo(1.2, -19.6);
+  ctx.lineTo(2.5, -23.5);
+  ctx.moveTo(6.4, -12.2);
+  ctx.quadraticCurveTo(5.5, -18.2, 3.8, -21.0);
+  ctx.stroke();
+  ctx.restore();
+
+  // 4 pattes articulees (avant + arriere en dephasage de galop)
+  const legPairs = [
+    { hipX: 6.5, hipY: 2.2, p: phase, dir: 1 },
+    { hipX: 5.0, hipY: 2.4, p: phase + 0.65, dir: 1 },
+    { hipX: -7.5, hipY: 2.0, p: phase + Math.PI * 0.85, dir: -1 },
+    { hipX: -9.0, hipY: 2.2, p: phase + Math.PI * 0.85 + 0.65, dir: -1 },
+  ];
+  ctx.lineWidth = 2.0;
+  for (const leg of legPairs) {
+    const s = Math.sin(leg.p);
+    const kneeX = leg.hipX + s * 6.5 + leg.dir * 2.4;
+    const kneeY = leg.hipY + 6.4 - Math.max(0, s * leg.dir) * 2.8;
+    const hoofX = kneeX + (s * 4.5 - leg.dir * 1.4);
+    const hoofY = kneeY + 5.6 - Math.max(0, -s) * 2.6;
+    ctx.beginPath();
+    ctx.moveTo(leg.hipX, leg.hipY);
+    ctx.lineTo(kneeX, kneeY);
+    ctx.lineTo(hoofX, hoofY);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/**
+ * @brief Dessine la silhouette du Pere Noel dans son traineau tire par 2 rennes devant la Pleine Lune.
+ * @param {CanvasRenderingContext2D} ctx Contexte 2D.
+ * @param {number} cx Centre Lune X.
+ * @param {number} cy Centre Lune Y.
+ * @param {number} t Temps ecoule en secondes.
+ * @return {void}
+ */
+function drawSantaMoonSilhouette(ctx, cx, cy, t) {
+  const bobY = Math.sin(t * 3.4) * 2.3;
+  const pitch = Math.cos(t * 3.4) * 0.032;
+
+  ctx.save();
+  ctx.translate(cx - 2, cy + bobY);
+  ctx.rotate(pitch);
+
+  // 2 rennes au galop (renne arriere dephase de 1.85 rad)
+  drawReindeerSilhouette(ctx, 17, -4, t * 9.2 + 1.85, 0.92);
+  drawReindeerSilhouette(ctx, 35, 2, t * 9.2, 1.02);
+
+  ctx.fillStyle = '#090e1a';
+  ctx.strokeStyle = '#090e1a';
+
+  // Traineau courbe + patins + hotte + Pere Noel + bonnet flottant
+  ctx.save();
+  ctx.translate(-25, 4);
+  ctx.lineWidth = 1.8;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(-18, 9.5);
+  ctx.lineTo(13, 9.5);
+  ctx.quadraticCurveTo(21, 9.2, 19, 3.2);
+  ctx.moveTo(-12, 9.5);
+  ctx.lineTo(-10, 4.5);
+  ctx.moveTo(6, 9.5);
+  ctx.lineTo(7, 4.5);
+  ctx.stroke();
+
+  // Caisse du traineau + hotte
+  ctx.beginPath();
+  ctx.moveTo(-16, 4.5);
+  ctx.quadraticCurveTo(-18, -3.5, -13, -5.0);
+  ctx.lineTo(-4, -2.5);
+  ctx.quadraticCurveTo(3, -1.5, 11, -3.2);
+  ctx.quadraticCurveTo(14, 2.5, 9.5, 5.2);
+  ctx.lineTo(-14, 5.2);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.beginPath();
+  ctx.arc(-9.5, -4.6, 5.2, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Corps et tete du Pere Noel + bonnet ondulant au vent
+  ctx.beginPath();
+  ctx.ellipse(0.5, -5.2, 4.8, 5.5, -0.1, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(1.8, -11.4, 3.2, 0, Math.PI * 2);
+  ctx.fill();
+
+  const hatFlutter = Math.sin(t * 7.8) * 2.2;
+  ctx.beginPath();
+  ctx.moveTo(-0.5, -13.2);
+  ctx.quadraticCurveTo(-4.5, -17.5 + hatFlutter * 0.4, -8.5, -14.2 + hatFlutter);
+  ctx.lineTo(-0.8, -10.8);
+  ctx.closePath();
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(-9.0, -14.0 + hatFlutter, 1.4, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  // Renes souples reliant la main du Pere Noel aux colliers des 2 rennes
+  const handX = -19;
+  const handY = -2;
+  const reinWave = Math.sin(t * 6.5) * 2.0;
+  ctx.lineWidth = 1.05;
+  ctx.beginPath();
+  ctx.moveTo(handX, handY);
+  ctx.quadraticCurveTo(1, 3.5 + reinWave, 23, -6);
+  ctx.moveTo(handX, handY);
+  ctx.quadraticCurveTo(8, 5.5 - reinWave * 0.7, 41, -1);
+  ctx.stroke();
+
+  ctx.restore();
+}
+
+/**
+ * @brief Initialise l'etat et les couches pre-rendues du canevas anime 384x384 de la fenetre.
+ * @param {any} THREE Module Three.js.
+ * @return {object} Etat d'animation de la fenetre nocturne.
+ */
+function createNightSkyWindowState(THREE) {
+  const size = 384;
   const canvas = document.createElement('canvas');
-  canvas.width = 512;
-  canvas.height = 512;
+  canvas.width = size;
+  canvas.height = size;
   const ctx = canvas.getContext('2d');
-  if (ctx) {
-    const grad = ctx.createLinearGradient(0, 0, 0, 512);
-    grad.addColorStop(0, '#071126');
-    grad.addColorStop(0.6, '#0d1f40');
-    grad.addColorStop(1, '#183058');
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, 512, 512);
 
-    // Halo lunaire et croissant de lune
-    const halo = ctx.createRadialGradient(356, 140, 12, 356, 140, 140);
-    halo.addColorStop(0, 'rgba(255, 244, 204, 0.65)');
-    halo.addColorStop(0.45, 'rgba(182, 212, 255, 0.22)');
-    halo.addColorStop(1, 'rgba(13, 31, 64, 0)');
-    ctx.fillStyle = halo;
-    ctx.fillRect(216, 0, 280, 280);
+  // Carreau superieur droit (x in [198..384], y in [0..162]) : Pleine Lune nette sans meneau
+  const moonX = 288;
+  const moonY = 86;
+  const moonR = 54;
 
-    ctx.fillStyle = '#fff5d6';
-    ctx.beginPath();
-    ctx.arc(356, 140, 38, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#0b1b38';
-    ctx.beginPath();
-    ctx.arc(372, 129, 33, 0, Math.PI * 2);
-    ctx.fill();
+  const bgCanvas = document.createElement('canvas');
+  bgCanvas.width = size;
+  bgCanvas.height = size;
+  const bgCtx = bgCanvas.getContext('2d');
+  if (bgCtx) {
+    const grad = bgCtx.createLinearGradient(0, 0, 0, size);
+    grad.addColorStop(0, '#050d1f');
+    grad.addColorStop(0.58, '#0c1d3d');
+    grad.addColorStop(1, '#172e57');
+    bgCtx.fillStyle = grad;
+    bgCtx.fillRect(0, 0, size, size);
 
-    // Etoiles scintillantes
-    const stars = [
-      [78, 72, 2.6], [142, 118, 1.8], [210, 62, 2.4], [272, 94, 1.6],
-      [96, 212, 2.0], [184, 178, 2.8], [248, 232, 1.7], [428, 215, 2.2],
-      [64, 310, 1.6], [156, 332, 2.1], [312, 294, 1.9], [438, 326, 2.5],
-      [112, 412, 1.5], [228, 392, 2.0], [380, 410, 1.8], [462, 92, 2.0],
-    ];
-    for (const [sx, sy, sr] of stars) {
-      ctx.fillStyle = 'rgba(255, 248, 224, 0.92)';
-      ctx.beginPath();
-      ctx.arc(sx, sy, sr, 0, Math.PI * 2);
-      ctx.fill();
+    const halo = bgCtx.createRadialGradient(moonX, moonY, moonR * 0.65, moonX, moonY, 155);
+    halo.addColorStop(0, 'rgba(255, 244, 204, 0.52)');
+    halo.addColorStop(0.45, 'rgba(176, 208, 255, 0.18)');
+    halo.addColorStop(1, 'rgba(12, 29, 61, 0)');
+    bgCtx.fillStyle = halo;
+    bgCtx.fillRect(moonX - 160, 0, 320, 260);
+  }
+
+  const moonCanvas = document.createElement('canvas');
+  moonCanvas.width = 128;
+  moonCanvas.height = 128;
+  const mCtx = moonCanvas.getContext('2d');
+  if (mCtx) {
+    const mGrad = mCtx.createRadialGradient(56, 54, 10, 64, 64, moonR);
+    mGrad.addColorStop(0, '#fffdf2');
+    mGrad.addColorStop(0.68, '#ffefc4');
+    mGrad.addColorStop(1, '#e8ca85');
+    mCtx.fillStyle = mGrad;
+    mCtx.beginPath();
+    mCtx.arc(64, 64, moonR, 0, Math.PI * 2);
+    mCtx.fill();
+
+    // Legers crateres lunaires subtils
+    mCtx.fillStyle = 'rgba(164, 140, 96, 0.18)';
+    for (const [cx, cy, cr] of [[44, 46, 11], [78, 42, 8], [56, 82, 13], [84, 78, 7], [40, 70, 6]]) {
+      mCtx.beginPath();
+      mCtx.arc(cx, cy, cr, 0, Math.PI * 2);
+      mCtx.fill();
     }
   }
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
+
+  const stars = Array.from({ length: 28 }, (_, i) => ({
+    x: (i * 53 + 17) % size,
+    y: (i * 37 + 19) % size,
+    r: 1.0 + (i % 3) * 0.65,
+    speed: 10 + (i % 4) * 5.5,
+    phase: i * 1.1,
+  }));
+  const clouds = Array.from({ length: 6 }, (_, i) => ({
+    x: (i * 84) % size,
+    y: 44 + (i % 4) * 56,
+    w: 96 + (i % 3) * 34,
+    h: 12 + (i % 2) * 6,
+    speed: 24 + (i % 3) * 11,
+    alpha: 0.11 + (i % 2) * 0.06,
+  }));
+  const moonDust = Array.from({ length: 14 }, (_, i) => ({
+    x: (i * 23) % 130,
+    y: moonY - moonR * 0.72 + ((i * 19) % Math.round(moonR * 1.44)),
+    len: 6 + (i % 4) * 4,
+    speed: 78 + (i % 4) * 24,
+  }));
+
+  const skyTex = new THREE.CanvasTexture(canvas);
+  skyTex.colorSpace = THREE.SRGBColorSpace;
+  const winState = {
+    size,
+    moonX,
+    moonY,
+    moonR,
+    canvas,
+    ctx,
+    bgCanvas,
+    moonCanvas,
+    stars,
+    clouds,
+    moonDust,
+    skyTex,
+    accum: 0,
+  };
+  updateNightWindowCanvas(winState, 0);
+  return winState;
+}
+
+/**
+ * @brief Redessine le ciel nocturne anime, la Pleine Lune, la parallaxe et l'ombre du Pere Noel.
+ * @param {object} win Etat issu de createNightSkyWindowState.
+ * @param {number} t Temps ecoule en secondes.
+ * @return {void}
+ */
+function updateNightWindowCanvas(win, t) {
+  const { ctx, size, moonX, moonY, moonR, bgCanvas, moonCanvas, stars, clouds, moonDust } = win;
+  if (!ctx) return;
+
+  ctx.drawImage(bgCanvas, 0, 0);
+
+  // Etoiles en parallaxe douce vers l'arriere (-X)
+  for (const st of stars) {
+    const sx = ((st.x - t * st.speed) % size + size) % size;
+    const alpha = 0.55 + 0.42 * Math.sin(t * 2.6 + st.phase);
+    ctx.fillStyle = `rgba(255, 248, 224, ${alpha.toFixed(2)})`;
+    ctx.beginPath();
+    ctx.arc(sx, st.y, st.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Disque Pleine Lune
+  ctx.drawImage(moonCanvas, moonX - 64, moonY - 64);
+
+  // Filaments de brume et poussiere d'etoiles filant devant la Lune derriere la silhouette
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(moonX, moonY, moonR, 0, Math.PI * 2);
+  ctx.clip();
+  ctx.strokeStyle = 'rgba(255, 252, 236, 0.58)';
+  ctx.lineWidth = 1.4;
+  for (const d of moonDust) {
+    const dx = moonX + 64 - ((d.x + t * d.speed) % 136);
+    ctx.beginPath();
+    ctx.moveTo(dx, d.y);
+    ctx.lineTo(dx + d.len, d.y);
+    ctx.stroke();
+  }
+  ctx.fillStyle = 'rgba(22, 40, 74, 0.14)';
+  for (let i = 0; i < 3; i += 1) {
+    const cx = moonX + 75 - ((t * (38 + i * 14) + i * 48) % 160);
+    const cy = moonY - 26 + i * 26;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, 32, 5.5, -0.05, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+
+  // Voiles de brume nocturne glissant sur le ciel
+  for (const cl of clouds) {
+    const cx = ((cl.x - t * cl.speed) % (size + cl.w) + (size + cl.w)) % (size + cl.w) - cl.w * 0.5;
+    ctx.fillStyle = `rgba(190, 214, 248, ${cl.alpha})`;
+    ctx.beginPath();
+    ctx.ellipse(cx, cl.y, cl.w * 0.5, cl.h * 0.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Ombre du Pere Noel et ses 2 rennes galopant devant la Pleine Lune
+  drawSantaMoonSilhouette(ctx, moonX, moonY, t);
 }
 
 /**
@@ -273,16 +956,16 @@ function createHearth3D(THREE, group) {
 }
 
 /**
- * @brief Construit la grande fenetre a carreaux illuminee sur le mur du fond (nuit etoilee + lune + neige).
+ * @brief Construit la grande fenetre a carreaux illuminee sur le mur du fond (Pleine Lune + silhouette Pere Noel animee).
  * @param {any} THREE Module Three.js.
  * @param {any} group Groupe parent interieur.
- * @return {void}
+ * @return {object} Etat d'animation de la fenetre.
  */
 function createNightWindow3D(THREE, group) {
   const frameMat = new THREE.MeshStandardMaterial({ color: 0x3b1f12, roughness: 0.68 });
   const snowMat = new THREE.MeshStandardMaterial({ color: 0xf4f8ff, roughness: 0.72 });
-  const skyTex = createNightSkyWindowTexture(THREE);
-  const skyMat = new THREE.MeshBasicMaterial({ map: skyTex });
+  const windowAnim = createNightSkyWindowState(THREE);
+  const skyMat = new THREE.MeshBasicMaterial({ map: windowAnim.skyTex });
 
   const win = new THREE.Group();
   win.position.set(1.65, 2.25, -4.22);
@@ -316,6 +999,8 @@ function createNightWindow3D(THREE, group) {
   const moonFill = new THREE.PointLight(0x88b4ff, 1.35, 6.2);
   moonFill.position.set(1.65, 2.3, -3.55);
   group.add(moonFill);
+
+  return windowAnim;
 }
 
 /**
@@ -607,7 +1292,7 @@ export function buildCabinInterior(THREE) {
   cornerPostR.position.set(5.42, 2.0, -4.22);
   group.add(backSkirting, rightSkirting, cornerPostR);
 
-  createNightWindow3D(THREE, group);
+  const windowAnim = createNightWindow3D(THREE, group);
   createCeilingGarlands3D(THREE, group);
   const { fireLight, embers, candleFlames } = createHearth3D(THREE, group);
 
@@ -662,6 +1347,7 @@ export function buildCabinInterior(THREE) {
   return {
     group,
     treeAnchor,
+    windowAnim,
     fireLight,
     embers,
     candleFlames,
@@ -735,6 +1421,16 @@ export function stepCabinInterior(interior, state) {
     fl.scale.y = 0.88 + Math.sin(elapsed * 11 + idx * 2.3) * 0.22;
   });
   interior.treeAnchor.rotation.y += dt * 0.16;
+
+  // Rafraichissement a ~26 fps du ciel nocturne + silhouette du Pere Noel devant la Pleine Lune
+  if (interior.windowAnim) {
+    interior.windowAnim.accum += dt;
+    if (interior.windowAnim.accum >= 0.038) {
+      interior.windowAnim.accum %= 0.038;
+      updateNightWindowCanvas(interior.windowAnim, elapsed);
+      interior.windowAnim.skyTex.needsUpdate = true;
+    }
+  }
 
   for (const mote of interior.sparksPool.treeMotes) {
     const a = mote.angle + elapsed * mote.speed;

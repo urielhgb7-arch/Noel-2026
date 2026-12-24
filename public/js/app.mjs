@@ -363,27 +363,27 @@ async function bootstrap() {
             sky.emitGoldTrail(rect.left + rect.width * 0.5, rect.top, 22);
           }
         }
-      }, 4150)
+      }, 3900)
     );
     sequenceTimers.push(
       window.setTimeout(() => {
         setMidnightPhase('door');
-      }, 5650)
+      }, 6000)
     );
     sequenceTimers.push(
       window.setTimeout(() => {
         setMidnightPhase('tree');
-      }, 6300)
+      }, 6700)
     );
     sequenceTimers.push(
       window.setTimeout(() => {
         setMidnightPhase('gifts');
-      }, 7000)
+      }, 7400)
     );
     sequenceTimers.push(
       window.setTimeout(() => {
         setMidnightPhase('ready');
-      }, 7600)
+      }, 8000)
     );
   }
 

@@ -27,7 +27,7 @@ test('1. manifest.webmanifest valide et coherent', () => {
 
 test('2. sw.js pre-cache le shell complet sans three.js ni .glb', () => {
   const swText = fs.readFileSync(path.join(PUBLIC_DIR, 'sw.js'), 'utf8');
-  assert.ok(swText.includes('noel-2026-v5'), 'Version de cache noel-2026-v5 attendue');
+  assert.ok(swText.includes('noel-2026-v6'), 'Version de cache noel-2026-v6 attendue');
   const match = swText.match(/const SHELL_URLS = \[([\s\S]*?)\];/);
   assert.ok(match, 'SHELL_URLS doit etre declare');
   const urls = Array.from(match[1].matchAll(/'([^']+)'/g), (m) => m[1]);

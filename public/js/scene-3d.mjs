@@ -303,11 +303,32 @@ function buildSantaFlightCurve(THREE, camera) {
   return new THREE.CatmullRomCurve3(
     [
       new THREE.Vector3(moonX, moonY, startZ),
-      new THREE.Vector3(moonX * 0.22 - 1.85 * spanX, 3.95, -6.4),
-      new THREE.Vector3(-1.95 * spanX, 2.48, 2.5),
-      new THREE.Vector3(0.06 * spanX, 2.22, 6.25),
-      new THREE.Vector3(1.75 * spanX, 3.18, 2.4),
-      new THREE.Vector3(0.72, 3.42, -0.94),
+      new THREE.Vector3(moonX * 0.24 + 1.45 * spanX, 3.85, -5.5),
+      new THREE.Vector3(1.85 * spanX, 2.52, 3.0),
+      new THREE.Vector3(0.05 * spanX, 2.18, 6.1),
+      new THREE.Vector3(-1.85 * spanX, 3.45, 1.4),
+      new THREE.Vector3(-0.38, 4.56, -0.72),
+      new THREE.Vector3(0.55, 4.75, -0.92),
+    ],
+    false,
+    'centripetal',
+    0.5
+  );
+}
+
+/**
+ * @brief Construit la courbe de survol lent au-dessus de la cheminee puis de remontee vers le ciel.
+ * @param {any} THREE Module Three.js.
+ * @return {any} Instance CatmullRomCurve3 prolongeant exactement la courbe de vol.
+ */
+function buildSantaChimneyCurve(THREE) {
+  return new THREE.CatmullRomCurve3(
+    [
+      new THREE.Vector3(0.55, 4.75, -0.92),
+      new THREE.Vector3(0.74, 4.78, -0.93),
+      new THREE.Vector3(1.18, 4.92, -1.04),
+      new THREE.Vector3(2.45, 5.58, -2.35),
+      new THREE.Vector3(4.80, 6.95, -5.20),
     ],
     false,
     'centripetal',
@@ -358,9 +379,13 @@ function mountFullscreenWebGL(opts) {
   let interiorRef = null;
   /** @type {any} */
   let santaCurve = null;
+  /** @type {any} */
+  let santaChimneyCurve = null;
   let cleanupInner = () => {};
   let resetSnowmenFn = () => {};
   const chimneyPlunged = [false, false, false];
+  /** @type {Array<{ x: number, y: number, z: number }|null>} */
+  const chimneyGiftOrigins = [null, null, null];
   let chimneyFlash = 0;
 
   const updateSnowHud = (knocked) => {
@@ -484,7 +509,7 @@ function mountFullscreenWebGL(opts) {
     ];
     const chimneyGifts = chimneyGiftSpecs.map((spec) => {
       const gm = createGiftMesh3D(THREE, spec);
-      gm.scale.setScalar(0.62);
+      gm.scale.setScalar(1.05);
       gm.visible = false;
       exteriorGroup.add(gm);
       return gm;
@@ -507,14 +532,19 @@ function mountFullscreenWebGL(opts) {
     exteriorGroup.add(chimneyFlashLight);
 
     const smokePuffs = [];
-    for (let i = 0; i < 16; i += 1) {
+    for (let i = 0; i < 9; i += 1) {
       const puff = new THREE.Mesh(
-        new THREE.SphereGeometry(0.22, 8, 6),
-        new THREE.MeshStandardMaterial({ color: 0xf6f9ff, transparent: true, opacity: 0, roughness: 0.95 })
+        new THREE.SphereGeometry(0.18, 10, 8),
+        new THREE.MeshBasicMaterial({
+          color: 0xeef5ff,
+          transparent: true,
+          opacity: 0,
+          depthWrite: false,
+        })
       );
       puff.visible = false;
       exteriorGroup.add(puff);
-      smokePuffs.push({ mesh: puff, life: i * 0.14 });
+      smokePuffs.push({ mesh: puff, life: i / 9 });
     }
 
     // Interieur du chalet (Ecran 2 phase tree/gifts/ready)
@@ -525,6 +555,7 @@ function mountFullscreenWebGL(opts) {
       pendingDropMode = null;
     }
     scene.add(interior.group);
+    renderer.compile(scene, camera);
 
     // Chargement des 4 GLB
     const loader = new GLTFLoader();
@@ -974,7 +1005,7 @@ function mountFullscreenWebGL(opts) {
       }
 
       if (opts.isMidnightActive()) {
-        phaseElapsed += dt;
+        phaseElapsed += realDt;
         stepSleighSparks(dt);
         const inInterior = midnightPhase === 'tree' || midnightPhase === 'gifts' || midnightPhase === 'ready';
 
@@ -988,7 +1019,7 @@ function mountFullscreenWebGL(opts) {
             if (!santaCurve) {
               santaCurve = buildSantaFlightCurve(THREE, camera);
             }
-            const t = Math.min(1, phaseElapsed / 3.8);
+            const t = Math.min(1, phaseElapsed / 3.6);
             santaPivot.visible = midnightPhase === 'sleigh';
             if (santaPivot.visible) {
               const u = Math.max(0, Math.min(1, t + 0.085 * Math.sin(t * Math.PI * 2)));
@@ -999,7 +1030,6 @@ function mountFullscreenWebGL(opts) {
               santaPivot.position.copy(tmpVec);
               santaPivot.lookAt(aheadVec);
 
-              // Inclinaison naturelle dans le virage (roll + pitch) + galop ondulant des 2 rennes
               tPrevVec.subVectors(tmpVec, behindVec).normalize();
               tNextVec.subVectors(aheadVec, tmpVec).normalize();
               const turnY = tPrevVec.z * tNextVec.x - tPrevVec.x * tNextVec.z;
@@ -1015,7 +1045,7 @@ function mountFullscreenWebGL(opts) {
                 reindeerLead.rotation.x = Math.cos(elapsed * 9.5 + 1.35) * 0.095;
               }
 
-              const sc = 0.16 + 0.56 * Math.sin(Math.pow(u, 0.76) * Math.PI * 0.86);
+              const sc = 0.18 + 0.54 * Math.sin(Math.pow(u, 0.72) * Math.PI * 0.80);
               santaPivot.scale.setScalar(sc);
 
               santaHeroLight.intensity = 4.6;
@@ -1032,40 +1062,100 @@ function mountFullscreenWebGL(opts) {
               santaHeroLight.intensity = 0;
             }
           } else if (midnightPhase === 'chimney' || midnightPhase === 'door') {
-            santaPivot.visible = false;
-            santaHeroLight.intensity = 0;
-            const ct = Math.min(1, phaseElapsed / 2.0);
-            // Plongee vers la cheminee (0.72, 3.1, -0.92)
-            const cx = 0.35 + ct * 0.37;
-            const cy = 2.8 + Math.sin(ct * Math.PI) * 1.7 - ct * 0.3;
-            const cz = 6.2 - ct * 6.9;
-            camera.position.set(cx, cy, cz);
-            camera.lookAt(0.72, 2.75 - ct * 0.9, -0.92);
+            if (!santaChimneyCurve) {
+              santaChimneyCurve = buildSantaChimneyCurve(THREE);
+            }
 
-            // Cadeaux 3D en arc parabolique avec etoiles dorees et flash cheminee
-            chimneySparkCooldown -= dt;
-            const emitThisFrame = chimneySparkCooldown <= 0;
-            if (emitThisFrame) chimneySparkCooldown = 0.045;
-            chimneyGifts.forEach((cg, idx) => {
-              const gt = Math.max(0, Math.min(1, (phaseElapsed - idx * 0.25) / 0.9));
-              cg.visible = gt > 0 && gt < 1;
-              if (cg.visible) {
-                const startX = 0.12 + (idx - 1) * 0.24;
-                const startZ = -0.32;
-                const px = startX + (0.72 + (idx - 1) * 0.04 - startX) * gt;
-                const pz = startZ + (-0.92 - startZ) * gt;
-                const py = 4.65 - 1.75 * (gt * gt) + Math.sin(gt * Math.PI) * 0.62;
-                cg.position.set(px, py, pz);
-                cg.rotation.y += dt * 4.2;
-                cg.rotation.x = Math.sin(gt * Math.PI * 2) * 0.32;
-                if (emitThisFrame) emitSleighSparks3D(cg.position, 1);
-                if (gt >= 0.84 && !chimneyPlunged[idx]) {
-                  chimneyPlunged[idx] = true;
-                  chimneyFlash = 1.0;
-                  emitSleighSparks3D(tmpVec.set(0.72, 3.22, -0.92), 10);
-                }
+            if (midnightPhase === 'chimney') {
+              const ct = Math.min(1, phaseElapsed / 2.1);
+              const su = Math.min(1, 0.42 * ct + 0.58 * Math.pow(ct, 2.2));
+              santaChimneyCurve.getPointAt(su, tmpVec);
+              santaChimneyCurve.getPointAt(Math.min(1, su + 0.02), aheadVec);
+              santaChimneyCurve.getPointAt(Math.max(0, su - 0.02), behindVec);
+
+              santaPivot.visible = true;
+              santaPivot.position.copy(tmpVec);
+              santaPivot.lookAt(aheadVec);
+
+              tPrevVec.subVectors(tmpVec, behindVec).normalize();
+              tNextVec.subVectors(aheadVec, tmpVec).normalize();
+              const turnY = tPrevVec.z * tNextVec.x - tPrevVec.x * tNextVec.z;
+              santaPivot.rotateZ(THREE.MathUtils.clamp(turnY * 2.8, -0.32, 0.32));
+
+              if (reindeerWing) {
+                reindeerWing.position.y = Math.sin(elapsed * 9.5) * 0.055;
+                reindeerWing.rotation.x = Math.cos(elapsed * 9.5) * 0.085;
               }
-            });
+              if (reindeerLead) {
+                reindeerLead.position.y = Math.sin(elapsed * 9.5 + 1.35) * 0.062;
+                reindeerLead.rotation.x = Math.cos(elapsed * 9.5 + 1.35) * 0.095;
+              }
+
+              const sc = 0.52 * (1 - 0.52 * Math.pow(ct, 1.6));
+              santaPivot.scale.setScalar(sc);
+              santaHeroLight.intensity = 5.4;
+              santaHeroLight.position.set(tmpVec.x * 0.85, tmpVec.y + 0.35, tmpVec.z + 2.4);
+              emitSleighSparks3D(tmpVec, 2);
+
+              // Cadrage simultane Pere Noel au-dessus + cadeaux dessous + cheminee puis amorce de plongee
+              if (ct <= 0.72) {
+                const u0 = Math.min(1, ct / 0.35);
+                const s0 = u0 * u0 * (3 - 2 * u0);
+                camera.position.set(0.36 * s0, 2.35 + 1.05 * s0, 9.2 - 3.05 * s0);
+                camera.lookAt(0.72 * s0, 2.35 + 1.55 * s0, -1.8 + 0.88 * s0);
+              } else {
+                const u1 = (ct - 0.72) / 0.28;
+                const s1 = u1 * u1 * (3 - 2 * u1);
+                camera.position.set(0.36 + 0.16 * s1, 3.40 - 0.45 * s1, 6.15 - 2.60 * s1);
+                camera.lookAt(0.72 - 0.37 * s1, 3.90 - 1.65 * s1, -0.92 - 0.13 * s1);
+              }
+
+              // 3 cadeaux detaches directement sous la caisse du traineau vers le conduit (0.72, 3.12, -0.92)
+              chimneySparkCooldown -= dt;
+              const emitThisFrame = chimneySparkCooldown <= 0;
+              if (emitThisFrame) chimneySparkCooldown = 0.045;
+              chimneyGifts.forEach((cg, idx) => {
+                const gt = Math.max(0, Math.min(1, (phaseElapsed - (0.08 + idx * 0.28)) / 0.78));
+                cg.visible = gt > 0 && gt < 1;
+                if (cg.visible) {
+                  if (!chimneyGiftOrigins[idx]) {
+                    chimneyGiftOrigins[idx] = {
+                      x: santaPivot.position.x,
+                      y: santaPivot.position.y - 0.28,
+                      z: santaPivot.position.z,
+                    };
+                  }
+                  const orig = chimneyGiftOrigins[idx];
+                  const px = orig.x + (0.72 + (idx - 1) * 0.04 - orig.x) * gt;
+                  const pz = orig.z + (-0.92 - orig.z) * gt;
+                  const py = orig.y + (3.12 - orig.y) * (gt * gt) + Math.sin(gt * Math.PI) * 0.12;
+                  cg.position.set(px, py, pz);
+                  cg.rotation.y += dt * 3.8;
+                  cg.rotation.x = Math.sin(gt * Math.PI * 1.5) * 0.28;
+                  if (emitThisFrame) emitSleighSparks3D(cg.position, 1);
+                  if (gt >= 0.88 && !chimneyPlunged[idx]) {
+                    chimneyPlunged[idx] = true;
+                    chimneyFlash = 1.0;
+                    emitSleighSparks3D(tmpVec.set(0.72, 3.22, -0.92), 10);
+                  }
+                }
+              });
+            } else {
+              // Phase door : le Pere Noel continue de s'elever hors champ pendant la plongee finale
+              const dtDoor = Math.min(1, phaseElapsed / 0.7);
+              santaPivot.visible = dtDoor < 0.85;
+              if (santaPivot.visible) {
+                santaPivot.position.set(4.8 + dtDoor * 3.5, 6.95 + dtDoor * 2.4, -5.2 - dtDoor * 3.0);
+                santaPivot.scale.setScalar(0.24 * (1 - dtDoor * 0.45));
+                santaHeroLight.intensity = 2.0 * (1 - dtDoor);
+              } else {
+                santaHeroLight.intensity = 0;
+              }
+              for (const cg of chimneyGifts) cg.visible = false;
+              const sd = dtDoor * dtDoor * (3 - 2 * dtDoor);
+              camera.position.set(0.52 - 0.34 * sd, 2.95 - 1.17 * sd, 3.55 - 3.90 * sd);
+              camera.lookAt(0.35 - 0.35 * sd, 2.25 - 0.73 * sd, -1.05 - 0.20 * sd);
+            }
 
             if (chimneyFlash > 0.01) {
               chimneyFlash = Math.max(0, chimneyFlash - dt * 2.1);
@@ -1079,17 +1169,17 @@ function mountFullscreenWebGL(opts) {
               chimneyFlashLight.intensity = 0;
             }
 
-            // Fumee douce qui monte
+            // Fumee vaporeuse et discrete qui derive au vent sans masquer les cadeaux
             for (const sp of smokePuffs) {
-              sp.life = (sp.life + dt * 0.55) % 1.0;
+              sp.life = (sp.life + dt * 0.42) % 1.0;
               sp.mesh.visible = true;
               sp.mesh.position.set(
-                0.72 + Math.sin(sp.life * 5 + elapsed) * 0.14,
-                3.25 + sp.life * 2.2,
-                -0.92 + Math.cos(sp.life * 4) * 0.1
+                0.72 - sp.life * 0.48 + Math.sin(sp.life * 4.5 + elapsed) * 0.1,
+                3.22 + sp.life * 1.85,
+                -0.96 + Math.cos(sp.life * 3.5) * 0.08
               );
-              sp.mesh.scale.setScalar(0.55 + sp.life * 1.8);
-              sp.mesh.material.opacity = Math.sin(sp.life * Math.PI) * 0.45;
+              sp.mesh.scale.setScalar(0.32 + sp.life * 0.72);
+              sp.mesh.material.opacity = Math.sin(sp.life * Math.PI) * 0.16;
             }
           }
         } else {
@@ -1097,6 +1187,8 @@ function mountFullscreenWebGL(opts) {
           exteriorGroup.visible = false;
           interior.group.visible = true;
           santaPivot.visible = false;
+          santaHeroLight.intensity = 0;
+          for (const cg of chimneyGifts) cg.visible = false;
 
           interiorYaw += (targetInteriorYaw - interiorYaw) * 0.08;
           interiorPitch += (targetInteriorPitch - interiorPitch) * 0.08;
@@ -1166,10 +1258,14 @@ function mountFullscreenWebGL(opts) {
           chimneyPlunged[0] = false;
           chimneyPlunged[1] = false;
           chimneyPlunged[2] = false;
+          chimneyGiftOrigins[0] = null;
+          chimneyGiftOrigins[1] = null;
+          chimneyGiftOrigins[2] = null;
           chimneyFlash = 0;
         }
         if (phase === 'idle' || phase === 'rising') {
           santaCurve = null;
+          santaChimneyCurve = null;
           giftOpenAnim = false;
           giftOpenT = 0;
           interiorFocus = 'tree';

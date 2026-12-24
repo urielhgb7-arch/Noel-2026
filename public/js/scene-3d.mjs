@@ -6,6 +6,13 @@
  * puis sequence cinematographique de minuit (Pere Noel depuis la lune, cheminee + fumee, interieur + look-around).
  */
 
+import {
+  buildCabinInterior,
+  createGiftMesh3D,
+  setInteriorGiftsDropMode,
+  stepCabinInterior,
+} from './interior-3d.mjs';
+
 const CHALET_GLB_URL = '/assets/3d/chalet.glb';
 const SAPIN_GLB_URL = '/assets/3d/sapin.glb';
 const BONHOMME_GLB_URL = '/assets/3d/bonhomme.glb';
@@ -263,140 +270,6 @@ function buildSnowGroundAndRocks(THREE, parent) {
 }
 
 /**
- * @brief Construit un cadeau 3D festif cliquable pour l'interieur du chalet.
- * @param {any} THREE Module Three.js.
- * @param {{ w: number, h: number, d: number, boxColor: number, ribbonColor: number, x: number, z: number, rotY: number }} cfg Spec cadeau.
- * @return {any} Groupe 3D du cadeau.
- */
-function createGiftMesh3D(THREE, cfg) {
-  const g = new THREE.Group();
-  g.position.set(cfg.x, 0, cfg.z);
-  g.rotation.y = cfg.rotY;
-
-  const boxMat = new THREE.MeshStandardMaterial({ color: cfg.boxColor, roughness: 0.42 });
-  const ribMat = new THREE.MeshStandardMaterial({ color: cfg.ribbonColor, roughness: 0.25, metalness: 0.65 });
-
-  const body = new THREE.Mesh(new THREE.BoxGeometry(cfg.w, cfg.h, cfg.d), boxMat);
-  body.position.y = cfg.h * 0.5;
-  body.userData.isGift = true;
-
-  const lid = new THREE.Group();
-  lid.position.y = cfg.h;
-  const lidBox = new THREE.Mesh(new THREE.BoxGeometry(cfg.w + 0.05, 0.07, cfg.d + 0.05), boxMat);
-  lidBox.userData.isGift = true;
-  const bow = new THREE.Mesh(new THREE.TorusKnotGeometry(0.08, 0.022, 24, 6), ribMat);
-  bow.position.y = 0.07;
-  bow.scale.set(1.1, 0.7, 1.1);
-  bow.userData.isGift = true;
-  lid.add(lidBox, bow);
-
-  const ribA = new THREE.Mesh(new THREE.BoxGeometry(cfg.w + 0.03, cfg.h + 0.02, 0.06), ribMat);
-  ribA.position.y = cfg.h * 0.5;
-  ribA.userData.isGift = true;
-  const ribB = new THREE.Mesh(new THREE.BoxGeometry(0.06, cfg.h + 0.02, cfg.d + 0.03), ribMat);
-  ribB.position.y = cfg.h * 0.5;
-  ribB.userData.isGift = true;
-
-  g.add(body, ribA, ribB, lid);
-  g.userData.lid = lid;
-  g.userData.isGift = true;
-  return g;
-}
-
-/**
- * @brief Construit la scene interieure chaleureuse du chalet (bois chaud, cheminee, sapin et cadeaux).
- * @param {any} THREE Module Three.js.
- * @return {{ group: any, treeAnchor: any, fireLight: any, giftMeshes: any[], embers: any[] }}
- */
-function buildCabinInterior(THREE) {
-  const group = new THREE.Group();
-  group.visible = false;
-
-  const woodDark = new THREE.MeshStandardMaterial({ color: 0x4a2516, roughness: 0.78 });
-  const woodWarm = new THREE.MeshStandardMaterial({ color: 0x6b3822, roughness: 0.72 });
-  const rugMat = new THREE.MeshStandardMaterial({ color: 0x9e1b24, roughness: 0.85 });
-  const stoneMat = new THREE.MeshStandardMaterial({ color: 0x454f5e, roughness: 0.86 });
-  const brickMat = new THREE.MeshStandardMaterial({ color: 0x7c2c24, roughness: 0.82 });
-
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(14, 14), woodWarm);
-  floor.rotation.x = -Math.PI / 2;
-  group.add(floor);
-
-  const rug = new THREE.Mesh(new THREE.CylinderGeometry(2.1, 2.1, 0.03, 28), rugMat);
-  rug.position.set(0, 0.015, -0.4);
-  group.add(rug);
-
-  const backWall = new THREE.Mesh(new THREE.BoxGeometry(14, 7, 0.3), woodDark);
-  backWall.position.set(0, 3.5, -4.4);
-  const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.3, 7, 14), woodDark);
-  leftWall.position.set(-5.6, 3.5, 0);
-  const rightWall = new THREE.Mesh(new THREE.BoxGeometry(0.3, 7, 14), woodDark);
-  rightWall.position.set(5.6, 3.5, 0);
-  const ceiling = new THREE.Mesh(new THREE.PlaneGeometry(14, 14), woodDark);
-  ceiling.rotation.x = Math.PI / 2;
-  ceiling.position.y = 6.2;
-  group.add(backWall, leftWall, rightWall, ceiling);
-
-  // Poutres plafond
-  for (let i = -2; i <= 2; i += 1) {
-    const beam = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.28, 12), woodWarm);
-    beam.position.set(i * 2.2, 5.9, -0.5);
-    group.add(beam);
-  }
-
-  // Cheminee chaleureuse a gauche
-  const hearth = new THREE.Group();
-  hearth.position.set(-3.4, 0, -2.9);
-  hearth.rotation.y = 0.45;
-  const mantel = new THREE.Mesh(new THREE.BoxGeometry(1.9, 1.5, 0.9), stoneMat);
-  mantel.position.y = 0.75;
-  const flue = new THREE.Mesh(new THREE.BoxGeometry(1.2, 4.4, 0.7), brickMat);
-  flue.position.y = 3.6;
-  const firebox = new THREE.Mesh(
-    new THREE.BoxGeometry(1.0, 0.75, 0.25),
-    new THREE.MeshBasicMaterial({ color: 0xff8a2b })
-  );
-  firebox.position.set(0, 0.45, 0.36);
-  hearth.add(mantel, flue, firebox);
-  group.add(hearth);
-
-  // Braises/flammes animees
-  const embers = [];
-  const flameMat = new THREE.MeshBasicMaterial({ color: 0xffc654 });
-  for (let i = 0; i < 4; i += 1) {
-    const fl = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.38, 6), flameMat);
-    fl.position.set(-3.4 + (i - 1.5) * 0.16, 0.42, -2.5);
-    group.add(fl);
-    embers.push(fl);
-  }
-
-  const fireLight = new THREE.PointLight(0xff9d42, 6.5, 13);
-  fireLight.position.set(-2.9, 1.0, -2.1);
-  group.add(fireLight);
-
-  const warmOverhead = new THREE.PointLight(0xffe0a3, 4.0, 14);
-  warmOverhead.position.set(0, 4.2, 0.8);
-  group.add(warmOverhead);
-
-  const treeAnchor = new THREE.Group();
-  treeAnchor.position.set(0, 0, -0.7);
-  group.add(treeAnchor);
-
-  const giftSpecs = [
-    { w: 0.56, h: 0.44, d: 0.56, boxColor: 0xb91c2c, ribbonColor: 0xe8be6a, x: 0.0, z: 0.72, rotY: 0.12 },
-    { w: 0.46, h: 0.36, d: 0.46, boxColor: 0x1b5e3f, ribbonColor: 0xe8be6a, x: -0.95, z: 0.42, rotY: -0.35 },
-    { w: 0.44, h: 0.34, d: 0.44, boxColor: 0xfffdf9, ribbonColor: 0xc82333, x: 0.96, z: 0.46, rotY: 0.42 },
-  ];
-  const giftMeshes = giftSpecs.map((spec) => {
-    const gm = createGiftMesh3D(THREE, spec);
-    group.add(gm);
-    return gm;
-  });
-
-  return { group, treeAnchor, fireLight, giftMeshes, embers };
-}
-
-/**
  * @brief Construit la courbe 3D fluide CatmullRomCurve3 du Pere Noel depuis la pleine Lune
  * jusqu'au passage en gros plan devant la camera puis vers la cheminee du chalet.
  * @param {any} THREE Module Three.js.
@@ -452,10 +325,11 @@ function buildSantaFlightCurve(THREE, camera) {
  *   isCardActive: () => boolean,
  *   onSnowHit: () => void,
  *   onOpenGift: () => void,
+ *   onSelectVinyl?: () => void,
  *   emitGoldTrail?: (x: number, y: number, count?: number) => void,
  *   onParallax?: (nx: number, ny: number) => void
  * }} opts Configuration et callbacks.
- * @return {{ setZoom: (progress: number) => void, setMidnightPhase: (phase: string) => void, triggerGiftOpen: () => void, destroy: () => void }}
+ * @return {{ setZoom: (progress: number) => void, setMidnightPhase: (phase: string) => void, setInteriorFocus: (focus: 'tree'|'vinyl') => void, setMusicPlaying: (playing: boolean) => void, triggerGiftOpen: () => void, destroy: () => void }}
  */
 function mountFullscreenWebGL(opts) {
   const canvas = document.createElement('canvas');
@@ -476,10 +350,18 @@ function mountFullscreenWebGL(opts) {
   let phaseElapsed = 0;
   let giftOpenAnim = false;
   let giftOpenT = 0;
+  let interiorFocus = /** @type {'tree'|'vinyl'} */ ('tree');
+  let focusBlend = 0;
+  let musicPlaying = false;
+  let pendingDropMode = /** @type {'reset'|'start'|'settle'|null} */ (null);
+  /** @type {any} */
+  let interiorRef = null;
   /** @type {any} */
   let santaCurve = null;
   let cleanupInner = () => {};
   let resetSnowmenFn = () => {};
+  const chimneyPlunged = [false, false, false];
+  let chimneyFlash = 0;
 
   const updateSnowHud = (knocked) => {
     if (snowCounterEl) {
@@ -594,18 +476,35 @@ function mountFullscreenWebGL(opts) {
       }
     };
 
-    // Cadeaux tombant dans la cheminee + particules de fumee
-    const chimneyGifts = [];
-    const giftColors = [0xc82333, 0x1b5e3f, 0xe8be6a];
-    for (let i = 0; i < 3; i += 1) {
-      const box = new THREE.Mesh(
-        new THREE.BoxGeometry(0.24, 0.22, 0.24),
-        new THREE.MeshStandardMaterial({ color: giftColors[i], roughness: 0.4 })
-      );
-      box.visible = false;
-      exteriorGroup.add(box);
-      chimneyGifts.push(box);
-    }
+    // Cadeaux 3D avec rubans et noeud tombant dans la cheminee + anneau/flash dore + fumee
+    const chimneyGiftSpecs = [
+      { w: 0.34, h: 0.28, d: 0.34, boxColor: 0xc82333, ribbonColor: 0xe8be6a, x: 0, z: 0, rotY: 0.2 },
+      { w: 0.30, h: 0.25, d: 0.30, boxColor: 0x1b5e3f, ribbonColor: 0xe8be6a, x: 0, z: 0, rotY: -0.3 },
+      { w: 0.30, h: 0.25, d: 0.30, boxColor: 0xfffdf9, ribbonColor: 0xc82333, x: 0, z: 0, rotY: 0.45 },
+    ];
+    const chimneyGifts = chimneyGiftSpecs.map((spec) => {
+      const gm = createGiftMesh3D(THREE, spec);
+      gm.scale.setScalar(0.62);
+      gm.visible = false;
+      exteriorGroup.add(gm);
+      return gm;
+    });
+
+    const chimneyRingMat = new THREE.MeshBasicMaterial({
+      color: 0xffe29a,
+      transparent: true,
+      opacity: 0,
+      side: THREE.DoubleSide,
+    });
+    const chimneyRing = new THREE.Mesh(new THREE.RingGeometry(0.18, 0.34, 24), chimneyRingMat);
+    chimneyRing.rotation.x = -Math.PI / 2;
+    chimneyRing.position.set(0.72, 3.16, -0.92);
+    chimneyRing.visible = false;
+    exteriorGroup.add(chimneyRing);
+
+    const chimneyFlashLight = new THREE.PointLight(0xffcb6b, 0, 5.5);
+    chimneyFlashLight.position.set(0.72, 3.28, -0.92);
+    exteriorGroup.add(chimneyFlashLight);
 
     const smokePuffs = [];
     for (let i = 0; i < 16; i += 1) {
@@ -620,6 +519,11 @@ function mountFullscreenWebGL(opts) {
 
     // Interieur du chalet (Ecran 2 phase tree/gifts/ready)
     const interior = buildCabinInterior(THREE);
+    interiorRef = interior;
+    if (pendingDropMode) {
+      setInteriorGiftsDropMode(interior, pendingDropMode);
+      pendingDropMode = null;
+    }
     scene.add(interior.group);
 
     // Chargement des 4 GLB
@@ -637,7 +541,7 @@ function mountFullscreenWebGL(opts) {
         ta.group.add(proto.clone(true));
       }
       const bigTree = proto.clone(true);
-      bigTree.scale.setScalar(1.22);
+      bigTree.scale.setScalar(0.72);
       interior.treeAnchor.add(bigTree);
     });
     loadGlbCached(loader, BONHOMME_GLB_URL, 'bonhomme').then((proto) => {
@@ -742,13 +646,16 @@ function mountFullscreenWebGL(opts) {
     const onPointerDown = (ev) => {
       if (opts.isCardActive()) return;
       if (opts.isMidnightActive()) {
-        // Test clic sur un cadeau 3D dans l'interieur
+        // Test clic sur un cadeau 3D ou le tourne-disque vinyle 3D dans l'interieur
         if (interior.group.visible) {
           ndc.set((ev.clientX / window.innerWidth) * 2 - 1, -(ev.clientY / window.innerHeight) * 2 + 1);
           raycaster.setFromCamera(ndc, camera);
-          const hits = raycaster.intersectObjects(interior.giftMeshes, true);
-          if (hits.length > 0) {
+          if (raycaster.intersectObjects(interior.giftMeshes, true).length > 0) {
             opts.onOpenGift();
+            return;
+          }
+          if (raycaster.intersectObjects(interior.vinylMeshes, true).length > 0) {
+            opts.onSelectVinyl?.();
             return;
           }
         }
@@ -796,9 +703,19 @@ function mountFullscreenWebGL(opts) {
         } else if (ev.pointerType === 'mouse') {
           targetInteriorYaw = -nx * 0.36;
           targetInteriorPitch = -ny * 0.16;
+          if (interior.group.visible) {
+            ndc.set(nx, -ny);
+            raycaster.setFromCamera(ndc, camera);
+            const hoverGift = raycaster.intersectObjects(interior.giftMeshes, true).length > 0;
+            const hoverVinyl = !hoverGift && raycaster.intersectObjects(interior.vinylMeshes, true).length > 0;
+            canvas.style.cursor = hoverGift || hoverVinyl ? 'pointer' : '';
+          } else {
+            canvas.style.cursor = '';
+          }
         }
         return;
       }
+      canvas.style.cursor = '';
 
       if (!opts.isCountdownActive()) return;
       if (drag.mode === 'snow') {
@@ -900,6 +817,14 @@ function mountFullscreenWebGL(opts) {
     const behindVec = new THREE.Vector3();
     const tPrevVec = new THREE.Vector3();
     const tNextVec = new THREE.Vector3();
+    const treeCamPos = new THREE.Vector3(0, 1.92, 4.15);
+    const vinylCamPos = new THREE.Vector3(1.66, 1.48, 0.08);
+    const treeLookVec = new THREE.Vector3();
+    const vinylLookVec = new THREE.Vector3();
+    const blendedLookVec = new THREE.Vector3();
+    const hornWorldVec = new THREE.Vector3();
+    let chimneySparkCooldown = 0;
+    let lastWallMs = performance.now();
 
     const stepSleighSparks = (dt) => {
       for (let i = sleighSparks.length - 1; i >= 0; i -= 1) {
@@ -1015,6 +940,9 @@ function mountFullscreenWebGL(opts) {
       canvas.style.display = 'block';
 
       const dt = Math.min(0.05, clock.getDelta());
+      const nowWallMs = performance.now();
+      const realDt = Math.min(0.25, Math.max(0.001, (nowWallMs - lastWallMs) / 1000));
+      lastWallMs = nowWallMs;
       const elapsed = clock.elapsedTime;
       windowGlow.intensity = 4.2 + currentZoom * 1.4 + Math.sin(elapsed * 2.5) * 0.3;
 
@@ -1024,6 +952,8 @@ function mountFullscreenWebGL(opts) {
         santaPivot.visible = false;
         santaHeroLight.intensity = 0;
         for (const cg of chimneyGifts) cg.visible = false;
+        chimneyRing.visible = false;
+        chimneyFlashLight.intensity = 0;
         for (const sp of smokePuffs) sp.mesh.visible = false;
 
         currentZoom += (targetZoom - currentZoom) * 0.1;
@@ -1112,15 +1042,42 @@ function mountFullscreenWebGL(opts) {
             camera.position.set(cx, cy, cz);
             camera.lookAt(0.72, 2.75 - ct * 0.9, -0.92);
 
-            // Cadeaux tombant dans la cheminee
+            // Cadeaux 3D en arc parabolique avec etoiles dorees et flash cheminee
+            chimneySparkCooldown -= dt;
+            const emitThisFrame = chimneySparkCooldown <= 0;
+            if (emitThisFrame) chimneySparkCooldown = 0.045;
             chimneyGifts.forEach((cg, idx) => {
-              const gt = Math.max(0, Math.min(1, (phaseElapsed - idx * 0.24) / 0.85));
+              const gt = Math.max(0, Math.min(1, (phaseElapsed - idx * 0.25) / 0.9));
               cg.visible = gt > 0 && gt < 1;
               if (cg.visible) {
-                cg.position.set(0.72 + (idx - 1) * 0.08, 4.9 - gt * 2.1, -0.92);
-                cg.rotation.y += dt * 3.5;
+                const startX = 0.12 + (idx - 1) * 0.24;
+                const startZ = -0.32;
+                const px = startX + (0.72 + (idx - 1) * 0.04 - startX) * gt;
+                const pz = startZ + (-0.92 - startZ) * gt;
+                const py = 4.65 - 1.75 * (gt * gt) + Math.sin(gt * Math.PI) * 0.62;
+                cg.position.set(px, py, pz);
+                cg.rotation.y += dt * 4.2;
+                cg.rotation.x = Math.sin(gt * Math.PI * 2) * 0.32;
+                if (emitThisFrame) emitSleighSparks3D(cg.position, 1);
+                if (gt >= 0.84 && !chimneyPlunged[idx]) {
+                  chimneyPlunged[idx] = true;
+                  chimneyFlash = 1.0;
+                  emitSleighSparks3D(tmpVec.set(0.72, 3.22, -0.92), 10);
+                }
               }
             });
+
+            if (chimneyFlash > 0.01) {
+              chimneyFlash = Math.max(0, chimneyFlash - dt * 2.1);
+              chimneyRing.visible = true;
+              const ringScale = 0.65 + (1 - chimneyFlash) * 1.45;
+              chimneyRing.scale.setScalar(ringScale);
+              chimneyRingMat.opacity = chimneyFlash * 0.9;
+              chimneyFlashLight.intensity = chimneyFlash * 5.2;
+            } else {
+              chimneyRing.visible = false;
+              chimneyFlashLight.intensity = 0;
+            }
 
             // Fumee douce qui monte
             for (const sp of smokePuffs) {
@@ -1136,7 +1093,7 @@ function mountFullscreenWebGL(opts) {
             }
           }
         } else {
-          // Interieur du chalet face au grand sapin 3D + Look-Around
+          // Interieur du chalet face au grand sapin 3D + Look-Around + Focus Vinyle fluide
           exteriorGroup.visible = false;
           interior.group.visible = true;
           santaPivot.visible = false;
@@ -1144,36 +1101,33 @@ function mountFullscreenWebGL(opts) {
           interiorYaw += (targetInteriorYaw - interiorYaw) * 0.08;
           interiorPitch += (targetInteriorPitch - interiorPitch) * 0.08;
 
-          camera.position.set(0, 1.85, 3.6);
-          const lookX = Math.sin(interiorYaw) * 4.4;
-          const lookY = 1.65 + interiorPitch * 3.2;
-          const lookZ = -0.6 - (1 - Math.cos(interiorYaw)) * 1.6;
-          camera.lookAt(lookX, lookY, lookZ);
+          const targetBlend = interiorFocus === 'vinyl' ? 1 : 0;
+          focusBlend += (targetBlend - focusBlend) * Math.min(1, realDt * 4.2);
+          if (Math.abs(targetBlend - focusBlend) < 0.001) focusBlend = targetBlend;
+          const eased = focusBlend * focusBlend * (3 - 2 * focusBlend);
 
-          interior.fireLight.intensity = 6.2 + Math.sin(elapsed * 7.5) * 0.8 + Math.cos(elapsed * 13) * 0.4;
-          interior.embers.forEach((em, idx) => {
-            em.scale.y = 0.85 + Math.sin(elapsed * 9 + idx * 1.7) * 0.35;
-          });
-          interior.treeAnchor.rotation.y += dt * 0.16;
+          treeLookVec.set(
+            Math.sin(interiorYaw) * 4.4,
+            1.32 + interiorPitch * 2.6,
+            -1.0 - (1 - Math.cos(interiorYaw)) * 1.4
+          );
+          vinylLookVec.set(2.45 + interiorYaw * 0.14, 0.96 + interiorPitch * 0.12, -1.15);
+
+          camera.position.lerpVectors(treeCamPos, vinylCamPos, eased);
+          blendedLookVec.lerpVectors(treeLookVec, vinylLookVec, eased);
+          camera.lookAt(blendedLookVec);
 
           if (giftOpenAnim) {
             giftOpenT = Math.min(1, giftOpenT + dt * 2.2);
-            for (const gm of interior.giftMeshes) {
-              const lid = gm.userData.lid;
-              if (lid) {
-                lid.position.y = 0.44 + giftOpenT * 0.55;
-                lid.rotation.x = -giftOpenT * 0.65;
-              }
-            }
-          } else {
-            for (const gm of interior.giftMeshes) {
-              const lid = gm.userData.lid;
-              if (lid) {
-                lid.position.y = gm === interior.giftMeshes[0] ? 0.44 : gm === interior.giftMeshes[1] ? 0.36 : 0.34;
-                lid.rotation.x = 0;
-              }
-            }
           }
+          stepCabinInterior(interior, {
+            dt: Math.min(0.22, realDt),
+            elapsed,
+            musicPlaying,
+            giftOpenAnim,
+            giftOpenT,
+            hornWorldVec,
+          });
         }
         renderer.render(scene, camera);
       }
@@ -1202,17 +1156,42 @@ function mountFullscreenWebGL(opts) {
     },
     setMidnightPhase(phase) {
       if (midnightPhase !== phase) {
+        const prevPhase = midnightPhase;
         midnightPhase = phase;
         phaseElapsed = 0;
         if (phase === 'sleigh') {
           santaCurve = null;
         }
+        if (phase === 'chimney') {
+          chimneyPlunged[0] = false;
+          chimneyPlunged[1] = false;
+          chimneyPlunged[2] = false;
+          chimneyFlash = 0;
+        }
         if (phase === 'idle' || phase === 'rising') {
           santaCurve = null;
           giftOpenAnim = false;
           giftOpenT = 0;
+          interiorFocus = 'tree';
+          focusBlend = 0;
         }
+        let dropMode = /** @type {'reset'|'start'|'settle'|null} */ (null);
+        if (phase === 'gifts') {
+          dropMode = 'start';
+        } else if (phase === 'ready') {
+          dropMode = prevPhase === 'gifts' || prevPhase === 'ready' ? 'start' : 'settle';
+        } else {
+          dropMode = 'reset';
+        }
+        if (interiorRef) setInteriorGiftsDropMode(interiorRef, dropMode);
+        else pendingDropMode = dropMode;
       }
+    },
+    setInteriorFocus(focus) {
+      interiorFocus = focus === 'vinyl' ? 'vinyl' : 'tree';
+    },
+    setMusicPlaying(playing) {
+      musicPlaying = Boolean(playing);
     },
     triggerGiftOpen() {
       giftOpenAnim = true;
@@ -1288,7 +1267,61 @@ function mountChalet25D(container, opts) {
 }
 
 /**
- * @brief Monte les elements 2.5D WebP de l'ecran de minuit (Pere Noel + Sapin + look-around tactile).
+ * @brief Construit une platine vinyle SVG animee (mode 2.5D) via createElementNS (zero innerHTML).
+ * @return {SVGSVGElement} Element SVG de platine vinyle.
+ */
+function buildVinyl25DSvg() {
+  const ns = 'http://www.w3.org/2000/svg';
+  const el = (tag, attrs) => {
+    const node = document.createElementNS(ns, tag);
+    for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
+    return node;
+  };
+  const svg = el('svg', { viewBox: '0 0 220 180', class: 'vinyl-25d-svg', 'aria-hidden': 'true' });
+
+  // Pavillon dore en haut a gauche
+  const horn = el('g', { class: 'vinyl-25d-horn' });
+  horn.append(
+    el('path', { d: 'M 48 64 Q 44 36 72 22 L 106 10 Q 114 28 96 44 L 62 56 Z', fill: '#d9ad52', stroke: '#ffe694', 'stroke-width': '1.2' }),
+    el('ellipse', { cx: '101', cy: '27', rx: '9', ry: '18', transform: 'rotate(-26 101 27)', fill: '#7c5316', stroke: '#ffe694', 'stroke-width': '1.4' })
+  );
+
+  // Chassis bois acajou + filets laiton
+  const body = el('rect', { x: '26', y: '56', width: '168', height: '102', rx: '12', fill: '#4b1f12', stroke: '#d9ad52', 'stroke-width': '2' });
+
+  // Disque vinyle rotatif + sillons + macaron rouge & or
+  const discGroup = el('g', { class: 'vinyl-25d-disc' });
+  discGroup.append(
+    el('circle', { cx: '100', cy: '107', r: '44', fill: '#111318', stroke: '#c2c7cf', 'stroke-width': '2' }),
+    el('circle', { cx: '100', cy: '107', r: '36', fill: 'none', stroke: '#2c3240', 'stroke-width': '1' }),
+    el('circle', { cx: '100', cy: '107', r: '28', fill: 'none', stroke: '#2c3240', 'stroke-width': '1' }),
+    el('circle', { cx: '100', cy: '107', r: '15', fill: '#b91c2c', stroke: '#e8be6a', 'stroke-width': '1.5' }),
+    el('circle', { cx: '100', cy: '107', r: '3.2', fill: '#e8be6a' }),
+    el('path', { d: 'M 100 69 A 38 38 0 0 1 132 88', fill: 'none', stroke: 'rgba(255,255,255,0.22)', 'stroke-width': '2', 'stroke-linecap': 'round' })
+  );
+
+  // Bras de lecture dore
+  const arm = el('g', { class: 'vinyl-25d-arm' });
+  arm.append(
+    el('circle', { cx: '166', cy: '78', r: '8', fill: '#d9ad52' }),
+    el('path', { d: 'M 166 78 L 150 120 L 134 128', fill: 'none', stroke: '#ffe29a', 'stroke-width': '3.4', 'stroke-linecap': 'round' }),
+    el('rect', { x: '128', y: '124', width: '10', height: '6', rx: '2', transform: 'rotate(-22 133 127)', fill: '#d9ad52' })
+  );
+
+  // Notes musicales ascendantes
+  const notes = el('g', { class: 'vinyl-25d-notes' });
+  const n1 = el('text', { x: '116', y: '24', fill: '#ffe596', 'font-size': '14', class: 'vinyl-note vinyl-note--1' });
+  n1.textContent = '♪';
+  const n2 = el('text', { x: '134', y: '18', fill: '#e8be6a', 'font-size': '12', class: 'vinyl-note vinyl-note--2' });
+  n2.textContent = '♫';
+  notes.append(n1, n2);
+
+  svg.append(body, horn, discGroup, arm, notes);
+  return /** @type {SVGSVGElement} */ (svg);
+}
+
+/**
+ * @brief Monte les elements 2.5D WebP de l'ecran de minuit (Pere Noel + Sapin + platine vinyle + look-around).
  * @param {HTMLElement} midnightScreen Section #screen-midnight.
  * @return {() => void} Fonction de nettoyage.
  */
@@ -1311,6 +1344,11 @@ function mountMidnight25D(midnightScreen) {
     stage.append(shadow, starGlow, img);
     sapinContainer.classList.add('pine-wrap--25d');
     sapinContainer.replaceChildren(stage);
+  }
+
+  const vinylSlot = document.getElementById('vinyl-25d-slot');
+  if (vinylSlot) {
+    vinylSlot.replaceChildren(buildVinyl25DSvg());
   }
 
   const sleighEl = document.getElementById('sleigh');
@@ -1348,10 +1386,11 @@ function mountMidnight25D(midnightScreen) {
  *   isCardActive: () => boolean,
  *   onSnowHit: () => void,
  *   onOpenGift: () => void,
+ *   onSelectVinyl?: () => void,
  *   emitGoldTrail?: (x: number, y: number, count?: number) => void,
  *   onParallax?: (nx: number, ny: number) => void
  * }} opts References et callbacks applicatifs.
- * @return {{ mode: 'webgl'|'25d', setChaletZoom: (progress: number) => void, setMidnightPhase: (phase: string) => void, triggerGiftOpen: () => void, destroy: () => void }}
+ * @return {{ mode: 'webgl'|'25d', setChaletZoom: (progress: number) => void, setMidnightPhase: (phase: string) => void, setInteriorFocus: (focus: 'tree'|'vinyl') => void, setMusicPlaying: (playing: boolean) => void, triggerGiftOpen: () => void, destroy: () => void }}
  */
 export function mountHybridScenes(opts) {
   const useWebGL = shouldUseWebGL();
@@ -1362,6 +1401,14 @@ export function mountHybridScenes(opts) {
       mode: 'webgl',
       setChaletZoom: ctrl.setZoom,
       setMidnightPhase: ctrl.setMidnightPhase,
+      setInteriorFocus: (focus) => {
+        opts.midnightScreen.dataset.focus = focus;
+        ctrl.setInteriorFocus(focus);
+      },
+      setMusicPlaying: (playing) => {
+        opts.midnightScreen.dataset.musicPlaying = String(Boolean(playing));
+        ctrl.setMusicPlaying(playing);
+      },
       triggerGiftOpen: ctrl.triggerGiftOpen,
       destroy: ctrl.destroy,
     };
@@ -1407,6 +1454,12 @@ export function mountHybridScenes(opts) {
     mode: '25d',
     setChaletZoom,
     setMidnightPhase: () => {},
+    setInteriorFocus: (focus) => {
+      opts.midnightScreen.dataset.focus = focus === 'vinyl' ? 'vinyl' : 'tree';
+    },
+    setMusicPlaying: (playing) => {
+      opts.midnightScreen.dataset.musicPlaying = String(Boolean(playing));
+    },
     triggerGiftOpen: () => {},
     destroy() {
       document.body.classList.remove('mode-25d');

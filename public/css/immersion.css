@@ -270,6 +270,7 @@ body.mode-webgl .snowball-canvas,
 body.mode-webgl .sleigh-track,
 body.mode-webgl .midnight-chalet-portal,
 body.mode-webgl .midnight-interior,
+body.mode-webgl .vinyl-25d-slot,
 body.mode-webgl .snow-horizon,
 body.mode-webgl .midnight-moon {
   display: none !important;
@@ -1044,6 +1045,126 @@ body.mode-25d .screen--midnight[data-phase="chimney"] .sleigh-track {
   background: var(--color-gold);
   color: var(--color-ink);
   border-color: var(--color-gold);
+}
+
+/* ==============================
+   Bouton Retour Sapin & Platine Vinyle 2.5D
+   ============================== */
+.midnight-cta-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+}
+
+body.mode-webgl .screen--midnight {
+  padding: max(0.65rem, env(safe-area-inset-top)) 1rem max(0.95rem, env(safe-area-inset-bottom));
+}
+
+body.mode-webgl .midnight-content {
+  height: 100%;
+  margin: 0;
+  padding-top: 0.25rem;
+  justify-content: space-between;
+}
+
+body.mode-webgl .midnight-heading {
+  text-shadow: 0 4px 18px rgba(9, 16, 29, 0.85);
+  transition: opacity 320ms ease, transform 320ms ease;
+}
+
+body.mode-webgl .screen--midnight[data-focus="vinyl"] .midnight-heading {
+  opacity: 0;
+  pointer-events: none;
+}
+
+body.mode-webgl .midnight-title {
+  font-size: clamp(1.85rem, 1.25rem + 2.6vw, 3.2rem);
+}
+
+.vinyl-back-btn {
+  min-height: 44px;
+  padding: 0.68rem 1.35rem;
+  border: 1px solid rgba(232, 190, 106, 0.56);
+  background: rgba(9, 16, 29, 0.76);
+  backdrop-filter: blur(12px);
+  color: var(--color-gold-soft);
+  box-shadow: var(--shadow-soft);
+}
+
+.vinyl-back-btn[hidden] {
+  display: none;
+}
+
+.vinyl-25d-slot {
+  display: none;
+  width: clamp(200px, 56vw, 270px);
+  margin: auto;
+  filter: drop-shadow(0 16px 28px rgba(5, 10, 20, 0.55));
+}
+
+.vinyl-25d-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.vinyl-25d-disc {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.vinyl-25d-arm {
+  transform-box: fill-box;
+  transform-origin: 85% 15%;
+  transform: rotate(-16deg);
+  transition: transform 360ms var(--ease-out-expo);
+}
+
+.vinyl-25d-notes {
+  opacity: 0;
+  transition: opacity 240ms ease;
+}
+
+body.mode-25d .screen--midnight[data-focus="vinyl"] .vinyl-25d-slot {
+  display: block;
+}
+
+body.mode-25d .screen--midnight[data-focus="vinyl"] .pine-wrap,
+body.mode-25d .screen--midnight[data-focus="vinyl"] .gifts-row {
+  display: none;
+}
+
+body.mode-25d .screen--midnight[data-music-playing="true"] .vinyl-25d-disc {
+  animation: vinylSpin25d 2.8s linear infinite;
+}
+
+body.mode-25d .screen--midnight[data-music-playing="true"] .vinyl-25d-arm {
+  transform: rotate(0deg);
+}
+
+body.mode-25d .screen--midnight[data-music-playing="true"] .vinyl-25d-notes {
+  opacity: 1;
+}
+
+body.mode-25d .screen--midnight[data-music-playing="true"] .vinyl-note--1 {
+  animation: vinylNoteFloat 2.1s ease-out infinite;
+}
+
+body.mode-25d .screen--midnight[data-music-playing="true"] .vinyl-note--2 {
+  animation: vinylNoteFloat 2.1s ease-out 0.9s infinite;
+}
+
+@keyframes vinylSpin25d {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes vinylNoteFloat {
+  0% { opacity: 0; transform: translate3d(0, 6px, 0) scale(0.8); }
+  30% { opacity: 1; }
+  100% { opacity: 0; transform: translate3d(10px, -22px, 0) scale(1.15); }
 }
 
 /* ==============================

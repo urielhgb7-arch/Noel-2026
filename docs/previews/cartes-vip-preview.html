@@ -1,0 +1,2286 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Planche DA : 3 Cartes VIP &amp; Chapitres Wrapped | Minuit à l'Abri</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+    />
+    <style>
+      :root {
+        /* Tokens app Minuit a l'Abri */
+        --color-night: #0e1728;
+        --color-night-elevated: #152238;
+        --color-night-deep: #09101d;
+        --color-ivory: #f6efe2;
+        --color-cream: #ece2ce;
+        --color-ink: #162033;
+        --color-ink-muted: #455066;
+        --color-ivory-muted: #c8beac;
+        --color-pine: #1d4237;
+        --color-gold: #e8be6a;
+        --color-gold-soft: #f2d593;
+
+        /* Theme dynamique de la scene d'aperçu */
+        --scene-bg: radial-gradient(circle at 18% 8%, rgba(232, 190, 106, 0.10), transparent 44%),
+          radial-gradient(circle at 82% 16%, rgba(155, 114, 207, 0.10), transparent 40%),
+          linear-gradient(180deg, #09101d 0%, #0e1728 52%, #111c30 100%);
+        --chrome-bg: rgba(9, 16, 29, 0.92);
+        --chrome-surface: #152238;
+        --chrome-surface-alt: #1a2a45;
+        --chrome-border: rgba(232, 190, 106, 0.28);
+        --chrome-text: #f6efe2;
+        --chrome-muted: #c8beac;
+        --chrome-btn-bg: rgba(21, 34, 56, 0.85);
+        --chrome-btn-border: rgba(246, 239, 226, 0.24);
+        --chrome-btn-active-bg: #1d4237;
+        --chrome-btn-active-text: #fffdf9;
+        --chrome-btn-active-border: #e8be6a;
+        --stage-frame-bg: rgba(9, 16, 29, 0.48);
+        --stage-frame-border: rgba(232, 190, 106, 0.26);
+
+        --font-display: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+        --font-sans: "DM Sans", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+        --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
+
+        --ease-out-expo: cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
+      body[data-scene="day"] {
+        --scene-bg: radial-gradient(circle at 15% 5%, rgba(200, 159, 98, 0.14), transparent 42%),
+          linear-gradient(180deg, #f3ede2 0%, #ece4d6 100%);
+        --chrome-bg: rgba(252, 249, 244, 0.95);
+        --chrome-surface: #fcf9f4;
+        --chrome-surface-alt: #f4eee3;
+        --chrome-border: rgba(22, 32, 51, 0.18);
+        --chrome-text: #162033;
+        --chrome-muted: #455066;
+        --chrome-btn-bg: #f4eee3;
+        --chrome-btn-border: rgba(22, 32, 51, 0.22);
+        --chrome-btn-active-bg: #1d4237;
+        --chrome-btn-active-text: #fffdf9;
+        --chrome-btn-active-border: #1d4237;
+        --stage-frame-bg: rgba(255, 253, 249, 0.56);
+        --stage-frame-border: rgba(22, 32, 51, 0.18);
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      html {
+        -webkit-text-size-adjust: 100%;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100dvh;
+        background: var(--scene-bg);
+        color: var(--chrome-text);
+        font-family: var(--font-sans);
+        line-height: 1.5;
+        overflow-x: hidden;
+      }
+
+      /* Focus visible bicolore haute accessibilite */
+      :focus-visible {
+        outline: 3px solid #e8be6a;
+        outline-offset: 2px;
+        box-shadow: 0 0 0 5px #09101d;
+      }
+
+      /* ==============================
+         Barre d'outils DA interactive (min-height 44px)
+         ============================== */
+      .da-toolbar {
+        position: sticky;
+        top: 0;
+        z-index: 40;
+        background: var(--chrome-bg);
+        border-bottom: 1px solid var(--chrome-border);
+        backdrop-filter: blur(12px);
+        padding: 0.75rem clamp(0.75rem, 2.5vw, 1.5rem);
+      }
+
+      @media (max-width: 960px) {
+        .da-toolbar {
+          position: relative;
+        }
+      }
+
+      .da-toolbar-inner {
+        max-width: 1380px;
+        margin: 0 auto;
+        display: flex;
+        flex-direction: column;
+        gap: 0.65rem;
+      }
+
+      .da-toolbar-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.6rem;
+      }
+
+      .da-brand {
+        display: flex;
+        flex-direction: column;
+        gap: 0.1rem;
+        min-width: 0;
+      }
+
+      .da-eyebrow {
+        margin: 0;
+        font-family: var(--font-mono);
+        font-size: 0.7rem;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--color-gold);
+      }
+
+      body[data-scene="day"] .da-eyebrow {
+        color: #7c4d12;
+      }
+
+      .da-title {
+        margin: 0;
+        font-family: var(--font-display);
+        font-size: clamp(1.3rem, 1.05rem + 1vw, 1.85rem);
+        font-weight: 700;
+        line-height: 1.1;
+        overflow-wrap: anywhere;
+      }
+
+      .da-telemetry {
+        display: inline-flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.45rem;
+      }
+
+      .da-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        min-height: 32px;
+        padding: 0.25rem 0.65rem;
+        border-radius: 999px;
+        border: 1px solid var(--chrome-border);
+        background: var(--chrome-surface);
+        font-family: var(--font-mono);
+        font-size: 0.68rem;
+        font-weight: 600;
+        color: var(--chrome-text);
+      }
+
+      .da-pill--ok {
+        border-color: rgba(40, 167, 96, 0.55);
+      }
+
+      .da-pill-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #38b873;
+        flex-shrink: 0;
+      }
+
+      .da-controls-grid {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.55rem 0.9rem;
+      }
+
+      .da-group {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.35rem;
+        max-width: 100%;
+      }
+
+      .da-group-label {
+        font-family: var(--font-mono);
+        font-size: 0.66rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--chrome-muted);
+        margin-right: 0.15rem;
+      }
+
+      .da-btn {
+        min-height: 44px;
+        max-width: 100%;
+        padding: 0.45rem 0.78rem;
+        border-radius: 999px;
+        border: 1px solid var(--chrome-btn-border);
+        background: var(--chrome-btn-bg);
+        color: var(--chrome-text);
+        font-family: var(--font-sans);
+        font-size: 0.78rem;
+        font-weight: 600;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.35rem;
+        text-align: center;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        transition: transform 160ms ease, background-color 160ms ease, border-color 160ms ease;
+      }
+
+      .da-btn[aria-pressed="true"] {
+        background: var(--chrome-btn-active-bg);
+        color: var(--chrome-btn-active-text);
+        border-color: var(--chrome-btn-active-border);
+        box-shadow: 0 4px 14px rgba(5, 10, 20, 0.28);
+      }
+
+      @media (hover: hover) {
+        .da-btn:hover {
+          transform: translateY(-1px);
+          border-color: var(--color-gold);
+        }
+      }
+
+      .da-btn:active {
+        transform: scale(0.98);
+      }
+
+      /* ==============================
+         Conteneur de simulation Viewport
+         ============================== */
+      .viewport-shell {
+        width: 100%;
+        padding: clamp(0.85rem, 2.5vw, 1.75rem) clamp(0.5rem, 2vw, 1.25rem) 3rem;
+        display: flex;
+        justify-content: center;
+      }
+
+      .viewport-frame {
+        width: 100%;
+        max-width: 1366px;
+        border-radius: 22px;
+        border: 1px solid var(--stage-frame-border);
+        background: var(--stage-frame-bg);
+        padding: clamp(0.6rem, 2vw, 1.5rem);
+        transition: max-width 280ms var(--ease-out-expo);
+        overflow-x: clip;
+      }
+
+      .viewport-frame[data-viewport="1366"] {
+        max-width: 1366px;
+      }
+
+      .viewport-frame[data-viewport="390"] {
+        max-width: 390px;
+        padding: 12px;
+        box-shadow: 0 24px 60px rgba(5, 10, 20, 0.45);
+      }
+
+      .viewport-frame[data-viewport="320"] {
+        max-width: 320px;
+        padding: 8px;
+        box-shadow: 0 24px 60px rgba(5, 10, 20, 0.45);
+      }
+
+      /* Bandeau d'etat global dans la simulation */
+      .state-notice {
+        margin: 0 0 1.15rem;
+        padding: 0.78rem 1rem;
+        border-radius: 14px;
+        border: 1px solid var(--chrome-border);
+        background: var(--chrome-surface);
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.65rem;
+        font-size: 0.86rem;
+      }
+
+      .state-notice[data-kind="error"] {
+        border-color: rgba(217, 92, 68, 0.72);
+        background: rgba(130, 32, 24, 0.24);
+      }
+
+      body[data-scene="day"] .state-notice[data-kind="error"] {
+        background: #fdeceb;
+        color: #5c1410;
+      }
+
+      .state-notice[data-kind="success"] {
+        border-color: rgba(62, 184, 118, 0.68);
+        background: rgba(29, 66, 55, 0.45);
+      }
+
+      body[data-scene="day"] .state-notice[data-kind="success"] {
+        background: #e7f4ed;
+        color: #123828;
+      }
+
+      .state-notice-title {
+        font-family: var(--font-mono);
+        font-size: 0.72rem;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+      }
+
+      /* ==============================
+         Grille principale des blocs [S1] [S2] [S3]
+         ============================== */
+      .cards-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 1.4rem;
+        align-items: start;
+      }
+
+      .viewport-frame[data-viewport="390"] .cards-grid,
+      .viewport-frame[data-viewport="320"] .cards-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 1.25rem;
+      }
+
+      @media (max-width: 1180px) {
+        .cards-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+
+      @media (max-width: 780px) {
+        .cards-grid {
+          grid-template-columns: minmax(0, 1fr);
+        }
+      }
+
+      /* Quand filtre sur 1 destinataire en mode Desktop */
+      .cards-grid[data-single="true"] {
+        grid-template-columns: minmax(0, 620px);
+        justify-content: center;
+      }
+
+      .vip-block {
+        display: flex;
+        flex-direction: column;
+        gap: 0.85rem;
+        min-width: 0;
+      }
+
+      .vip-block[hidden] {
+        display: none;
+      }
+
+      .block-header {
+        display: flex;
+        flex-direction: column;
+        gap: 0.28rem;
+        padding: 0.75rem 0.9rem;
+        border-radius: 14px;
+        border: 1px solid var(--chrome-border);
+        background: var(--chrome-surface);
+      }
+
+      .block-code-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.4rem;
+      }
+
+      .block-code {
+        display: inline-flex;
+        align-items: center;
+        padding: 0.18rem 0.55rem;
+        border-radius: 6px;
+        background: var(--chrome-btn-active-bg);
+        color: var(--chrome-btn-active-text);
+        font-family: var(--font-mono);
+        font-size: 0.72rem;
+        font-weight: 700;
+      }
+
+      .block-wcag {
+        font-family: var(--font-mono);
+        font-size: 0.68rem;
+        font-weight: 600;
+        color: var(--chrome-muted);
+      }
+
+      .block-title {
+        margin: 0.15rem 0 0;
+        font-family: var(--font-display);
+        font-size: 1.35rem;
+        font-weight: 700;
+        line-height: 1.15;
+        overflow-wrap: anywhere;
+      }
+
+      .block-sub {
+        margin: 0;
+        font-size: 0.8rem;
+        color: var(--chrome-muted);
+        overflow-wrap: anywhere;
+      }
+
+      .swatch-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.35rem;
+        margin-top: 0.3rem;
+      }
+
+      .swatch-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.32rem;
+        padding: 0.15rem 0.45rem;
+        border-radius: 999px;
+        border: 1px solid var(--chrome-border);
+        background: var(--chrome-surface-alt);
+        font-family: var(--font-mono);
+        font-size: 0.64rem;
+        color: var(--chrome-text);
+      }
+
+      .swatch-dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        border: 1px solid rgba(128, 128, 128, 0.35);
+        flex-shrink: 0;
+      }
+
+      /* ==============================
+         Scene de carte avec tilt 3D + reflet
+         ============================== */
+      .card-stage {
+        position: relative;
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.65rem;
+        perspective: 920px;
+      }
+
+      .vip-card {
+        --rx: 0deg;
+        --ry: 0deg;
+        --shine-x: 50%;
+        --shine-y: 35%;
+        position: relative;
+        width: 100%;
+        max-width: 390px;
+        min-height: 465px;
+        border-radius: 22px;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        text-align: left;
+        transform: rotateX(var(--rx)) rotateY(var(--ry));
+        transform-style: preserve-3d;
+        transition: transform 280ms var(--ease-out-expo), box-shadow 220ms ease;
+        box-shadow: 0 22px 46px -12px rgba(5, 10, 20, 0.52), 0 6px 14px -2px rgba(5, 10, 20, 0.24);
+      }
+
+      .vip-card.is-tilting {
+        transition: transform 80ms linear;
+      }
+
+      .card-sheen {
+        position: absolute;
+        inset: 0;
+        border-radius: 22px;
+        pointer-events: none;
+        z-index: 8;
+        opacity: 0;
+        transition: opacity 220ms ease;
+        background:
+          radial-gradient(circle 150px at var(--shine-x) var(--shine-y), rgba(255, 255, 255, 0.24), transparent 70%),
+          linear-gradient(122deg, transparent 22%, rgba(255, 255, 255, 0.16) 46%, transparent 64%);
+      }
+
+      .vip-card.is-tilting .card-sheen {
+        opacity: 0.72;
+      }
+
+      .card-dynamic-body {
+        position: relative;
+        z-index: 2;
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 0.58rem;
+        min-width: 0;
+      }
+
+      /* Pied commun : Signature + QR code */
+      .sc-foot {
+        margin-top: auto;
+        padding-top: 0.72rem;
+        border-top: 1px solid currentColor;
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 0.65rem;
+      }
+
+      .sc-foot-meta {
+        display: flex;
+        flex-direction: column;
+        gap: 0.18rem;
+        min-width: 0;
+        flex: 1;
+      }
+
+      .sc-foot-kicker {
+        font-family: var(--font-mono);
+        font-size: 0.62rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+
+      .sc-foot-sig {
+        font-family: var(--font-display);
+        font-size: 1.02rem;
+        font-weight: 700;
+        line-height: 1.2;
+        overflow-wrap: anywhere;
+      }
+
+      .sc-qr-wrap {
+        margin: 0;
+        padding: 5px;
+        border-radius: 10px;
+        background: #fffdf9;
+        border: 1px solid rgba(22, 32, 51, 0.16);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 2px;
+        flex-shrink: 0;
+      }
+
+      .sc-qr-svg {
+        display: block;
+        width: 56px;
+        height: 56px;
+      }
+
+      .sc-qr-cap {
+        font-family: var(--font-mono);
+        font-size: 7.5px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: #162033;
+      }
+
+      /* Bandeau defilant */
+      .sc-marquee {
+        width: 100%;
+        overflow: hidden;
+        padding: 6px 0;
+        border-radius: 8px;
+        margin-top: 0.35rem;
+      }
+
+      .sc-marquee-track {
+        display: flex;
+        width: max-content;
+        animation: vipMarquee 22s linear infinite;
+      }
+
+      .sc-marquee-txt {
+        white-space: nowrap;
+        font-family: var(--font-mono);
+        font-size: 9px;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        padding-right: 1.8rem;
+      }
+
+      @keyframes vipMarquee {
+        0% { transform: translate3d(0, 0, 0); }
+        100% { transform: translate3d(-50%, 0, 0); }
+      }
+
+      .sc-msg {
+        font-family: var(--font-display);
+        font-weight: 500;
+        font-size: 1.04rem;
+        line-height: 1.54;
+        overflow-wrap: anywhere;
+      }
+
+      .sc-msg p {
+        margin: 0 0 0.68rem;
+      }
+
+      .sc-msg p:last-child {
+        margin-bottom: 0;
+      }
+
+      .viewport-frame[data-viewport="320"] .sc-msg {
+        font-size: 0.98rem;
+        line-height: 1.48;
+      }
+
+      /* ==============================
+         [S1] EXAUCEE : Style "papillon" (Herbier de Papillons Violets)
+         ============================== */
+      .card-papillon {
+        padding: 10px;
+        background:
+          radial-gradient(circle at 86% 14%, rgba(155, 114, 207, 0.24), transparent 46%),
+          radial-gradient(circle at 12% 84%, rgba(147, 112, 219, 0.22), transparent 44%),
+          linear-gradient(160deg, #f6effc 0%, #eadcf8 52%, #dfcbf4 100%);
+        border: 1.5px solid #9b72cf;
+        color: #28143d;
+      }
+
+      .papillon-frame {
+        position: relative;
+        flex: 1;
+        border-radius: 14px;
+        border: 1px solid #9b72cf;
+        background: rgba(251, 248, 255, 0.72);
+        padding: 15px 15px 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 0.55rem;
+        overflow: hidden;
+      }
+
+      /* Halo aquarelle améthyste */
+      .papillon-frame::before {
+        content: "";
+        position: absolute;
+        inset: -20% -15% auto auto;
+        width: 210px;
+        height: 210px;
+        border-radius: 50%;
+        background: radial-gradient(circle, rgba(155, 114, 207, 0.18), rgba(198, 166, 238, 0.08) 55%, transparent 74%);
+        pointer-events: none;
+      }
+
+      .papillon-butterfly {
+        position: absolute;
+        pointer-events: none;
+        z-index: 0;
+      }
+
+      .papillon-butterfly--top {
+        top: 10px;
+        right: 10px;
+        width: 72px;
+        height: 58px;
+        transform: rotate(9deg);
+        z-index: 1;
+        opacity: 0.96;
+      }
+
+      .papillon-butterfly--mid {
+        top: 50%;
+        left: 12px;
+        width: 66px;
+        height: 54px;
+        transform: translateY(-50%) rotate(-16deg);
+        opacity: 0.13;
+        z-index: 0;
+      }
+
+      .papillon-butterfly--bot {
+        bottom: 112px;
+        right: 16px;
+        width: 58px;
+        height: 48px;
+        transform: rotate(-11deg);
+        opacity: 0.13;
+        z-index: 0;
+      }
+
+      .papillon-trail {
+        position: absolute;
+        top: 60px;
+        right: 12px;
+        width: 66px;
+        height: 30px;
+        pointer-events: none;
+        z-index: 0;
+        opacity: 0.45;
+      }
+
+      .papillon-head {
+        position: relative;
+        z-index: 2;
+        display: flex;
+        flex-direction: column;
+        gap: 0.18rem;
+        padding-right: 84px;
+      }
+
+      .papillon-kicker {
+        font-family: var(--font-mono);
+        font-size: 0.65rem;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: #5b328a;
+      }
+
+      .papillon-greeting {
+        margin: 0.1rem 0 0;
+        font-family: var(--font-display);
+        font-style: italic;
+        font-weight: 600;
+        font-size: 1.06rem;
+        color: #5b328a;
+      }
+
+      .papillon-title {
+        margin: 0;
+        font-family: var(--font-display);
+        font-weight: 700;
+        font-size: clamp(1.7rem, 1.45rem + 0.9vw, 2.1rem);
+        line-height: 1.04;
+        color: #28143d;
+        overflow-wrap: anywhere;
+      }
+
+      .papillon-rule {
+        width: 68px;
+        height: 1.5px;
+        margin: 0.2rem 0 0.1rem;
+        background: linear-gradient(90deg, #5b328a, #9b72cf, transparent);
+      }
+
+      .card-papillon .sc-msg {
+        position: relative;
+        z-index: 2;
+        color: #28143d;
+      }
+
+      .card-papillon .sc-foot {
+        position: relative;
+        z-index: 2;
+        border-top-color: rgba(91, 50, 138, 0.28);
+      }
+
+      .card-papillon .sc-foot-kicker {
+        color: #5b328a;
+      }
+
+      .card-papillon .sc-foot-sig {
+        color: #28143d;
+      }
+
+      .card-papillon .sc-marquee {
+        position: relative;
+        z-index: 2;
+        background: #3d1d63;
+        color: #faf5ff;
+        border: 1px solid rgba(155, 114, 207, 0.48);
+      }
+
+      /* ==============================
+         [S2] MELA : Style "velours-chic" (Nocturne Cramoisi & Bleu Minuit)
+         ============================== */
+      .card-velours-chic {
+        padding: 11px;
+        background: #0d162b;
+        border: 1.5px solid #e4d5c7;
+        color: #faf3ec;
+      }
+
+      .velours-passepartout {
+        flex: 1;
+        border-radius: 14px;
+        border: 1px solid rgba(228, 213, 199, 0.45);
+        padding: 5px;
+        background: #0d162b;
+        display: flex;
+        flex-direction: column;
+      }
+
+      .velours-inner {
+        position: relative;
+        flex: 1;
+        border-radius: 11px;
+        border: 1px solid rgba(228, 213, 199, 0.56);
+        background:
+          radial-gradient(circle at 82% 16%, rgba(228, 213, 199, 0.10), transparent 44%),
+          radial-gradient(circle at 18% 82%, rgba(13, 22, 43, 0.55), transparent 55%),
+          linear-gradient(162deg, #8f1326 0%, #680b1a 56%, #121d38 100%);
+        padding: 15px 15px 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 0.6rem;
+        overflow: hidden;
+      }
+
+      .velours-head {
+        position: relative;
+        z-index: 2;
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 0.6rem;
+      }
+
+      .velours-head-text {
+        display: flex;
+        flex-direction: column;
+        gap: 0.14rem;
+        min-width: 0;
+        flex: 1;
+      }
+
+      .velours-kicker {
+        font-family: var(--font-mono);
+        font-size: 0.64rem;
+        font-weight: 700;
+        letter-spacing: 0.11em;
+        text-transform: uppercase;
+        color: #e4d5c7;
+      }
+
+      .velours-greeting {
+        margin: 0.08rem 0 0;
+        font-family: var(--font-display);
+        font-style: italic;
+        font-weight: 600;
+        font-size: 1.05rem;
+        color: #e4d5c7;
+      }
+
+      .velours-title {
+        margin: 0;
+        font-family: var(--font-display);
+        font-weight: 700;
+        font-size: clamp(1.72rem, 1.45rem + 0.95vw, 2.15rem);
+        line-height: 1.04;
+        color: #faf3ec;
+        overflow-wrap: anywhere;
+      }
+
+      /* Sceau de cire rouge cramoisi avec monogramme M */
+      .velours-wax-seal {
+        width: 58px;
+        height: 58px;
+        flex-shrink: 0;
+        filter: drop-shadow(0 6px 10px rgba(5, 8, 18, 0.55));
+      }
+
+      .velours-rule {
+        display: flex;
+        align-items: center;
+        gap: 0.45rem;
+        color: #e4d5c7;
+      }
+
+      .velours-rule-line {
+        flex: 1;
+        height: 1px;
+        background: linear-gradient(90deg, rgba(228, 213, 199, 0.7), rgba(228, 213, 199, 0.15));
+      }
+
+      .card-velours-chic .sc-msg {
+        position: relative;
+        z-index: 2;
+        color: #faf3ec;
+      }
+
+      .card-velours-chic .sc-foot {
+        position: relative;
+        z-index: 2;
+        border-top-color: rgba(228, 213, 199, 0.34);
+      }
+
+      .card-velours-chic .sc-foot-kicker {
+        color: #e4d5c7;
+      }
+
+      .card-velours-chic .sc-foot-sig {
+        color: #faf3ec;
+      }
+
+      .card-velours-chic .sc-marquee {
+        position: relative;
+        z-index: 2;
+        background: #0a1122;
+        color: #e4d5c7;
+        border: 1px solid rgba(228, 213, 199, 0.35);
+      }
+
+      /* ==============================
+         [S3] ADE : Style "minimal-atelier" (Atelier Minimaliste & Micro-Details Precieux)
+         ============================== */
+      .card-minimal-atelier {
+        padding: 11px;
+        background:
+          repeating-radial-gradient(circle at 0 0, rgba(34, 34, 37, 0.018) 0 1px, transparent 1px 13px),
+          #f7f3eb;
+        border: 1px solid rgba(34, 34, 37, 0.24);
+        color: #222225;
+      }
+
+      .atelier-frame {
+        position: relative;
+        flex: 1;
+        border: 1px solid rgba(34, 34, 37, 0.22);
+        background: #fcf9f4;
+        padding: 5px;
+        display: flex;
+        flex-direction: column;
+      }
+
+      .atelier-inner {
+        position: relative;
+        flex: 1;
+        border: 1px solid rgba(34, 34, 37, 0.14);
+        padding: 16px 15px 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 0.6rem;
+      }
+
+      /* Reperes d'angle d'architecte aux 4 coins */
+      .atelier-corner {
+        position: absolute;
+        width: 11px;
+        height: 11px;
+        pointer-events: none;
+      }
+
+      .atelier-corner--tl {
+        top: 6px;
+        left: 6px;
+        border-top: 1.5px solid #222225;
+        border-left: 1.5px solid #222225;
+      }
+
+      .atelier-corner--tr {
+        top: 6px;
+        right: 6px;
+        border-top: 1.5px solid #c26a5a;
+        border-right: 1.5px solid #c26a5a;
+      }
+
+      .atelier-corner--bl {
+        bottom: 6px;
+        left: 6px;
+        border-bottom: 1.5px solid #6b8471;
+        border-left: 1.5px solid #6b8471;
+      }
+
+      .atelier-corner--br {
+        bottom: 6px;
+        right: 6px;
+        border-bottom: 1.5px solid #c89f62;
+        border-right: 1.5px solid #c89f62;
+      }
+
+      .atelier-top-meta {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.45rem;
+      }
+
+      .atelier-stamp {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        padding: 0.2rem 0.52rem;
+        border: 1px solid rgba(34, 34, 37, 0.3);
+        border-radius: 4px;
+        font-family: var(--font-mono);
+        font-size: 0.62rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        color: #222225;
+        background: #f7f3eb;
+      }
+
+      .atelier-microdots {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+      }
+
+      .atelier-microdots span {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+      }
+
+      .atelier-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 0.65rem;
+      }
+
+      .atelier-head-text {
+        display: flex;
+        flex-direction: column;
+        gap: 0.12rem;
+        min-width: 0;
+        flex: 1;
+      }
+
+      .atelier-kicker {
+        font-family: var(--font-mono);
+        font-size: 0.64rem;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: #57555b;
+      }
+
+      .atelier-title {
+        margin: 0;
+        font-family: var(--font-display);
+        font-weight: 700;
+        font-size: clamp(1.75rem, 1.45rem + 0.95vw, 2.15rem);
+        line-height: 1.04;
+        color: #222225;
+        overflow-wrap: anywhere;
+      }
+
+      .atelier-botanical {
+        width: 52px;
+        height: 64px;
+        flex-shrink: 0;
+      }
+
+      .atelier-divider {
+        display: flex;
+        align-items: center;
+        gap: 0.45rem;
+      }
+
+      .atelier-divider-line {
+        flex: 1;
+        height: 1px;
+        background: rgba(34, 34, 37, 0.18);
+      }
+
+      .card-minimal-atelier .sc-msg {
+        color: #222225;
+      }
+
+      .card-minimal-atelier .sc-foot {
+        border-top-color: rgba(34, 34, 37, 0.18);
+      }
+
+      .card-minimal-atelier .sc-foot-kicker {
+        color: #57555b;
+      }
+
+      .card-minimal-atelier .sc-foot-sig {
+        color: #222225;
+      }
+
+      .card-minimal-atelier .sc-marquee {
+        background: #222225;
+        color: #f7f3eb;
+      }
+
+      /* ==============================
+         Etats alternatifs (Empty, Loading, Error, Success)
+         ============================== */
+      .state-empty-box {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        gap: 0.75rem;
+        padding: 1.6rem 1rem;
+        border: 1.5px dashed currentColor;
+        border-radius: 12px;
+        opacity: 0.9;
+      }
+
+      .state-empty-title {
+        margin: 0;
+        font-family: var(--font-display);
+        font-size: 1.45rem;
+        font-weight: 700;
+      }
+
+      .state-empty-copy {
+        margin: 0;
+        font-size: 0.86rem;
+        max-width: 28ch;
+        opacity: 0.88;
+      }
+
+      .state-empty-code {
+        font-family: var(--font-mono);
+        font-size: 0.72rem;
+        padding: 0.25rem 0.6rem;
+        border-radius: 999px;
+        border: 1px solid currentColor;
+      }
+
+      /* Loading Skeleton feutre (CLS = 0) */
+      .skeleton-wrap {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+        padding: 0.35rem 0;
+      }
+
+      .skel-bar {
+        border-radius: 8px;
+        background: currentColor;
+        opacity: 0.14;
+        position: relative;
+        overflow: hidden;
+      }
+
+      .skel-bar::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        transform: translateX(-100%);
+        background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+        animation: skelShimmer 1.5s ease-in-out infinite;
+      }
+
+      @keyframes skelShimmer {
+        100% { transform: translateX(100%); }
+      }
+
+      .skel-kicker { width: 46%; height: 12px; }
+      .skel-title { width: 72%; height: 32px; }
+      .skel-line { width: 100%; height: 14px; }
+      .skel-line--mid { width: 88%; }
+      .skel-line--short { width: 64%; }
+      .skel-foot {
+        margin-top: auto;
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 0.75rem;
+      }
+      .skel-sig { width: 48%; height: 22px; }
+      .skel-qr { width: 62px; height: 62px; border-radius: 10px; }
+
+      /* Success PNG Export overlay pill */
+      .export-success-bar {
+        width: 100%;
+        max-width: 390px;
+        padding: 0.62rem 0.85rem;
+        border-radius: 12px;
+        border: 1px solid rgba(56, 184, 115, 0.65);
+        background: rgba(29, 66, 55, 0.92);
+        color: #fffdf9;
+        display: none;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+        font-size: 0.78rem;
+        font-weight: 600;
+      }
+
+      body[data-state="success"] .export-success-bar {
+        display: flex;
+      }
+
+      .export-success-bar[hidden] {
+        display: none;
+      }
+
+      .export-success-left {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+        min-width: 0;
+      }
+
+      .export-success-meta {
+        font-family: var(--font-mono);
+        font-size: 0.68rem;
+        color: #f2d593;
+        flex-shrink: 0;
+      }
+
+      .da-note-chip {
+        width: 100%;
+        max-width: 390px;
+        padding: 0.55rem 0.8rem;
+        border-radius: 10px;
+        border: 1px solid var(--chrome-border);
+        background: var(--chrome-surface);
+        font-size: 0.78rem;
+        color: var(--chrome-muted);
+      }
+
+      .da-note-chip strong {
+        color: var(--chrome-text);
+      }
+
+      /* ==============================
+         [S4] CHAPITRES WRAPPED
+         ============================== */
+      .section-divider {
+        margin: 2rem 0 1.25rem;
+        border-top: 1px solid var(--chrome-border);
+        padding-top: 1.35rem;
+      }
+
+      .wrapped-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 1.2rem;
+        margin-top: 0.95rem;
+      }
+
+      .viewport-frame[data-viewport="390"] .wrapped-grid,
+      .viewport-frame[data-viewport="320"] .wrapped-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      @media (max-width: 1080px) {
+        .wrapped-grid {
+          grid-template-columns: minmax(0, 1fr);
+        }
+      }
+
+      .wrapped-deck {
+        display: flex;
+        flex-direction: column;
+        gap: 0.65rem;
+        min-width: 0;
+      }
+
+      .wrapped-deck[hidden] {
+        display: none;
+      }
+
+      .wrapped-card-preview {
+        position: relative;
+        border-radius: 18px;
+        padding: 1.15rem 1.05rem;
+        min-height: 290px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 0.85rem;
+        overflow: hidden;
+        box-shadow: 0 16px 36px rgba(5, 10, 20, 0.32);
+      }
+
+      .wrapped-card-preview--exau {
+        background:
+          radial-gradient(circle at 50% 10%, rgba(155, 114, 207, 0.25), transparent 62%),
+          linear-gradient(170deg, #211235 0%, #150b24 100%);
+        border: 1px solid rgba(198, 166, 238, 0.45);
+        color: #faf5ff;
+      }
+
+      .wrapped-card-preview--mela {
+        background:
+          radial-gradient(circle at 50% 12%, rgba(143, 19, 38, 0.48), transparent 64%),
+          linear-gradient(170deg, #1b0d18 0%, #0d162b 100%);
+        border: 1px solid rgba(228, 213, 199, 0.42);
+        color: #faf3ec;
+      }
+
+      .wrapped-card-preview--ade {
+        background:
+          radial-gradient(circle at 50% 12%, rgba(194, 106, 90, 0.14), transparent 62%),
+          #f7f3eb;
+        border: 1px solid rgba(34, 34, 37, 0.24);
+        color: #222225;
+      }
+
+      .wrapped-progress-row {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 5px;
+      }
+
+      .wrapped-seg {
+        height: 3px;
+        border-radius: 999px;
+        background: currentColor;
+        opacity: 0.22;
+      }
+
+      .wrapped-seg--done,
+      .wrapped-seg--active {
+        opacity: 0.92;
+      }
+
+      .wrapped-chapter-body {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        gap: 0.65rem;
+        margin: auto 0;
+        padding: 0.4rem 0;
+      }
+
+      .wrapped-eyebrow {
+        margin: 0;
+        font-family: var(--font-mono);
+        font-size: 0.68rem;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        opacity: 0.88;
+      }
+
+      .wrapped-title {
+        margin: 0;
+        font-family: var(--font-display);
+        font-size: clamp(1.45rem, 1.2rem + 0.8vw, 1.85rem);
+        font-weight: 700;
+        line-height: 1.1;
+        overflow-wrap: anywhere;
+      }
+
+      .wrapped-rule {
+        width: 48px;
+        height: 2px;
+        background: currentColor;
+        opacity: 0.55;
+      }
+
+      .wrapped-copy {
+        margin: 0;
+        font-size: 0.92rem;
+        line-height: 1.56;
+        max-width: 34ch;
+        overflow-wrap: anywhere;
+      }
+
+      .wrapped-switch-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.4rem;
+        justify-content: center;
+      }
+
+      .wrapped-tab {
+        min-height: 44px;
+        padding: 0.35rem 0.72rem;
+        border-radius: 999px;
+        border: 1px solid currentColor;
+        background: transparent;
+        color: inherit;
+        font-family: var(--font-mono);
+        font-size: 0.68rem;
+        font-weight: 700;
+        cursor: pointer;
+        opacity: 0.76;
+      }
+
+      .wrapped-tab[aria-selected="true"] {
+        opacity: 1;
+        background: rgba(255, 255, 255, 0.14);
+      }
+
+      .wrapped-card-preview--ade .wrapped-tab[aria-selected="true"] {
+        background: #222225;
+        color: #f7f3eb;
+        border-color: #222225;
+      }
+
+      /* ==============================
+         [S5] Verifications & Questions rapides a Uriel
+         ============================== */
+      .qa-panel {
+        border-radius: 18px;
+        border: 1px solid var(--chrome-border);
+        background: var(--chrome-surface);
+        padding: clamp(0.95rem, 2.5vw, 1.45rem);
+        display: flex;
+        flex-direction: column;
+        gap: 0.9rem;
+      }
+
+      .qa-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.9rem;
+      }
+
+      .viewport-frame[data-viewport="390"] .qa-grid,
+      .viewport-frame[data-viewport="320"] .qa-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      @media (max-width: 780px) {
+        .qa-grid {
+          grid-template-columns: minmax(0, 1fr);
+        }
+      }
+
+      .qa-box {
+        border-radius: 12px;
+        border: 1px solid var(--chrome-border);
+        background: var(--chrome-surface-alt);
+        padding: 0.85rem 0.95rem;
+      }
+
+      .qa-box h3 {
+        margin: 0 0 0.45rem;
+        font-family: var(--font-display);
+        font-size: 1.2rem;
+        font-weight: 700;
+      }
+
+      .qa-list {
+        margin: 0;
+        padding-left: 1.15rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.4rem;
+        font-size: 0.85rem;
+        color: var(--chrome-text);
+      }
+
+      .qa-list code {
+        font-family: var(--font-mono);
+        font-size: 0.76rem;
+        padding: 0.08rem 0.35rem;
+        border-radius: 5px;
+        background: rgba(232, 190, 106, 0.16);
+      }
+
+      /* Accessibilite : preference mouvement reduit */
+      @media (prefers-reduced-motion: reduce) {
+        .vip-card,
+        .viewport-frame,
+        .da-btn {
+          transition: none !important;
+          transform: none !important;
+        }
+        .sc-marquee-track {
+          animation: none !important;
+          width: 100%;
+          justify-content: center;
+        }
+        .sc-marquee-txt[aria-hidden="true"] {
+          display: none;
+        }
+        .sc-marquee-txt {
+          white-space: normal;
+          text-align: center;
+          padding-right: 0;
+        }
+        .skel-bar::after {
+          animation: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body data-scene="night" data-state="ideal" data-filter="all">
+    <header class="da-toolbar" aria-label="Barre de contrôle Direction Artistique">
+      <div class="da-toolbar-inner">
+        <div class="da-toolbar-head">
+          <div class="da-brand">
+            <p class="da-eyebrow">Stage 1B · Porte HTML Interactive · Minuit à l'Abri</p>
+            <h1 class="da-title">3 Cartes Sur-Mesure &amp; Chapitres Wrapped (2026)</h1>
+          </div>
+          <div class="da-telemetry" aria-live="polite">
+            <span id="telemetry-vp" class="da-pill">Largeur : 1366px</span>
+            <span id="telemetry-overflow" class="da-pill da-pill--ok">
+              <span class="da-pill-dot" aria-hidden="true"></span>
+              <span>0px débordement</span>
+            </span>
+          </div>
+        </div>
+
+        <div class="da-controls-grid">
+          <div class="da-group" role="group" aria-label="Sélecteur de largeur d'écran">
+            <span class="da-group-label">Viewport</span>
+            <button type="button" class="da-btn" data-set-vp="1366" aria-pressed="true">Desktop 1366px</button>
+            <button type="button" class="da-btn" data-set-vp="390" aria-pressed="false">Mobile 390px</button>
+            <button type="button" class="da-btn" data-set-vp="320" aria-pressed="false">Mobile 320px</button>
+          </div>
+
+          <div class="da-group" role="group" aria-label="Ambiance de scène">
+            <span class="da-group-label">Scène</span>
+            <button type="button" class="da-btn" data-set-scene="night" aria-pressed="true">Nuit de Noël (Sombre)</button>
+            <button type="button" class="da-btn" data-set-scene="day" aria-pressed="false">Atelier Jour (Clair)</button>
+          </div>
+
+          <div class="da-group" role="group" aria-label="États UI">
+            <span class="da-group-label">État UI</span>
+            <button type="button" class="da-btn" data-set-state="ideal" aria-pressed="true">Ideal (Cartes &amp; Textes)</button>
+            <button type="button" class="da-btn" data-set-state="empty" aria-pressed="false">Empty (Carte vierge)</button>
+            <button type="button" class="da-btn" data-set-state="loading" aria-pressed="false">Loading (Skeleton feutré)</button>
+            <button type="button" class="da-btn" data-set-state="error" aria-pressed="false">Error (Lien invalide / repli public)</button>
+            <button type="button" class="da-btn" data-set-state="success" aria-pressed="false">Success (PNG 1080x1440 exporté)</button>
+          </div>
+
+          <div class="da-group" role="group" aria-label="Filtre destinataire">
+            <span class="da-group-label">Filtre</span>
+            <button type="button" class="da-btn" data-set-filter="all" aria-pressed="true">Toutes les 3</button>
+            <button type="button" class="da-btn" data-set-filter="exaucee" aria-pressed="false">[S1] Exaucée</button>
+            <button type="button" class="da-btn" data-set-filter="mela" aria-pressed="false">[S2] Méla</button>
+            <button type="button" class="da-btn" data-set-filter="ade" aria-pressed="false">[S3] Adé</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="viewport-shell">
+      <div id="viewport-frame" class="viewport-frame" data-viewport="1366">
+        <div id="state-notice" class="state-notice" data-kind="ideal" role="status" aria-live="polite">
+          <span id="state-notice-title" class="state-notice-title">État Ideal · Rendu nominal</span>
+          <span id="state-notice-desc">Les 3 cartes sur-mesure, leurs textes corrigés et les chapitres Wrapped sont actifs. Survoler une carte pour tester le relief 3D (&le; 6&deg;).</span>
+        </div>
+
+        <!-- =========================================================
+             BLOCS [S1], [S2], [S3] : LES 3 CARTES SUR-MESURE
+             ========================================================= -->
+        <section aria-label="Propositions des 3 cartes personnalisées">
+          <div id="cards-grid" class="cards-grid" data-single="false">
+            <!-- [S1] EXAUCEE -->
+            <article class="vip-block" data-recipient="exaucee">
+              <header class="block-header">
+                <div class="block-code-row">
+                  <span class="block-code">[S1] Exaucée · papillon</span>
+                  <span class="block-wcag">WCAG AAA 11.8:1 · Accent 6.7:1</span>
+                </div>
+                <h2 class="block-title">Herbier de Papillons Violets</h2>
+                <p class="block-sub">Papier coton lavande multi-teintes, cadre parme doux, 3 papillons dessinés à la plume.</p>
+                <div class="swatch-row">
+                  <span class="swatch-chip"><span class="swatch-dot" style="background:#EADCF8"></span>#EADCF8</span>
+                  <span class="swatch-chip"><span class="swatch-dot" style="background:#9B72CF"></span>#9B72CF</span>
+                  <span class="swatch-chip"><span class="swatch-dot" style="background:#5B328A"></span>#5B328A</span>
+                  <span class="swatch-chip"><span class="swatch-dot" style="background:#28143D"></span>#28143D</span>
+                </div>
+              </header>
+
+              <div class="card-stage">
+                <div class="vip-card card-papillon" data-tilt="true" data-card-id="exaucee">
+                  <div class="card-sheen" aria-hidden="true"></div>
+                  <div class="papillon-frame">
+                    <!-- Sillage pointille dessine a la main -->
+                    <svg class="papillon-trail" viewBox="0 0 140 70" fill="none" aria-hidden="true">
+                      <path d="M6 56 C 32 48, 46 22, 74 28 C 96 33, 108 18, 128 10" stroke="#5B328A" stroke-width="1.1" stroke-dasharray="2.5 3.5" stroke-linecap="round" />
+                    </svg>
+
+                    <!-- Papillon 1 (haut droite, grand, asymetrie organique) -->
+                    <svg class="papillon-butterfly papillon-butterfly--top" viewBox="0 0 92 76" fill="none" aria-hidden="true">
+                      <path d="M44 37 C 36 16, 12 8, 9 23 C 7 35, 25 40, 42 40 Z" fill="rgba(147,112,219,0.18)" stroke="#5B328A" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" />
+                      <path d="M44 41 C 32 44, 15 53, 21 63 C 27 71, 41 59, 44 44 Z" fill="rgba(155,114,207,0.16)" stroke="#5B328A" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" />
+                      <path d="M47 36 C 56 14, 81 7, 84 22 C 86 34, 67 40, 48 40 Z" fill="rgba(147,112,219,0.18)" stroke="#5B328A" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" />
+                      <path d="M47 41 C 59 44, 75 54, 69 64 C 63 72, 50 58, 47 44 Z" fill="rgba(155,114,207,0.16)" stroke="#5B328A" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" />
+                      <!-- Nervures fines -->
+                      <path d="M41 36 C 30 27, 21 21, 14 21 M40 38 C 28 34, 20 32, 14 31 M49 36 C 60 26, 70 21, 78 21 M50 38 C 63 34, 71 32, 78 31" stroke="#5B328A" stroke-width="0.75" opacity="0.72" stroke-linecap="round" />
+                      <!-- Corps & antennes -->
+                      <path d="M45.5 28 L 45.5 52" stroke="#28143D" stroke-width="2" stroke-linecap="round" />
+                      <path d="M45 28 C 42 20, 38 15, 34 14 M46 28 C 49 20, 54 15, 58 14" stroke="#5B328A" stroke-width="1.05" stroke-linecap="round" />
+                    </svg>
+
+                    <!-- Papillon 2 (flanc gauche) -->
+                    <svg class="papillon-butterfly papillon-butterfly--mid" viewBox="0 0 80 68" fill="none" aria-hidden="true">
+                      <path d="M39 33 C 31 15, 11 10, 10 23 C 9 33, 25 36, 38 36 Z" fill="rgba(147,112,219,0.15)" stroke="#5B328A" stroke-width="1.3" stroke-linecap="round" />
+                      <path d="M39 37 C 28 40, 17 48, 22 56 C 27 62, 37 52, 39 39 Z" fill="rgba(147,112,219,0.15)" stroke="#5B328A" stroke-width="1.3" stroke-linecap="round" />
+                      <path d="M41 33 C 49 16, 69 11, 70 24 C 71 33, 55 36, 42 36 Z" fill="rgba(147,112,219,0.15)" stroke="#5B328A" stroke-width="1.3" stroke-linecap="round" />
+                      <path d="M41 37 C 52 40, 63 48, 58 56 C 53 62, 43 52, 41 39 Z" fill="rgba(147,112,219,0.15)" stroke="#5B328A" stroke-width="1.3" stroke-linecap="round" />
+                      <path d="M40 25 L40 46" stroke="#28143D" stroke-width="1.7" stroke-linecap="round" />
+                      <path d="M39.5 25 C 37 19, 34 15, 31 14 M40.5 25 C 43 19, 46 15, 49 14" stroke="#5B328A" stroke-width="0.95" stroke-linecap="round" />
+                    </svg>
+
+                    <!-- Papillon 3 (bas droite) -->
+                    <svg class="papillon-butterfly papillon-butterfly--bot" viewBox="0 0 80 68" fill="none" aria-hidden="true">
+                      <path d="M39 33 C 31 16, 12 12, 11 24 C 10 34, 25 36, 38 36 Z" fill="rgba(147,112,219,0.16)" stroke="#5B328A" stroke-width="1.3" stroke-linecap="round" />
+                      <path d="M39 37 C 29 40, 19 48, 24 55 C 28 60, 37 51, 39 39 Z" fill="rgba(147,112,219,0.16)" stroke="#5B328A" stroke-width="1.3" stroke-linecap="round" />
+                      <path d="M41 33 C 49 16, 68 12, 69 24 C 70 34, 55 36, 42 36 Z" fill="rgba(147,112,219,0.16)" stroke="#5B328A" stroke-width="1.3" stroke-linecap="round" />
+                      <path d="M41 37 C 51 40, 61 48, 56 55 C 52 60, 43 51, 41 39 Z" fill="rgba(147,112,219,0.16)" stroke="#5B328A" stroke-width="1.3" stroke-linecap="round" />
+                      <path d="M40 26 L40 45" stroke="#28143D" stroke-width="1.6" stroke-linecap="round" />
+                    </svg>
+
+                    <div class="card-dynamic-body" data-card-body="exaucee"></div>
+                  </div>
+                </div>
+
+                <div class="export-success-bar" hidden data-success-bar>
+                  <span class="export-success-left">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8ff0b8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+                    <span>PNG 1080&times;1440 exporté</span>
+                  </span>
+                  <span class="export-success-meta">exaucee-2026.png · 238 Ko</span>
+                </div>
+              </div>
+            </article>
+
+            <!-- [S2] MELA -->
+            <article class="vip-block" data-recipient="mela">
+              <header class="block-header">
+                <div class="block-code-row">
+                  <span class="block-code">[S2] Méla · velours-chic</span>
+                  <span class="block-wcag">WCAG AAA 8.3:1 à 15.1:1</span>
+                </div>
+                <h2 class="block-title">Nocturne Cramoisi &amp; Bleu Minuit</h2>
+                <p class="block-sub">Velours cramoisi dominant, passe-partout bleu minuit couture, liseré champagne et sceau de cire M.</p>
+                <div class="swatch-row">
+                  <span class="swatch-chip"><span class="swatch-dot" style="background:#8F1326"></span>#8F1326</span>
+                  <span class="swatch-chip"><span class="swatch-dot" style="background:#680B1A"></span>#680B1A</span>
+                  <span class="swatch-chip"><span class="swatch-dot" style="background:#121D38"></span>#121D38</span>
+                  <span class="swatch-chip"><span class="swatch-dot" style="background:#E4D5C7"></span>#E4D5C7</span>
+                  <span class="swatch-chip"><span class="swatch-dot" style="background:#FAF3EC"></span>#FAF3EC</span>
+                </div>
+              </header>
+
+              <div class="card-stage">
+                <div class="vip-card card-velours-chic" data-tilt="true" data-card-id="mela">
+                  <div class="card-sheen" aria-hidden="true"></div>
+                  <div class="velours-passepartout">
+                    <div class="velours-inner">
+                      <div class="card-dynamic-body" data-card-body="mela"></div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="da-note-chip">
+                  <strong>Note DA :</strong> Expression <code>« Je m'aime 🤣💕 »</code> conservée volontairement fidèle au texte d'Uriel.
+                </div>
+
+                <div class="export-success-bar" hidden data-success-bar>
+                  <span class="export-success-left">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8ff0b8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+                    <span>PNG 1080&times;1440 exporté</span>
+                  </span>
+                  <span class="export-success-meta">mela-2026.png · 254 Ko</span>
+                </div>
+              </div>
+            </article>
+
+            <!-- [S3] ADE -->
+            <article class="vip-block" data-recipient="ade">
+              <header class="block-header">
+                <div class="block-code-row">
+                  <span class="block-code">[S3] Adé · minimal-atelier</span>
+                  <span class="block-wcag">WCAG AAA 13.6:1 · Pierre 6.6:1</span>
+                </div>
+                <h2 class="block-title">Atelier Minimaliste &amp; Micro-Détails</h2>
+                <p class="block-sub">Coton non blanchi, encre fusain non pure, repères d'architecte, cachet 10 mois et botanique 0.9px.</p>
+                <div class="swatch-row">
+                  <span class="swatch-chip"><span class="swatch-dot" style="background:#F7F3EB"></span>#F7F3EB</span>
+                  <span class="swatch-chip"><span class="swatch-dot" style="background:#222225"></span>#222225</span>
+                  <span class="swatch-chip"><span class="swatch-dot" style="background:#C26A5A"></span>#C26A5A</span>
+                  <span class="swatch-chip"><span class="swatch-dot" style="background:#6B8471"></span>#6B8471</span>
+                  <span class="swatch-chip"><span class="swatch-dot" style="background:#C89F62"></span>#C89F62</span>
+                </div>
+              </header>
+
+              <div class="card-stage">
+                <div class="vip-card card-minimal-atelier" data-tilt="true" data-card-id="ade">
+                  <div class="card-sheen" aria-hidden="true"></div>
+                  <div class="atelier-frame">
+                    <div class="atelier-inner">
+                      <span class="atelier-corner atelier-corner--tl" aria-hidden="true"></span>
+                      <span class="atelier-corner atelier-corner--tr" aria-hidden="true"></span>
+                      <span class="atelier-corner atelier-corner--bl" aria-hidden="true"></span>
+                      <span class="atelier-corner atelier-corner--br" aria-hidden="true"></span>
+                      <div class="card-dynamic-body" data-card-body="ade"></div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="export-success-bar" hidden data-success-bar>
+                  <span class="export-success-left">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8ff0b8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+                    <span>PNG 1080&times;1440 exporté</span>
+                  </span>
+                  <span class="export-success-meta">ade-2026.png · 212 Ko</span>
+                </div>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <!-- =========================================================
+             BLOC [S4] : CHAPITRES WRAPPED ([S1-W], [S2-W], [S3-W])
+             ========================================================= -->
+        <section class="section-divider" aria-label="Chapitres Wrapped sur-mesure">
+          <div class="block-header">
+            <div class="block-code-row">
+              <span class="block-code">[S4] Chapitres Wrapped</span>
+              <span class="block-wcag">2 chapitres d'intro avant chaque carte</span>
+            </div>
+            <h2 class="block-title">Séquences Wrapped personnalisées ([S1-W], [S2-W], [S3-W])</h2>
+            <p class="block-sub">Clique sur Chapitre 01 ou Chapitre 02 sur chaque aperçu pour tester l'enchaînement narratif avant la carte finale.</p>
+          </div>
+
+          <div class="wrapped-grid">
+            <!-- [S1-W] Exaucee -->
+            <div class="wrapped-deck" data-recipient="exaucee">
+              <div class="wrapped-card-preview wrapped-card-preview--exau" data-wrapped-deck="exaucee">
+                <div class="wrapped-progress-row" aria-hidden="true">
+                  <span class="wrapped-seg wrapped-seg--active" data-seg="0"></span>
+                  <span class="wrapped-seg" data-seg="1"></span>
+                  <span class="wrapped-seg" data-seg="2"></span>
+                </div>
+                <div class="wrapped-chapter-body">
+                  <p class="wrapped-eyebrow" data-w-eyebrow>[S1-W] · Petite soeur officielle</p>
+                  <h3 class="wrapped-title" data-w-title>C'est toi qui le dis... mais c'est validé</h3>
+                  <span class="wrapped-rule" aria-hidden="true"></span>
+                  <p class="wrapped-copy" data-w-copy>Parmi toutes les personnes qui comptent cette année, tu gardes une place à part. Prends deux secondes sous le sapin.</p>
+                </div>
+                <div class="wrapped-switch-row" role="tablist" aria-label="Chapitres Wrapped Exaucée">
+                  <button type="button" class="wrapped-tab" role="tab" aria-selected="true" data-w-btn="exaucee:0">Chapitre 01</button>
+                  <button type="button" class="wrapped-tab" role="tab" aria-selected="false" data-w-btn="exaucee:1">Chapitre 02</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- [S2-W] Mela -->
+            <div class="wrapped-deck" data-recipient="mela">
+              <div class="wrapped-card-preview wrapped-card-preview--mela" data-wrapped-deck="mela">
+                <div class="wrapped-progress-row" aria-hidden="true">
+                  <span class="wrapped-seg wrapped-seg--active" data-seg="0"></span>
+                  <span class="wrapped-seg" data-seg="1"></span>
+                  <span class="wrapped-seg" data-seg="2"></span>
+                </div>
+                <div class="wrapped-chapter-body">
+                  <p class="wrapped-eyebrow" data-w-eyebrow>[S2-W] · Portrait vrai</p>
+                  <h3 class="wrapped-title" data-w-title>Celle qui pense aux autres sans jamais s'oublier</h3>
+                  <span class="wrapped-rule" aria-hidden="true"></span>
+                  <p class="wrapped-copy" data-w-copy>Parmi tous ceux que je connais, tu as cet équilibre rare. Et rien que pour ça, je te considère énormément.</p>
+                </div>
+                <div class="wrapped-switch-row" role="tablist" aria-label="Chapitres Wrapped Méla">
+                  <button type="button" class="wrapped-tab" role="tab" aria-selected="true" data-w-btn="mela:0">Chapitre 01</button>
+                  <button type="button" class="wrapped-tab" role="tab" aria-selected="false" data-w-btn="mela:1">Chapitre 02</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- [S3-W] Ade -->
+            <div class="wrapped-deck" data-recipient="ade">
+              <div class="wrapped-card-preview wrapped-card-preview--ade" data-wrapped-deck="ade">
+                <div class="wrapped-progress-row" aria-hidden="true">
+                  <span class="wrapped-seg wrapped-seg--active" data-seg="0"></span>
+                  <span class="wrapped-seg" data-seg="1"></span>
+                  <span class="wrapped-seg" data-seg="2"></span>
+                </div>
+                <div class="wrapped-chapter-body">
+                  <p class="wrapped-eyebrow" data-w-eyebrow>[S3-W] · 24 décembre · 10 mois</p>
+                  <h3 class="wrapped-title" data-w-title>Dix mois ensemble, mine de rien</h3>
+                  <span class="wrapped-rule" aria-hidden="true"></span>
+                  <p class="wrapped-copy" data-w-copy>Même quand tout est un peu mélangé ces derniers temps, certaines évidences ne bougent pas.</p>
+                </div>
+                <div class="wrapped-switch-row" role="tablist" aria-label="Chapitres Wrapped Adé">
+                  <button type="button" class="wrapped-tab" role="tab" aria-selected="true" data-w-btn="ade:0">Chapitre 01</button>
+                  <button type="button" class="wrapped-tab" role="tab" aria-selected="false" data-w-btn="ade:1">Chapitre 02</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- =========================================================
+             BLOC [S5] : VERIFICATIONS & QUESTIONS RAPIDES A URIEL
+             ========================================================= -->
+        <section class="section-divider" aria-label="Vérifications et questions rapides à Uriel">
+          <div class="qa-panel">
+            <div class="block-code-row">
+              <span class="block-code">[S5] Vérifications &amp; Questions rapides à Uriel</span>
+              <span class="block-wcag">Relecture orthographe, ton &amp; DA</span>
+            </div>
+
+            <div class="qa-grid">
+              <div class="qa-box">
+                <h3>Coquilles clavier corrigées</h3>
+                <ul class="qa-list">
+                  <li><strong>Exaucée :</strong> <code>sqpin</code> corrigé en <code>sapin</code>, ponctuation nettoyée (<code>(Au Nouvel An...)</code>, <code>c'est toi qui le dis</code>).</li>
+                  <li><strong>Méla :</strong> fautes de frappe nettoyées (<code>parmi tous ceux</code>, <code>j'avais pas digéré</code>, accents rétablis) tout en gardant intact le rythme oral.</li>
+                  <li><strong>Adé :</strong> coquilles AZERTY/QWERTY corrigées (<code>aue</code> &rarr; <code>que</code>, <code>vqis</code> &rarr; <code>vais</code>, <code>cùest</code> &rarr; <code>c'est</code>, <code>j'aie rencontrées</code>).</li>
+                </ul>
+              </div>
+
+              <div class="qa-box">
+                <h3>Expressions gardées exprès &amp; validation</h3>
+                <ul class="qa-list">
+                  <li><strong>Méla :</strong> <code>« Je m'aime 🤣💕 »</code> et <code>« tchia le goumin »</code> gardés intacts. Confirmes-tu le maintien du clin d'oeil <code>Je m'aime</code> ?</li>
+                  <li><strong>Adé :</strong> <code>« C'est fini non, t'attends quoi encore ? »</code> et <code>« Désolé si le rendu n'est pas ouf, j'ai eu 2h. »</code> gardés tels quels.</li>
+                  <li><strong>Exaucée :</strong> <code>« (Je t'ai appelée mais bon...) »</code> et <code>« mddrrrr au moins c'est cadeau »</code> conservés à 100 %.</li>
+                  <li><strong>Porte HTML :</strong> Merci de valider <code>[S1]</code>, <code>[S2]</code>, <code>[S3]</code> et <code>[S4]</code> (ou demander des retouches) avant le chiffrement et l'intégration applicative.</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <script>
+      (() => {
+        const QR_SVG = `
+          <svg class="sc-qr-svg" viewBox="0 0 21 21" shape-rendering="crispEdges" aria-hidden="true">
+            <rect width="21" height="21" fill="#FFFDF9"/>
+            <path fill="#162033" d="M1 1h7v7H1zM2 2v5h5V2zM3 3h3v3H3zM13 1h7v7h-7zM14 2v5h5V2zM15 3h3v3h-3zM1 13h7v7H1zM2 14v5h5v-5zM3 15h3v3H3zM9 1h2v1H9zM10 3h2v2h-2zM9 6h1v3H9zM11 8h2v1h-2zM1 9h2v2H1zM4 10h3v1H4zM8 10h3v2H8zM12 10h2v2h-2zM16 9h3v2h-3zM14 12h2v3h-2zM18 12h2v2h-2zM9 13h2v2H9zM11 15h3v2h-3zM16 16h4v4h-4zM17 17v2h2v-2zM9 17h2v3H9zM13 18h2v2h-2z"/>
+          </svg>
+        `;
+
+        const CARDS = {
+          exaucee: {
+            kicker: "25 DÉCEMBRE 2026 · ÉDITION PAPILLON",
+            greeting: "Pour toi, petite soeur",
+            title: "Exaucée",
+            sigKicker: "Déposé sous le sapin",
+            sig: "Uriel · Joyeux Noël",
+            marquee: "Édition Exaucée · Petite soeur · Joyeux Noël 2026",
+            paragraphs: [
+              "Hummm Exaucée, ma petite sœur (c'est toi qui le dis).",
+              "C'est vrai que bon, c'est pas grand-chose comme cadeau pour ce que tu représentes pour moi (mddrrrr au moins c'est cadeau). Mais je dépose sur le sapin ce petit mot qui ne dit rien dans le fond, juste pour te dire Joyeux Noël. (Au Nouvel An ce sera meilleur, je suis allé un peu à la va-vite.)",
+              "Passe un Joyeux Noël Exau. Je t'aime 😊💕\n(Je t'ai appelée mais bon...)"
+            ]
+          },
+          mela: {
+            kicker: "NOCTURNE CRAMOISI · MINUIT",
+            greeting: "Édition couture",
+            title: "Méla",
+            sigKicker: "Rendez-vous le 1er",
+            sig: "Uriel · Avec toute ma considération",
+            marquee: "Édition Méla · Rouge Velours & Minuit · Joyeux Noël 2026",
+            paragraphs: [
+              "Mélaa. Ahhh, parmi tous ceux que je connais, tu es celle qui pense le plus aux autres et à la fois à toi-même.",
+              "Bref, j'attends le premier pour bien parler, mais déjà je te considère beaucoup, en dehors du fait que j'étais amoureux de toi un moment (tchia le goumin que tu m'as donné, j'avais pas digéré la partie de « si je parlais j'allais te blesser », mais bon ça va maintenant).",
+              "Bon, c'est surtout pour te dire Joyeux Noël, c'est pas grand-chose comme cadeau, c'est la pauvreté ooohh. Je m'aime 🤣💕"
+            ]
+          },
+          ade: {
+            kicker: "ÉDITION ATELIER · 24-25 DÉC",
+            greeting: null,
+            title: "Adé",
+            sigKicker: "Fait en 2h avec soin",
+            sig: "Uriel · 10 mois & Noël",
+            marquee: "Pour Adé · Dix Mois & Noël 2026 · À garder précieusement",
+            paragraphs: [
+              "Adé, bon je crois que ce que je vais dire c'est Joyeux Noël. C'est fini non, t'attends quoi encore\u00A0?",
+              "Bon, tu sais que même si c'était ou c'est un peu mélangé ces derniers temps, tu restes l'une des plus belles personnes que j'aie rencontrées. Pour ça, je te fais cette petite carte que tu vas garder juste comme léger cadeau de Noël.",
+              "Et aussi, hier ça faisait dix mois qu'on est ensemble : tu es une excellente copine, tu as vraiment grandi depuis le temps, c'est bien 😂😂. Désolé si le rendu n'est pas ouf, j'ai eu 2h. Je t'aime 💕💕"
+            ]
+          }
+        };
+
+        const WRAPPED_DATA = {
+          exaucee: [
+            {
+              eyebrow: "[S1-W] · Petite soeur officielle",
+              title: "C'est toi qui le dis... mais c'est validé",
+              copy: "Parmi toutes les personnes qui comptent cette année, tu gardes une place à part. Prends deux secondes sous le sapin."
+            },
+            {
+              eyebrow: "[S1-W] · Sous le sapin · 25 décembre",
+              title: "Un petit mot avant de faire encore mieux au Nouvel An",
+              copy: "Même écrit dans la course de Noël, l'essentiel est dedans."
+            }
+          ],
+          mela: [
+            {
+              eyebrow: "[S2-W] · Portrait vrai",
+              title: "Celle qui pense aux autres sans jamais s'oublier",
+              copy: "Parmi tous ceux que je connais, tu as cet équilibre rare. Et rien que pour ça, je te considère énormément."
+            },
+            {
+              eyebrow: "[S2-W] · Archives 2026 · Sans rancune",
+              title: "Le fameux goumin est digéré (enfin presque)",
+              copy: "On attend le 1er pour les grandes discussions, mais Noël méritait déjà son petit mot."
+            }
+          ],
+          ade: [
+            {
+              eyebrow: "[S3-W] · 24 décembre · 10 mois",
+              title: "Dix mois ensemble, mine de rien",
+              copy: "Même quand tout est un peu mélangé ces derniers temps, certaines évidences ne bougent pas."
+            },
+            {
+              eyebrow: "[S3-W] · Pour Adé · À garder",
+              title: "L'une des plus belles personnes sur ma route",
+              copy: "Deux heures chrono pour te fabriquer un petit souvenir rien qu'à toi pour Noël."
+            }
+          ]
+        };
+
+        const STATE_NOTICES = {
+          ideal: {
+            kind: "ideal",
+            title: "État Ideal · Rendu nominal",
+            desc: "Les 3 cartes sur-mesure, leurs textes corrigés et les chapitres Wrapped sont actifs. Survoler une carte pour tester le relief 3D (<= 6 deg)."
+          },
+          empty: {
+            kind: "empty",
+            title: "État Empty · Carte vierge",
+            desc: "État initial avant déchiffrement de la clé locale (#c=id.cle) : emplacement calme sans saut de hauteur."
+          },
+          loading: {
+            kind: "loading",
+            title: "État Loading · Skeleton feutré",
+            desc: "Chargement WebCrypto + police avec empreinte fixe (CLS = 0) adaptée à la palette de chaque destinataire."
+          },
+          error: {
+            kind: "error",
+            title: "État Error · Lien invalide / repli public",
+            desc: "Clé absente ou corrompue : bannière douce + bascule automatique sur l'édition publique sans erreur technique."
+          },
+          success: {
+            kind: "success",
+            title: "État Success · PNG 1080x1440 exporté",
+            desc: "Confirmation tactile immédiate après rendu Canvas haute définition prêt à enregistrer ou partager."
+          }
+        };
+
+        function escapeHtml(str) {
+          return str
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;");
+        }
+
+        function formatParagraphs(paragraphs) {
+          return paragraphs
+            .map((p) => `<p>${escapeHtml(p).replace(/\n/g, "<br>")}</p>`)
+            .join("");
+        }
+
+        function buildHeaderHtml(id, card) {
+          if (id === "exaucee") {
+            return `
+              <div class="papillon-head">
+                <span class="papillon-kicker">${escapeHtml(card.kicker)}</span>
+                <p class="papillon-greeting">${escapeHtml(card.greeting)}</p>
+                <h3 class="papillon-title">${escapeHtml(card.title)}</h3>
+                <div class="papillon-rule" aria-hidden="true"></div>
+              </div>
+            `;
+          }
+          if (id === "mela") {
+            return `
+              <div class="velours-head">
+                <div class="velours-head-text">
+                  <span class="velours-kicker">${escapeHtml(card.kicker)}</span>
+                  <p class="velours-greeting">${escapeHtml(card.greeting)}</p>
+                  <h3 class="velours-title">${escapeHtml(card.title)}</h3>
+                </div>
+                <svg class="velours-wax-seal" viewBox="0 0 64 64" aria-hidden="true">
+                  <defs>
+                    <radialGradient id="waxGrad" cx="38%" cy="32%" r="68%">
+                      <stop offset="0%" stop-color="#CC233B"/>
+                      <stop offset="68%" stop-color="#A9192E"/>
+                      <stop offset="100%" stop-color="#6F0C1B"/>
+                    </radialGradient>
+                  </defs>
+                  <path d="M32 4 C39 4 44 8 49 9 C54 10 59 16 58 23 C57 29 61 35 58 41 C55 47 51 54 44 56 C38 58 32 60 25 58 C18 56 12 52 9 45 C6 39 5 32 7 25 C9 18 13 11 20 8 C24 6 27 4 32 4 Z" fill="url(#waxGrad)" stroke="#E4D5C7" stroke-width="0.9" stroke-opacity="0.55"/>
+                  <circle cx="32" cy="32" r="20" fill="none" stroke="#E4D5C7" stroke-width="1" stroke-opacity="0.72"/>
+                  <text x="32" y="38.5" text-anchor="middle" fill="#FAF3EC" font-family="Cormorant Garamond, Georgia, serif" font-weight="700" font-size="22" font-style="italic">M</text>
+                  <path d="M32 14 L33.2 16.8 L36 18 L33.2 19.2 L32 22 L30.8 19.2 L28 18 L30.8 16.8 Z" fill="#E4D5C7" opacity="0.88"/>
+                </svg>
+              </div>
+              <div class="velours-rule" aria-hidden="true">
+                <span class="velours-rule-line"></span>
+                <span style="font-size:0.75rem;">&#10022;</span>
+                <span class="velours-rule-line"></span>
+              </div>
+            `;
+          }
+          return `
+            <div class="atelier-top-meta">
+              <span class="atelier-stamp">10 MOIS · 24-25 DÉC</span>
+              <span class="atelier-microdots" aria-hidden="true">
+                <span style="background:#C26A5A"></span>
+                <span style="background:#6B8471"></span>
+                <span style="background:#C89F62"></span>
+              </span>
+            </div>
+            <div class="atelier-head">
+              <div class="atelier-head-text">
+                <span class="atelier-kicker">${escapeHtml(card.kicker)}</span>
+                <h3 class="atelier-title">${escapeHtml(card.title)}</h3>
+              </div>
+              <svg class="atelier-botanical" viewBox="0 0 56 68" fill="none" aria-hidden="true">
+                <path d="M27 60 C27 42, 29 26, 33 10" stroke="#222225" stroke-width="0.9" stroke-linecap="round"/>
+                <path d="M28 45 C20 42, 14 36, 13 29 C20 30, 26 36, 28 45 Z" stroke="#6B8471" stroke-width="0.9" fill="rgba(107,132,113,0.16)"/>
+                <path d="M29 33 C37 29, 44 23, 45 16 C38 17, 32 23, 29 33 Z" stroke="#C26A5A" stroke-width="0.9" fill="rgba(194,106,90,0.15)"/>
+                <path d="M31 20 C24 17, 20 12, 21 6 C26 8, 30 13, 31 20 Z" stroke="#C89F62" stroke-width="0.9" fill="rgba(200,159,98,0.18)"/>
+                <circle cx="33" cy="9" r="2.2" fill="#C26A5A"/>
+                <path d="M12 16 C12 13.8, 14.8 13, 16 15 C17.2 13, 20 13.8, 20 16 C20 18.6, 16 21, 16 21 C16 21, 12 18.6, 12 16 Z" stroke="#C26A5A" stroke-width="0.9" fill="rgba(194,106,90,0.14)"/>
+              </svg>
+            </div>
+            <div class="atelier-divider" aria-hidden="true">
+              <span class="atelier-divider-line"></span>
+              <span style="width:5px;height:5px;border-radius:50%;background:#C89F62;"></span>
+              <span class="atelier-divider-line"></span>
+            </div>
+          `;
+        }
+
+        function renderCardContent(id, state) {
+          const card = CARDS[id];
+          const container = document.querySelector(`[data-card-body="${id}"]`);
+          if (!container) return;
+
+          if (state === "empty") {
+            container.innerHTML = `
+              ${buildHeaderHtml(id, card)}
+              <div class="state-empty-box">
+                <p class="state-empty-title">Carte scellée</p>
+                <p class="state-empty-copy">En attente du fragment de déchiffrement local pour révéler le mot de Noël.</p>
+                <span class="state-empty-code">#c=${escapeHtml(id)}.cle_locale</span>
+              </div>
+              <div class="sc-marquee" aria-label="Bandeau carte vierge">
+                <div class="sc-marquee-track">
+                  <span class="sc-marquee-txt">En attente d'ouverture · ${escapeHtml(card.marquee)} · </span>
+                  <span class="sc-marquee-txt" aria-hidden="true">En attente d'ouverture · ${escapeHtml(card.marquee)} · </span>
+                </div>
+              </div>
+            `;
+            return;
+          }
+
+          if (state === "loading") {
+            container.innerHTML = `
+              <div class="skeleton-wrap" aria-label="Chargement de la carte">
+                <div class="skel-bar skel-kicker"></div>
+                <div class="skel-bar skel-title"></div>
+                <div class="skel-bar skel-line"></div>
+                <div class="skel-bar skel-line skel-line--mid"></div>
+                <div class="skel-bar skel-line"></div>
+                <div class="skel-bar skel-line skel-line--short"></div>
+                <div class="skel-bar skel-line skel-line--mid"></div>
+                <div class="skel-foot">
+                  <div class="skel-bar skel-sig"></div>
+                  <div class="skel-bar skel-qr"></div>
+                </div>
+              </div>
+            `;
+            return;
+          }
+
+          if (state === "error") {
+            const fallbackCard = {
+              kicker: "REPLI PUBLIC · MINUIT À L'ABRI",
+              greeting: "Lien invalide ou expiré",
+              title: "Édition Publique",
+              sigKicker: "Repli sans fuite de données",
+              sig: "Minuit à l'Abri · Joyeux Noël 2026",
+              marquee: "Lien invalide · Voici l'édition publique de Minuit à l'Abri · Joyeux Noël 2026",
+              paragraphs: [
+                "Ce lien ne permet pas de déchiffrer la carte dédiée sur cet appareil.",
+                "Aucune donnée personnelle n'est exposée : voici l'édition publique d'hiver en attendant un nouveau lien complet."
+              ]
+            };
+            container.innerHTML = `
+              ${buildHeaderHtml(id, fallbackCard)}
+              <div class="sc-msg">${formatParagraphs(fallbackCard.paragraphs)}</div>
+              <footer class="sc-foot">
+                <div class="sc-foot-meta">
+                  <span class="sc-foot-kicker">${escapeHtml(fallbackCard.sigKicker)}</span>
+                  <span class="sc-foot-sig">${escapeHtml(fallbackCard.sig)}</span>
+                </div>
+                <figure class="sc-qr-wrap">
+                  ${QR_SVG}
+                  <figcaption class="sc-qr-cap">Public</figcaption>
+                </figure>
+              </footer>
+              <div class="sc-marquee" aria-label="Bandeau repli public">
+                <div class="sc-marquee-track">
+                  <span class="sc-marquee-txt">${escapeHtml(fallbackCard.marquee)} · </span>
+                  <span class="sc-marquee-txt" aria-hidden="true">${escapeHtml(fallbackCard.marquee)} · </span>
+                </div>
+              </div>
+            `;
+            return;
+          }
+
+          // Ideal & Success share full card content
+          container.innerHTML = `
+            ${buildHeaderHtml(id, card)}
+            <div class="sc-msg">${formatParagraphs(card.paragraphs)}</div>
+            <footer class="sc-foot">
+              <div class="sc-foot-meta">
+                <span class="sc-foot-kicker">${escapeHtml(card.sigKicker)}</span>
+                <span class="sc-foot-sig">${escapeHtml(card.sig)}</span>
+              </div>
+              <figure class="sc-qr-wrap">
+                ${QR_SVG}
+                <figcaption class="sc-qr-cap">Garder</figcaption>
+              </figure>
+            </footer>
+            <div class="sc-marquee" aria-label="Bandeau de l'édition">
+              <div class="sc-marquee-track">
+                <span class="sc-marquee-txt">${escapeHtml(card.marquee)} · </span>
+                <span class="sc-marquee-txt" aria-hidden="true">${escapeHtml(card.marquee)} · </span>
+              </div>
+            </div>
+          `;
+        }
+
+        function setState(state) {
+          document.body.dataset.state = state;
+          document.querySelectorAll("[data-set-state]").forEach((btn) => {
+            btn.setAttribute("aria-pressed", String(btn.dataset.setState === state));
+          });
+
+          const notice = STATE_NOTICES[state] || STATE_NOTICES.ideal;
+          const noticeEl = document.getElementById("state-notice");
+          noticeEl.dataset.kind = notice.kind;
+          document.getElementById("state-notice-title").textContent = notice.title;
+          document.getElementById("state-notice-desc").textContent = notice.desc;
+
+          ["exaucee", "mela", "ade"].forEach((id) => renderCardContent(id, state));
+
+          document.querySelectorAll("[data-success-bar]").forEach((bar) => {
+            bar.hidden = state !== "success";
+          });
+
+          updateTelemetry();
+        }
+
+        function setViewport(vp) {
+          const frame = document.getElementById("viewport-frame");
+          frame.dataset.viewport = vp;
+          document.querySelectorAll("[data-set-vp]").forEach((btn) => {
+            btn.setAttribute("aria-pressed", String(btn.dataset.setVp === vp));
+          });
+          document.getElementById("telemetry-vp").textContent = `Largeur : ${vp}px`;
+          window.requestAnimationFrame(updateTelemetry);
+        }
+
+        function setScene(scene) {
+          document.body.dataset.scene = scene;
+          document.querySelectorAll("[data-set-scene]").forEach((btn) => {
+            btn.setAttribute("aria-pressed", String(btn.dataset.setScene === scene));
+          });
+        }
+
+        function setFilter(filter) {
+          document.body.dataset.filter = filter;
+          document.querySelectorAll("[data-set-filter]").forEach((btn) => {
+            btn.setAttribute("aria-pressed", String(btn.dataset.setFilter === filter));
+          });
+
+          const grid = document.getElementById("cards-grid");
+          grid.dataset.single = String(filter !== "all");
+
+          document.querySelectorAll("[data-recipient]").forEach((el) => {
+            const match = filter === "all" || el.dataset.recipient === filter;
+            el.hidden = !match;
+          });
+
+          window.requestAnimationFrame(updateTelemetry);
+        }
+
+        function updateTelemetry() {
+          const frame = document.getElementById("viewport-frame");
+          const overflowEl = document.getElementById("telemetry-overflow");
+          const diff = Math.max(0, Math.round(frame.scrollWidth - frame.clientWidth));
+          if (diff === 0) {
+            overflowEl.classList.add("da-pill--ok");
+            overflowEl.innerHTML = `<span class="da-pill-dot" aria-hidden="true"></span><span>0px débordement (${frame.clientWidth}px)</span>`;
+          } else {
+            overflowEl.classList.remove("da-pill--ok");
+            overflowEl.innerHTML = `<span>Attention : +${diff}px débordement</span>`;
+          }
+        }
+
+        function setupWrappedTabs() {
+          document.querySelectorAll("[data-w-btn]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const [who, idxStr] = btn.dataset.wBtn.split(":");
+              const idx = Number(idxStr);
+              const deck = document.querySelector(`[data-wrapped-deck="${who}"]`);
+              const slide = WRAPPED_DATA[who][idx];
+              if (!deck || !slide) return;
+
+              deck.querySelector("[data-w-eyebrow]").textContent = slide.eyebrow;
+              deck.querySelector("[data-w-title]").textContent = slide.title;
+              deck.querySelector("[data-w-copy]").textContent = slide.copy;
+
+              deck.querySelectorAll("[data-w-btn]").forEach((tab, tabIdx) => {
+                tab.setAttribute("aria-selected", String(tabIdx === idx));
+              });
+              deck.querySelectorAll("[data-seg]").forEach((seg, segIdx) => {
+                seg.classList.toggle("wrapped-seg--active", segIdx <= idx);
+              });
+            });
+          });
+        }
+
+        function setupTilt() {
+          const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+          if (reducedMotion) return;
+
+          document.querySelectorAll('[data-tilt="true"]').forEach((card) => {
+            card.addEventListener("pointermove", (ev) => {
+              if (ev.pointerType === "touch") return;
+              const rect = card.getBoundingClientRect();
+              const nx = (ev.clientX - rect.left) / rect.width;
+              const ny = (ev.clientY - rect.top) / rect.height;
+              const rx = ((0.5 - ny) * 10).toFixed(2);
+              const ry = ((nx - 0.5) * 10).toFixed(2);
+              card.classList.add("is-tilting");
+              card.style.setProperty("--rx", `${rx}deg`);
+              card.style.setProperty("--ry", `${ry}deg`);
+              card.style.setProperty("--shine-x", `${(nx * 100).toFixed(1)}%`);
+              card.style.setProperty("--shine-y", `${(ny * 100).toFixed(1)}%`);
+            });
+
+            card.addEventListener("pointerleave", () => {
+              card.classList.remove("is-tilting");
+              card.style.setProperty("--rx", "0deg");
+              card.style.setProperty("--ry", "0deg");
+            });
+          });
+        }
+
+        document.querySelectorAll("[data-set-vp]").forEach((btn) => {
+          btn.addEventListener("click", () => setViewport(btn.dataset.setVp));
+        });
+        document.querySelectorAll("[data-set-scene]").forEach((btn) => {
+          btn.addEventListener("click", () => setScene(btn.dataset.setScene));
+        });
+        document.querySelectorAll("[data-set-state]").forEach((btn) => {
+          btn.addEventListener("click", () => setState(btn.dataset.setState));
+        });
+        document.querySelectorAll("[data-set-filter]").forEach((btn) => {
+          btn.addEventListener("click", () => setFilter(btn.dataset.setFilter));
+        });
+
+        window.addEventListener("resize", updateTelemetry);
+
+        setupWrappedTabs();
+        setupTilt();
+        setState("ideal");
+        setViewport("1366");
+        setScene("night");
+        setFilter("all");
+      })();
+    </script>
+  </body>
+</html>

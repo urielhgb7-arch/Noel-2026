@@ -22,7 +22,7 @@ const PUBLIC_CARD = {
   couleur: '#1D4237',
   type: /** @type {'public'} */ ('public'),
   texte:
-    'Joyeux Noël 2026.\n\nQue cette nuit d\'hiver soit douce, éclairée et entourée de celles et ceux qui comptent vraiment. Profite de ce moment à l\'abri.',
+    'Joyeux Noël 2026.\n\nQue cette nuit d\'harmattan (absent) soit douce, éclairée et entourée de celles et ceux qui comptent vraiment. Profite de ce moment à l\'abri.',
   signature: 'Édition 2026 · 25 décembre 2026',
   bandeau: 'Joyeux Noël 2026 · Minuit à l\'Abri · Paix, chaleur et lumière pour 2027',
 };
@@ -112,12 +112,19 @@ async function bootstrap() {
 
   let lastActiveSound = /** @type {{ mode: 'noel'|'boite'|'cheminee', index: number }} */ ({ mode: 'noel', index: 0 });
   let soundUi = /** @type {ReturnType<typeof createSoundPlaylistUi>|null} */ (null);
+  let hybridScenes = /** @type {ReturnType<typeof mountHybridScenes>|null} */ (null);
+  let isLoaderUiReady = false;
+  let pendingMidnightLaunch = false;
+  let pendingPreviewFlag = false;
+  let startPendingMidnight = () => {};
+
   const sky = createSkyEngine(skyCanvas);
   const ambience = createAmbienceEngine({
     onTrackChange: (state) => {
       if (state.mode === 'noel' || state.mode === 'boite' || state.mode === 'cheminee') {
         lastActiveSound = { mode: state.mode, index: typeof state.index === 'number' ? state.index : 0 };
       }
+      hybridScenes?.setMusicPlaying(state.mode === 'boite' || state.mode === 'noel');
       soundUi?.sync(state);
     },
   });
@@ -136,6 +143,10 @@ async function bootstrap() {
     },
     onDeclineSound: () => {
       ambience.setExplicitMute(true);
+    },
+    onReady: () => {
+      isLoaderUiReady = true;
+      startPendingMidnight();
     },
   });
 
@@ -156,6 +167,7 @@ async function bootstrap() {
   const btnReplay = document.getElementById('btn-replay');
   const btnBackCountdown = document.getElementById('btn-back-countdown');
   const btnOpenGift = document.getElementById('btn-open-gift');
+  const btnBackTree = document.getElementById('btn-back-tree');
   const midnightChimney = document.getElementById('midnight-chimney');
   const giftButtons = Array.from(document.querySelectorAll('.gift-box'));
   const btnBackScene = document.getElementById('btn-back-scene');
@@ -288,7 +300,18 @@ async function bootstrap() {
 
   const useWebGL = shouldUseWebGL();
   let applyChaletZoom = /** @type {(progress: number) => void} */ (() => {});
-  let hybridScenes = /** @type {ReturnType<typeof mountHybridScenes>|null} */ (null);
+  let interiorFocus = /** @type {'tree'|'vinyl'} */ ('tree');
+
+  /**
+   * @brief Bascule la camera interieure entre le sapin et le tourne-disque vinyle.
+   * @param {'tree'|'vinyl'} focus Cible de cadrage interieur.
+   * @return {void}
+   */
+  function setInteriorFocus(focus) {
+    interiorFocus = focus === 'vinyl' ? 'vinyl' : 'tree';
+    hybridScenes?.setInteriorFocus(interiorFocus);
+    if (btnBackTree) btnBackTree.hidden = interiorFocus !== 'vinyl';
+  }
 
   /**
    * @brief Met a jour la phase cinematographique de minuit (DOM + scene 3D).
@@ -310,6 +333,7 @@ async function bootstrap() {
     sky.setSnowIntensity(1.3);
     midnightScreen.classList.remove('is-opening-gift');
     for (const btn of giftButtons) btn.classList.remove('is-open');
+    setInteriorFocus('tree');
 
     setActiveScreen('midnight');
     announce(
@@ -371,6 +395,7 @@ async function bootstrap() {
   function openGiftAndRevealCard(triggerEl) {
     if (activeScreen !== 'midnight') return;
     clearSequenceTimers();
+    setInteriorFocus('tree');
     const target = triggerEl && triggerEl.classList.contains('gift-box')
       ? triggerEl
       : giftButtons.find((b) => b.dataset.focal === 'true') ?? giftButtons[0];
@@ -445,6 +470,18 @@ async function bootstrap() {
     isCardActive: () => activeScreen === 'card',
     onSnowHit: () => ambience.playSnowChime(),
     onOpenGift: () => openGiftAndRevealCard(null),
+    onSelectVinyl: async () => {
+      if (interiorFocus === 'vinyl' && ambience.getMode() === 'boite') {
+        await ambience.setMode('coupe');
+        announce('Boîte à musique mise en pause.');
+        return;
+      }
+      setInteriorFocus('vinyl');
+      if (ambience.getMode() !== 'boite') {
+        await ambience.setMode('boite');
+      }
+      announce('Boîte à musique activée devant le tourne-disque vinyle.');
+    },
     emitGoldTrail: (x, y, count) => sky.emitGoldTrail(x, y, count),
     onParallax: (nx, ny) => sky.setParallax(nx, ny),
   });
@@ -518,17 +555,37 @@ async function bootstrap() {
   };
   cardScreen.addEventListener('scroll', onCardScroll, { passive: true });
 
-  // Demarrage sur la sequence de minuit si ?preview ou si minuit est deja passe.
+  startPendingMidnight = () => {
+    if (!pendingMidnightLaunch) return;
+    pendingMidnightLaunch = false;
+    playMidnightSequence(pendingPreviewFlag);
+  };
+
+  // Demarrage sur la sequence de minuit (apres fermeture de la modale son) si ?preview ou si minuit est deja passe.
   const midnightReached = updateCountdown();
   if (previewRequested || midnightReached) {
-    playMidnightSequence(previewRequested && !midnightReached);
+    if (isLoaderUiReady) {
+      playMidnightSequence(previewRequested && !midnightReached);
+    } else {
+      pendingMidnightLaunch = true;
+      pendingPreviewFlag = previewRequested && !midnightReached;
+      setActiveScreen('midnight');
+      setMidnightPhase('rising');
+    }
   } else {
     setActiveScreen('countdown');
     countdownTimer = window.setInterval(() => {
       if (activeScreen === 'countdown' && updateCountdown()) {
         window.clearInterval(countdownTimer);
         countdownTimer = 0;
-        playMidnightSequence(false);
+        if (isLoaderUiReady) {
+          playMidnightSequence(false);
+        } else {
+          pendingMidnightLaunch = true;
+          pendingPreviewFlag = false;
+          setActiveScreen('midnight');
+          setMidnightPhase('rising');
+        }
       }
     }, 250);
   }
@@ -539,16 +596,22 @@ async function bootstrap() {
   btnBackCountdown?.addEventListener('click', () => {
     clearSequenceTimers();
     sky.setSnowIntensity(1);
+    setInteriorFocus('tree');
     setMidnightPhase('idle');
     updateCountdown();
     setActiveScreen('countdown');
   });
   btnBackScene?.addEventListener('click', () => {
     wrapped.stop();
+    setInteriorFocus('tree');
     setMidnightPhase('ready');
     midnightScreen.classList.remove('is-opening-gift');
     for (const btn of giftButtons) btn.classList.remove('is-open');
     setActiveScreen('midnight');
+  });
+  btnBackTree?.addEventListener('click', () => {
+    setInteriorFocus('tree');
+    announce('Retour devant le sapin.');
   });
   btnOpenGift?.addEventListener('click', () => openGiftAndRevealCard(null));
   for (const btn of giftButtons) {
@@ -684,6 +747,23 @@ async function bootstrap() {
       const requested = /** @type {'coupe'|'noel'|'boite'|'cheminee'} */ (btn.getAttribute('data-sound') ?? 'coupe');
       const activeMode = await ambience.setMode(requested);
       setSoundMenuOpen(false);
+      if (requested === 'boite') {
+        const canEnterRoom =
+          activeScreen === 'card' ||
+          activeScreen === 'midnight' ||
+          (activeScreen === 'countdown' && (updateCountdown() || previewRequested));
+        if (canEnterRoom) {
+          if (activeScreen === 'card') wrapped.stop();
+          clearSequenceTimers();
+          pendingMidnightLaunch = false;
+          midnightScreen.classList.remove('is-opening-gift');
+          setActiveScreen('midnight');
+          setMidnightPhase('ready');
+          setInteriorFocus('vinyl');
+          announce('Boîte à musique activée devant le tourne-disque vinyle.');
+          return;
+        }
+      }
       const current = ambience.getCurrentTrack();
       if (activeMode === 'noel' && current) {
         announce(`Musique de Noël : ${current.title}.`);

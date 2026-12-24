@@ -27,7 +27,7 @@ test('1. manifest.webmanifest valide et coherent', () => {
 
 test('2. sw.js pre-cache le shell complet sans three.js ni .glb', () => {
   const swText = fs.readFileSync(path.join(PUBLIC_DIR, 'sw.js'), 'utf8');
-  assert.ok(swText.includes('noel-2026-v4'), 'Version de cache noel-2026-v4 attendue');
+  assert.ok(swText.includes('noel-2026-v5'), 'Version de cache noel-2026-v5 attendue');
   const match = swText.match(/const SHELL_URLS = \[([\s\S]*?)\];/);
   assert.ok(match, 'SHELL_URLS doit etre declare');
   const urls = Array.from(match[1].matchAll(/'([^']+)'/g), (m) => m[1]);
@@ -63,9 +63,11 @@ test('3. Budgets de poids Blender 3D GLB et 2.5D WebP respectes (anciens PNG sup
   assert.equal(fs.existsSync(path.join(PUBLIC_DIR, 'assets', '25d', 'sapin-25d.png')), false);
 });
 
-test('4. scene-3d.mjs n importe jamais three.js en statique et zero innerHTML / tiret cadratin', () => {
+test('4. scene-3d.mjs et interior-3d.mjs n importent jamais three.js en statique et zero innerHTML / tiret cadratin', () => {
   const scene3d = fs.readFileSync(path.join(PUBLIC_DIR, 'js', 'scene-3d.mjs'), 'utf8');
+  const interior3d = fs.readFileSync(path.join(PUBLIC_DIR, 'js', 'interior-3d.mjs'), 'utf8');
   assert.equal(/^\s*import\s+.*three\.module\.js/m.test(scene3d), false, 'Import statique three.js interdit');
+  assert.equal(/^\s*import\s+.*three\.module\.js/m.test(interior3d), false, 'Import statique three.js interdit');
 
   const files = [
     'public/index.html',
@@ -75,6 +77,7 @@ test('4. scene-3d.mjs n importe jamais three.js en statique et zero innerHTML / 
     'public/css/collectors.css',
     'public/js/loader.mjs',
     'public/js/scene-3d.mjs',
+    'public/js/interior-3d.mjs',
     'public/js/immersion-ui.mjs',
     'public/js/sky.mjs',
     'public/js/countdown-particles.mjs',
@@ -82,6 +85,7 @@ test('4. scene-3d.mjs n importe jamais three.js en statique et zero innerHTML / 
     'public/js/card-png.mjs',
     'public/js/card-render.mjs',
     'public/js/app.mjs',
+    'public/js/wrapped.mjs',
     'scripts/serve.mjs',
   ];
   for (const rel of files) {
@@ -89,4 +93,17 @@ test('4. scene-3d.mjs n importe jamais three.js en statique et zero innerHTML / 
     assert.equal(/\.innerHTML\b/.test(content), false, `innerHTML detecte dans ${rel}`);
     assert.equal(content.includes('\u2014'), false, `Tiret cadratin detecte dans ${rel}`);
   }
+});
+
+test('5. Textes nuit d harmattan (absent) bien en place sans nuit d hiver residuelle', () => {
+  const appText = fs.readFileSync(path.join(PUBLIC_DIR, 'js', 'app.mjs'), 'utf8');
+  const wrappedText = fs.readFileSync(path.join(PUBLIC_DIR, 'js', 'wrapped.mjs'), 'utf8');
+  const htmlText = fs.readFileSync(path.join(PUBLIC_DIR, 'index.html'), 'utf8');
+  const reHarmattan = /nuit d\\?'harmattan \(absent\)/;
+  assert.match(appText, reHarmattan);
+  assert.match(wrappedText, reHarmattan);
+  assert.match(htmlText, reHarmattan);
+  assert.equal(/nuit d['\\]?hiver/i.test(appText), false);
+  assert.equal(/nuit d['\\]?hiver/i.test(wrappedText), false);
+  assert.equal(/nuit d['\\]?hiver/i.test(htmlText), false);
 });

@@ -109,12 +109,13 @@ function buildTreeGarlandBulbs(svgEl) {
  *   btnYes: HTMLElement|null,
  *   btnNo: HTMLElement|null,
  *   onEnableSound: () => Promise<void>|void,
- *   onDeclineSound?: () => void
+ *   onDeclineSound?: () => void,
+ *   onClosed?: () => void
  * }} opts References DOM et callbacks sonores.
  * @return {{ open: () => void, close: () => void, destroy: () => void }}
  */
 function createSoundPromptModal(opts) {
-  const { modalEl, btnYes, btnNo, onEnableSound, onDeclineSound } = opts;
+  const { modalEl, btnYes, btnNo, onEnableSound, onDeclineSound, onClosed } = opts;
   let isOpen = false;
   let closeTimer = 0;
 
@@ -126,6 +127,7 @@ function createSoundPromptModal(opts) {
     closeTimer = window.setTimeout(() => {
       modalEl.hidden = true;
       modalEl.classList.remove('is-closing');
+      onClosed?.();
     }, 240);
   };
 
@@ -190,6 +192,7 @@ function createSoundPromptModal(opts) {
  *   preloadAssets: (onProgress: (ratio: number) => void) => Promise<void>,
  *   onEnableSound: () => Promise<void>|void,
  *   onDeclineSound?: () => void,
+ *   onReady?: () => void,
  *   fastMode?: boolean
  * }} opts Configuration de prechargement et callbacks.
  * @return {{ ready: Promise<void>, destroy: () => void }}
@@ -203,6 +206,14 @@ export function runGarlandLoader(opts) {
   const btnYes = document.getElementById('btn-sound-prompt-yes');
   const btnNo = document.getElementById('btn-sound-prompt-no');
 
+  let destroyed = false;
+  let readyNotified = false;
+  const fireReady = () => {
+    if (destroyed || readyNotified) return;
+    readyNotified = true;
+    opts.onReady?.();
+  };
+
   const bulbs = buildTreeGarlandBulbs(svgEl);
   const soundModal = createSoundPromptModal({
     modalEl,
@@ -210,9 +221,11 @@ export function runGarlandLoader(opts) {
     btnNo,
     onEnableSound: opts.onEnableSound,
     onDeclineSound: opts.onDeclineSound,
+    onClosed: fireReady,
   });
 
   if (!loaderEl) {
+    fireReady();
     return { ready: Promise.resolve(), destroy: () => soundModal.destroy() };
   }
 
@@ -227,7 +240,6 @@ export function runGarlandLoader(opts) {
   let rafId = 0;
   let starTimer = 0;
   let finishTimer = 0;
-  let destroyed = false;
 
   const updateView = (ratio) => {
     const clamped = Math.max(0, Math.min(1, ratio));
@@ -274,7 +286,11 @@ export function runGarlandLoader(opts) {
         loaderEl.setAttribute('aria-hidden', 'true');
         finishTimer = window.setTimeout(() => {
           loaderEl.hidden = true;
-          soundModal.open();
+          if (opts.fastMode) {
+            fireReady();
+          } else {
+            soundModal.open();
+          }
           resolve();
         }, opts.fastMode || reducedMotion ? 90 : 380);
       }, starHoldMs);

@@ -42,7 +42,7 @@ export function buildWrappedSlides(card) {
         etiquette: '24 décembre 2026 · Minuit',
         titre: `Une année s'achève, ${name}`,
         texte:
-          'La nuit d\'hiver s\'éclaire doucement. Prends un instant à l\'abri avant d\'ouvrir ton mot de Noël.',
+          'La nuit d\'harmattan (absent) s\'éclaire doucement. Prends un instant à l\'abri avant d\'ouvrir ton mot de Noël.',
       },
       {
         etiquette: 'Pour 2027',
@@ -58,7 +58,7 @@ export function buildWrappedSlides(card) {
       etiquette: '24 décembre 2026 · Minuit',
       titre: 'Une année s\'achève, la nuit s\'éclaire',
       texte:
-        'Dehors il gèle, mais la fenêtre reste allumée. Prends un instant à l\'abri avant d\'ouvrir la carte de fin d\'année.',
+        'En cette nuit d\'harmattan (absent), la fenêtre reste allumée. Prends un instant à l\'abri avant d\'ouvrir la carte de fin d\'année.',
     },
     {
       etiquette: 'Pour 2027',

@@ -1,7 +1,7 @@
 {
   "name": "Minuit à l'Abri",
   "short_name": "Minuit",
-  "description": "Un refuge d'hiver pour attendre minuit et ouvrir une carte de Noël personnelle.",
+  "description": "Un refuge en cette nuit d'harmattan (absent) pour attendre minuit et ouvrir une carte de Noël personnelle.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

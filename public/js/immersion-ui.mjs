@@ -1,7 +1,7 @@
 /**
  * @file immersion-ui.mjs
  * @brief Connecte les modules immersifs de l'ecran 1 et 3 : particules 2.5D,
- * zoom au scroll sur le chalet, jeu boule de neige, capsule BYUNA et modeles P1..P4.
+ * zoom au scroll sur le chalet, jeu boule de neige 2.5D (mobile), capsule et modeles Noel.
  */
 
 import { createCountdownParticles } from './countdown-particles.mjs';
@@ -29,7 +29,7 @@ function bindChaletScrollZoom(countdownScreen, isActive, onZoom) {
   const onWheel = (ev) => {
     if (!isActive()) return;
     const target = /** @type {HTMLElement|null} */ (ev.target);
-    if (target?.closest('.snow-playground')) return;
+    if (target?.closest('.sound-menu')) return;
     applyZoom(zoomProgress + ev.deltaY * 0.0014);
   };
 
@@ -61,7 +61,7 @@ function bindChaletScrollZoom(countdownScreen, isActive, onZoom) {
     }
   };
 
-  countdownScreen.addEventListener('wheel', onWheel, { passive: true });
+  window.addEventListener('wheel', onWheel, { passive: true });
   countdownScreen.addEventListener('touchstart', onTouchStart, { passive: true });
   countdownScreen.addEventListener('touchmove', onTouchMove, { passive: true });
   countdownScreen.addEventListener('touchend', onTouchEnd, { passive: true });
@@ -69,7 +69,7 @@ function bindChaletScrollZoom(countdownScreen, isActive, onZoom) {
   countdownScreen.addEventListener('scroll', onScroll, { passive: true });
 
   return () => {
-    countdownScreen.removeEventListener('wheel', onWheel);
+    window.removeEventListener('wheel', onWheel);
     countdownScreen.removeEventListener('touchstart', onTouchStart);
     countdownScreen.removeEventListener('touchmove', onTouchMove);
     countdownScreen.removeEventListener('touchend', onTouchEnd);
@@ -79,19 +79,20 @@ function bindChaletScrollZoom(countdownScreen, isActive, onZoom) {
 }
 
 /**
- * @brief Initialise les interactions immersives (particules, zoom scroll, boule de neige, capsule, modeles).
+ * @brief Initialise les interactions immersives (particules, zoom scroll, boule de neige 2.5D, capsule, modeles Noel).
  * @param {{
  *   targetDate: Date,
  *   countdownScreen: HTMLElement,
+ *   useWebGL: boolean,
  *   isCountdownActive: () => boolean,
  *   onChaletZoom?: (progress: number) => void,
  *   onSnowHit: () => void,
- *   onSelectTemplate: (templateId: 'p1'|'p2'|'p3'|'p4') => void
+ *   onSelectTemplate: (templateId: 'rouge'|'neige'|'nuit'|'signature') => void
  * }} opts Parametres et callbacks applicatifs.
- * @return {{ getTemplate: () => 'p1'|'p2'|'p3'|'p4', destroy: () => void }}
+ * @return {{ getTemplate: () => 'rouge'|'neige'|'nuit'|'signature', destroy: () => void }}
  */
 export function initImmersionLayer(opts) {
-  let activeTemplate = /** @type {'p1'|'p2'|'p3'|'p4'} */ ('p1');
+  let activeTemplate = /** @type {'rouge'|'neige'|'nuit'|'signature'} */ ('rouge');
 
   const particlesCanvas = /** @type {HTMLCanvasElement|null} */ (document.getElementById('countdown-particles'));
   const particles = particlesCanvas
@@ -99,14 +100,15 @@ export function initImmersionLayer(opts) {
     : { refresh: () => {}, destroy: () => {} };
 
   const snowCanvas = /** @type {HTMLCanvasElement|null} */ (document.getElementById('snowball-canvas'));
-  const snowball = snowCanvas
-    ? createSnowballGame(snowCanvas, {
-        statusEl: document.getElementById('snow-counter'),
-        resetBtn: document.getElementById('btn-snow-reset'),
-        isActive: opts.isCountdownActive,
-        onHit: opts.onSnowHit,
-      })
-    : { reset: () => {}, destroy: () => {} };
+  const snowball =
+    snowCanvas && !opts.useWebGL
+      ? createSnowballGame(snowCanvas, {
+          statusEl: document.getElementById('snow-counter'),
+          resetBtn: document.getElementById('btn-snow-reset'),
+          isActive: opts.isCountdownActive,
+          onHit: opts.onSnowHit,
+        })
+      : { reset: () => {}, destroy: () => {} };
 
   const unbindZoom = opts.onChaletZoom
     ? bindChaletScrollZoom(opts.countdownScreen, opts.isCountdownActive, opts.onChaletZoom)
@@ -125,7 +127,7 @@ export function initImmersionLayer(opts) {
   const templateListeners = [];
   for (const btn of templateButtons) {
     const handler = () => {
-      const next = /** @type {'p1'|'p2'|'p3'|'p4'} */ (btn.getAttribute('data-template') ?? 'p1');
+      const next = /** @type {'rouge'|'neige'|'nuit'|'signature'} */ (btn.getAttribute('data-template') ?? 'rouge');
       if (next === activeTemplate) return;
       activeTemplate = next;
       for (const item of templateButtons) {

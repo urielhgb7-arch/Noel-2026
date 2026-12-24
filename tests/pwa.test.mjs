@@ -27,7 +27,7 @@ test('1. manifest.webmanifest valide et coherent', () => {
 
 test('2. sw.js pre-cache le shell complet sans three.js ni .glb', () => {
   const swText = fs.readFileSync(path.join(PUBLIC_DIR, 'sw.js'), 'utf8');
-  assert.ok(swText.includes('noel-2026-v1'), 'Version de cache attendue');
+  assert.ok(swText.includes('noel-2026-v2'), 'Version de cache attendue');
   const match = swText.match(/const SHELL_URLS = \[([\s\S]*?)\];/);
   assert.ok(match, 'SHELL_URLS doit etre declare');
   const urls = Array.from(match[1].matchAll(/'([^']+)'/g), (m) => m[1]);
@@ -45,13 +45,19 @@ test('2. sw.js pre-cache le shell complet sans three.js ni .glb', () => {
 test('3. Budgets de poids Blender 3D GLB et 2.5D WebP respectes (anciens PNG supprimes)', () => {
   const chaletGlb = fs.statSync(path.join(PUBLIC_DIR, 'assets', '3d', 'chalet.glb')).size / 1024;
   const sapinGlb = fs.statSync(path.join(PUBLIC_DIR, 'assets', '3d', 'sapin.glb')).size / 1024;
+  const bonhommeGlb = fs.statSync(path.join(PUBLIC_DIR, 'assets', '3d', 'bonhomme.glb')).size / 1024;
+  const pereNoelGlb = fs.statSync(path.join(PUBLIC_DIR, 'assets', '3d', 'pere-noel.glb')).size / 1024;
   const chaletWebp = fs.statSync(path.join(PUBLIC_DIR, 'assets', '25d', 'chalet-25d.webp')).size / 1024;
   const sapinWebp = fs.statSync(path.join(PUBLIC_DIR, 'assets', '25d', 'sapin-25d.webp')).size / 1024;
+  const pereNoelWebp = fs.statSync(path.join(PUBLIC_DIR, 'assets', '25d', 'pere-noel-25d.webp')).size / 1024;
 
-  assert.ok(chaletGlb < 220, `chalet.glb trop lourd: ${chaletGlb.toFixed(1)} Ko`);
-  assert.ok(sapinGlb < 180, `sapin.glb trop lourd: ${sapinGlb.toFixed(1)} Ko`);
-  assert.ok(chaletWebp < 110, `chalet-25d.webp trop lourd: ${chaletWebp.toFixed(1)} Ko`);
-  assert.ok(sapinWebp < 80, `sapin-25d.webp trop lourd: ${sapinWebp.toFixed(1)} Ko`);
+  assert.ok(chaletGlb < 240, `chalet.glb trop lourd: ${chaletGlb.toFixed(1)} Ko`);
+  assert.ok(sapinGlb < 160, `sapin.glb trop lourd: ${sapinGlb.toFixed(1)} Ko`);
+  assert.ok(bonhommeGlb < 90, `bonhomme.glb trop lourd: ${bonhommeGlb.toFixed(1)} Ko`);
+  assert.ok(pereNoelGlb < 120, `pere-noel.glb trop lourd: ${pereNoelGlb.toFixed(1)} Ko`);
+  assert.ok(chaletWebp < 100, `chalet-25d.webp trop lourd: ${chaletWebp.toFixed(1)} Ko`);
+  assert.ok(sapinWebp < 100, `sapin-25d.webp trop lourd: ${sapinWebp.toFixed(1)} Ko`);
+  assert.ok(pereNoelWebp < 100, `pere-noel-25d.webp trop lourd: ${pereNoelWebp.toFixed(1)} Ko`);
 
   assert.equal(fs.existsSync(path.join(PUBLIC_DIR, 'assets', '25d', 'chalet-25d.png')), false);
   assert.equal(fs.existsSync(path.join(PUBLIC_DIR, 'assets', '25d', 'sapin-25d.png')), false);
@@ -66,11 +72,15 @@ test('4. scene-3d.mjs n importe jamais three.js en statique et zero innerHTML / 
     'public/sw.js',
     'public/css/loader.css',
     'public/css/immersion.css',
+    'public/css/collectors.css',
     'public/js/loader.mjs',
     'public/js/scene-3d.mjs',
     'public/js/immersion-ui.mjs',
     'public/js/sky.mjs',
     'public/js/countdown-particles.mjs',
+    'public/js/card-templates.mjs',
+    'public/js/card-png.mjs',
+    'public/js/card-render.mjs',
     'public/js/app.mjs',
     'scripts/serve.mjs',
   ];

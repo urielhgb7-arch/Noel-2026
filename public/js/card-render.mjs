@@ -48,14 +48,14 @@ export function drawQrToCanvas(canvas, url, targetSize = 160) {
 }
 
 /**
- * @brief Peuple la carte DOM selon le modele collector (p1..p4) et applique le theme Wrapped.
+ * @brief Peuple la carte DOM selon le modele de Noel et applique le theme Wrapped.
  * @param {{ cardEl: HTMLElement }} els References DOM de la carte.
  * @param {{ prenom: string, couleur: string, type: 'public'|'special', texte: string, signature?: string, bandeau?: string }} card Donnees validees.
  * @param {string} shareUrl Lien personnel complet ou public.
- * @param {'p1'|'p2'|'p3'|'p4'} [templateId] Modele collector actif.
+ * @param {'rouge'|'neige'|'nuit'|'signature'} [templateId] Modele de Noel actif.
  * @return {void}
  */
-export function renderCardDom(els, card, shareUrl, templateId = 'p1') {
+export function renderCardDom(els, card, shareUrl, templateId = 'rouge') {
   const theme = computeWrappedTheme(card.couleur);
   const rootStyle = document.documentElement.style;
   rootStyle.setProperty('--card-accent', theme.accent);
@@ -166,11 +166,11 @@ export function attachCardTilt(cardEl) {
  * @brief Genere une image PNG haute resolution (1080x1440) du modele collector actif avec QR code.
  * @param {{ prenom: string, couleur: string, type: 'public'|'special', texte: string, signature?: string, bandeau?: string }} card Donnees de carte.
  * @param {string} shareUrl Lien complet a encoder dans le QR code.
- * @param {'p1'|'p2'|'p3'|'p4'} [templateId] Modele collector actif.
+ * @param {'rouge'|'neige'|'nuit'|'signature'} [templateId] Modele de Noel actif.
  * @return {Promise<Blob>} Blob image/png pret a telecharger.
  * @throws {Error} Si la generation PNG echoue.
  */
-export async function renderCardToPngBlob(card, shareUrl, templateId = 'p1') {
+export async function renderCardToPngBlob(card, shareUrl, templateId = 'rouge') {
   const qrTemp = document.createElement('canvas');
   drawQrToCanvas(qrTemp, shareUrl, 196);
   return renderTemplateToPngBlob(card, qrTemp, templateId);

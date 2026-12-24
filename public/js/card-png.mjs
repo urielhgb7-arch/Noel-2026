@@ -1,7 +1,8 @@
 /**
  * @file card-png.mjs
- * @brief Export PNG haute resolution (1080x1440) des 4 modeles collectors (p1..p4)
- * avec QR code, couleur preferee et contrastes WCAG AA >= 4.5:1.
+ * @brief Export PNG haute resolution (1080x1440) des 4 modeles de cartes de Noel
+ * (Velours Rouge, Lettre d'Hiver, Nuit de Minuit, Couleur Preferee) avec QR code
+ * et word-wrap pour longs messages.
  */
 
 import { computeCollectorPalette, resolveCardHeadings, resolveMarqueeText } from './card-templates.mjs';
@@ -38,21 +39,22 @@ function wrapText(ctx, text, maxWidth) {
 }
 
 /**
- * @brief Dessine un bloc de texte ajuste automatiquement a la hauteur disponible.
+ * @brief Dessine un bloc de texte editorial ajuste automatiquement pour les longs messages.
  * @param {CanvasRenderingContext2D} ctx Contexte 2D.
  * @param {string} text Texte du message.
  * @param {{ x: number, y: number, w: number, h: number, color: string, align?: CanvasTextAlign }} box Zone de texte.
  * @return {void}
  */
 function drawFittedBody(ctx, text, box) {
-  let size = 32;
-  let lineH = 48;
+  let size = 36;
+  let lineH = 52;
   let lines = [];
-  while (size >= 20) {
-    ctx.font = `400 ${size}px "DM Sans", system-ui, sans-serif`;
+  while (size >= 17) {
+    ctx.font = `500 ${size}px "Cormorant Garamond", Georgia, serif`;
     lines = wrapText(ctx, text, box.w);
-    lineH = Math.round(size * 1.48);
-    if (lines.length * lineH <= box.h) break;
+    lineH = Math.round(size * 1.44);
+    const totalH = lines.reduce((acc, ln) => acc + (ln === '' ? Math.round(lineH * 0.45) : lineH), 0);
+    if (totalH <= box.h) break;
     size -= 2;
   }
   ctx.fillStyle = box.color;
@@ -63,7 +65,7 @@ function drawFittedBody(ctx, text, box) {
   for (const line of lines) {
     if (y + lineH > box.y + box.h) break;
     if (line === '') {
-      y += Math.round(lineH * 0.5);
+      y += Math.round(lineH * 0.45);
       continue;
     }
     ctx.fillText(line, anchorX, y);
@@ -75,20 +77,21 @@ function drawFittedBody(ctx, text, box) {
  * @brief Dessine un bandeau texte ajuste dans une ligne du PNG.
  * @param {CanvasRenderingContext2D} ctx Contexte 2D.
  * @param {string} text Texte du bandeau.
- * @param {{ x: number, y: number, w: number, color: string }} box Zone cible.
+ * @param {{ x: number, y: number, w: number, h: number, bg: string, color: string }} box Zone cible.
  * @return {void}
  */
-function drawBandeauLine(ctx, text, box) {
+function drawBandeauPill(ctx, text, box) {
   if (!text) return;
+  fillRoundRect(ctx, { x: box.x, y: box.y, w: box.w, h: box.h, r: 12 }, { fill: box.bg });
   ctx.fillStyle = box.color;
-  ctx.font = '600 18px "JetBrains Mono", ui-monospace, monospace';
+  ctx.font = '600 17px "JetBrains Mono", ui-monospace, monospace';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   let label = text.toUpperCase();
-  while (label.length > 10 && ctx.measureText(label).width > box.w) {
+  while (label.length > 10 && ctx.measureText(label).width > box.w - 32) {
     label = `${label.slice(0, -4)}...`;
   }
-  ctx.fillText(label, box.x + box.w / 2, box.y);
+  ctx.fillText(label, box.x + box.w / 2, box.y + box.h / 2);
 }
 
 /**
@@ -111,311 +114,393 @@ function fillRoundRect(ctx, rect, style) {
 }
 
 /**
- * @brief Dessine la frise ou barre 26 segments signature RGPH.
+ * @brief Dessine un embleme etoile/flocon dore centre sur (cx, cy).
  * @param {CanvasRenderingContext2D} ctx Contexte 2D.
- * @param {{ x: number, y: number, w: number, h: number, accent: string }} box Zone de la frise.
+ * @param {number} cx Centre X.
+ * @param {number} cy Centre Y.
+ * @param {number} r Rayon.
+ * @param {string} color Couleur du trace et remplissage.
  * @return {void}
  */
-function drawSpectrum26(ctx, box) {
-  const step = box.w / 26;
-  const barW = Math.max(4, step - 4);
-  for (let i = 0; i < 26; i += 1) {
-    let barColor = '#D5CCB8';
-    let bh = box.h * 0.45;
-    if (i % 5 === 0) {
-      barColor = box.accent;
-      bh = box.h;
-    } else if (i % 2 === 0) {
-      barColor = '#1D4237';
-      bh = box.h * 0.72;
-    }
-    fillRoundRect(ctx, { x: box.x + i * step, y: box.y + (box.h - bh), w: barW, h: bh, r: 3 }, { fill: barColor });
-  }
-}
-
-/**
- * @brief Dessine le modele P1 Passeport d'Hiver sur canvas 1080x1440.
- * @param {CanvasRenderingContext2D} ctx Contexte 2D.
- * @param {object} data Donnees de rendu preparees.
- * @return {void}
- */
-function drawPngP1(ctx, data) {
-  const { W, H, p, h, qr, card, marquee, sig } = data;
-  const x = 56;
-  const y = 56;
-  const w = W - 112;
-  const ch = H - 112;
-  fillRoundRect(ctx, { x, y, w, h: ch, r: 32 }, { fill: p.paper });
-
+function drawStarEmblem(ctx, cx, cy, r, color) {
   ctx.save();
-  ctx.beginPath();
-  ctx.roundRect(x, y, w, ch, 32);
-  ctx.clip();
-  ctx.fillStyle = p.accent;
-  ctx.fillRect(x, y, 88, ch);
-  ctx.translate(x + 44, y + ch / 2);
-  ctx.rotate(-Math.PI / 2);
-  ctx.fillStyle = p.accentInk;
-  ctx.font = '700 22px "JetBrains Mono", monospace';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText('MINUIT · 2026 · L\'ARCHE ÉTOILÉE', 0, 0);
-  ctx.restore();
-
-  const mx = x + 126;
-  const mw = w - 166;
-  ctx.fillStyle = p.muted;
-  ctx.font = '700 22px "JetBrains Mono", monospace';
-  ctx.textAlign = 'left';
-  ctx.fillText(h.badge.toUpperCase(), mx, y + 66);
-
-  ctx.fillStyle = p.ink;
-  ctx.font = '900 138px "Cormorant Garamond", Georgia, serif';
-  ctx.fillText('26', mx, y + 206);
-  ctx.fillStyle = p.accentSafe;
-  ctx.font = '700 50px "Cormorant Garamond", Georgia, serif';
-  ctx.fillText('/27', mx + 154, y + 206);
-
-  ctx.save();
-  ctx.translate(x + w - 134, y + 158);
-  ctx.rotate(-7 * Math.PI / 180);
-  ctx.fillStyle = p.tintBg;
-  ctx.strokeStyle = p.accentSafe;
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.arc(0, 0, 74, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-  ctx.fillStyle = p.accentSafe;
-  ctx.textAlign = 'center';
-  ctx.font = '700 18px "JetBrains Mono", monospace';
-  ctx.fillText('ARCHE', 0, -24);
-  ctx.font = '900 32px "Cormorant Garamond", serif';
-  ctx.fillText('NOËL', 0, 8);
-  ctx.font = '700 18px "JetBrains Mono", monospace';
-  ctx.fillText('2026', 0, 36);
-  ctx.restore();
-
-  ctx.fillStyle = p.ink;
-  ctx.font = '700 60px "Cormorant Garamond", Georgia, serif';
-  ctx.textAlign = 'left';
-  ctx.textBaseline = 'top';
-  ctx.fillText(h.title.slice(0, 22), mx, y + 276);
-  drawFittedBody(ctx, card.texte, { x: mx, y: y + 356, w: mw, h: 520, color: p.ink });
-
-  const perfY = y + 920;
-  ctx.strokeStyle = 'rgba(22,32,51,0.22)';
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color;
   ctx.lineWidth = 2;
-  ctx.setLineDash([10, 8]);
+  ctx.globalAlpha = 0.65;
   ctx.beginPath();
-  ctx.moveTo(x + 88, perfY);
-  ctx.lineTo(x + w, perfY);
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
   ctx.stroke();
-  ctx.setLineDash([]);
-
-  ctx.fillStyle = p.sub;
-  ctx.fillRect(x + 88, perfY + 14, w - 88, ch - (perfY - y) - 44);
-  fillRoundRect(ctx, { x: mx, y: perfY + 42, w: mw - 230, h: 178, r: 22 }, { fill: p.accent });
-  ctx.fillStyle = p.accentInk;
-  ctx.font = '700 20px "JetBrains Mono", monospace';
-  ctx.fillText('MINUIT À L\'ABRI', mx + 24, perfY + 84);
-  ctx.font = '700 34px "Cormorant Garamond", serif';
-  ctx.fillText(sig, mx + 24, perfY + 140);
-
-  ctx.drawImage(qr, x + w - 234, perfY + 42, 180, 180);
-  drawBandeauLine(ctx, marquee, { x: mx, y: perfY + 266, w: mw, color: p.ink });
-  drawSpectrum26(ctx, { x: mx, y: perfY + 308, w: mw, h: 24, accent: p.accentSafe });
-}
-
-/**
- * @brief Dessine le modele P2 Bento Tactile sur canvas 1080x1440.
- * @param {CanvasRenderingContext2D} ctx Contexte 2D.
- * @param {object} data Donnees de rendu preparees.
- * @return {void}
- */
-function drawPngP2(ctx, data) {
-  const { W, H, p, h, qr, card, marquee, sig } = data;
-  const x = 56;
-  const y = 56;
-  const w = W - 112;
-  const ch = H - 112;
-  fillRoundRect(ctx, { x, y, w, h: ch, r: 32 }, { fill: p.paper });
-
-  const ix = x + 42;
-  const iw = w - 84;
-  fillRoundRect(ctx, { x: ix, y: y + 40, w: 74, h: 58, r: 16 }, { fill: p.ink });
-  ctx.fillStyle = p.paper;
-  ctx.font = '800 30px "Cormorant Garamond", serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText('26', ix + 37, y + 69);
-  ctx.fillStyle = p.ink;
-  ctx.textAlign = 'left';
-  ctx.font = '700 32px "Cormorant Garamond", serif';
-  ctx.fillText('Minuit à l\'Abri', ix + 92, y + 69);
-
-  fillRoundRect(ctx, { x: ix, y: y + 124, w: iw, h: 240, r: 26 }, { fill: p.ink });
-  ctx.fillStyle = '#C8BEAC';
-  ctx.font = '700 20px "JetBrains Mono", monospace';
-  ctx.textBaseline = 'top';
-  ctx.fillText(h.greeting.toUpperCase(), ix + 32, y + 154);
-  ctx.fillStyle = p.paper;
-  ctx.font = '700 66px "Cormorant Garamond", serif';
-  ctx.fillText(h.title.slice(0, 21), ix + 32, y + 196);
-  for (let i = 0; i < 5; i += 1) {
-    const keyColor = i < 4 || card.type === 'special' ? '#E8BE6A' : 'rgba(246,239,226,0.22)';
-    fillRoundRect(ctx, { x: ix + 32 + i * ((iw - 88) / 5), y: y + 306, w: (iw - 110) / 5, h: 32, r: 10 }, { fill: keyColor });
+  ctx.globalAlpha = 1;
+  ctx.beginPath();
+  for (let i = 0; i < 8; i += 1) {
+    const ang = (i * Math.PI) / 4;
+    const rad = i % 2 === 0 ? r * 0.85 : r * 0.28;
+    const px = cx + Math.cos(ang - Math.PI / 2) * rad;
+    const py = cy + Math.sin(ang - Math.PI / 2) * rad;
+    if (i === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
   }
-
-  fillRoundRect(ctx, { x: ix, y: y + 394, w: iw, h: 510, r: 26 }, { fill: p.lip });
-  fillRoundRect(ctx, { x: ix, y: y + 388, w: iw, h: 506, r: 26 }, { fill: '#FFFFFF', stroke: p.ink, lineWidth: 3 });
-  drawFittedBody(ctx, card.texte, { x: ix + 34, y: y + 422, w: iw - 68, h: 438, color: p.ink });
-
-  fillRoundRect(ctx, { x: ix, y: y + 932, w: iw - 246, h: 216, r: 26 }, { fill: p.lip });
-  fillRoundRect(ctx, { x: ix, y: y + 924, w: iw - 246, h: 214, r: 26 }, { fill: p.accent });
-  ctx.fillStyle = p.accentInk;
-  ctx.font = '700 18px "JetBrains Mono", monospace';
-  ctx.fillText(`SIGNATURE · ${h.badge.toUpperCase()}`, ix + 28, y + 954);
-  ctx.font = '700 34px "Cormorant Garamond", serif';
-  ctx.fillText(sig, ix + 28, y + 1006);
-
-  fillRoundRect(ctx, { x: ix + iw - 224, y: y + 924, w: 224, h: 214, r: 26 }, { fill: p.sub, stroke: p.ink, lineWidth: 3 });
-  ctx.drawImage(qr, ix + iw - 200, y + 944, 176, 176);
-
-  fillRoundRect(ctx, { x: ix, y: y + 1172, w: iw, h: 96, r: 20 }, { fill: p.sub });
-  drawBandeauLine(ctx, marquee || 'Joyeux Noël 2026 · Minuit à l\'Abri', { x: ix + 20, y: y + 1220, w: iw - 40, color: p.ink });
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
 }
 
 /**
- * @brief Dessine le modele P3 Bento Grid Chic sur canvas 1080x1440.
+ * @brief Dessine le pied de carte commun avec signature et QR code sur cartouche ivoire.
  * @param {CanvasRenderingContext2D} ctx Contexte 2D.
- * @param {object} data Donnees de rendu preparees.
+ * @param {{ x: number, y: number, w: number, sig: string, qr: HTMLCanvasElement, titleColor: string, mutedColor: string, lineColor: string }} opts Parametres.
  * @return {void}
  */
-function drawPngP3(ctx, data) {
-  const { W, H, p, h, qr, card, marquee, sig } = data;
-  const x = 56;
-  const y = 56;
-  const w = W - 112;
-  const ch = H - 112;
-  fillRoundRect(ctx, { x, y, w, h: ch, r: 32 }, { fill: p.paper });
+function drawPngFooter(ctx, opts) {
+  ctx.strokeStyle = opts.lineColor;
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(opts.x, opts.y);
+  ctx.lineTo(opts.x + opts.w, opts.y);
+  ctx.stroke();
 
-  const ix = x + 44;
-  const iw = w - 88;
-  ctx.fillStyle = p.ink;
-  ctx.font = '700 34px "Cormorant Garamond", serif';
   ctx.textAlign = 'left';
   ctx.textBaseline = 'top';
-  ctx.fillText('Minuit à l\'Abri · 25 Décembre 2026', ix, y + 48);
-
-  const halfW = (iw - 24) * 0.56;
-  const rightW = iw - 24 - halfW;
-  fillRoundRect(ctx, { x: ix, y: y + 114, w: halfW, h: 250, r: 26 }, { fill: '#FFFFFF', stroke: 'rgba(22,32,51,0.22)', lineWidth: 2 });
-  ctx.fillStyle = p.muted;
+  ctx.fillStyle = opts.mutedColor;
   ctx.font = '700 18px "JetBrains Mono", monospace';
-  ctx.fillText(h.greeting.toUpperCase(), ix + 28, y + 142);
-  ctx.fillStyle = p.ink;
-  ctx.font = '700 58px "Cormorant Garamond", serif';
-  ctx.fillText(h.title.slice(0, 15), ix + 28, y + 184);
-  for (let i = 0; i < 5; i += 1) {
-    const bh = 18 + i * 10;
-    fillRoundRect(ctx, { x: ix + 28 + i * 64, y: y + 332 - bh, w: 50, h: bh, r: 6 }, { fill: p.accentSafe });
-  }
+  ctx.fillText("MINUIT À L'ABRI · 2026", opts.x, opts.y + 38);
 
-  fillRoundRect(ctx, { x: ix + halfW + 24, y: y + 114, w: rightW, h: 250, r: 26 }, { fill: p.accent });
-  ctx.fillStyle = p.accentInk;
-  ctx.font = '800 52px "Cormorant Garamond", serif';
-  ctx.fillText('2026', ix + halfW + 52, y + 150);
-  ctx.font = '600 22px "DM Sans", sans-serif';
-  ctx.fillText(sig.slice(0, 24), ix + halfW + 52, y + 230);
-  ctx.font = '700 16px "JetBrains Mono", monospace';
-  ctx.fillText(h.badge.toUpperCase(), ix + halfW + 52, y + 314);
+  ctx.fillStyle = opts.titleColor;
+  ctx.font = '700 32px "Cormorant Garamond", Georgia, serif';
+  ctx.fillText(opts.sig.slice(0, 34), opts.x, opts.y + 72);
 
-  fillRoundRect(ctx, { x: ix, y: y + 394, w: iw, h: 548, r: 26 }, { fill: p.tintBg, stroke: p.accentSafe, lineWidth: 2.5 });
-  drawFittedBody(ctx, card.texte, { x: ix + 34, y: y + 430, w: iw - 68, h: 476, color: p.ink });
-
-  fillRoundRect(ctx, { x: ix, y: y + 972, w: iw, h: 290, r: 26 }, { fill: p.sub });
-  ctx.drawImage(qr, ix + 30, y + 1004, 184, 184);
-  ctx.fillStyle = p.ink;
-  ctx.font = '700 28px "Cormorant Garamond", serif';
-  ctx.fillText('Scanner pour rouvrir cette carte', ix + 244, y + 1038);
-  drawBandeauLine(ctx, marquee || 'L\'Arche Étoilée · Minuit à l\'Abri', { x: ix + 240, y: y + 1126, w: iw - 270, color: p.accentSafe });
-  drawSpectrum26(ctx, { x: ix + 30, y: y + 1212, w: iw - 60, h: 24, accent: p.accentSafe });
+  fillRoundRect(
+    ctx,
+    { x: opts.x + opts.w - 178, y: opts.y + 20, w: 178, h: 178, r: 16 },
+    { fill: '#FFFDF9', stroke: 'rgba(22,32,51,0.14)', lineWidth: 1.5 }
+  );
+  ctx.drawImage(opts.qr, opts.x + opts.w - 166, opts.y + 32, 154, 154);
 }
 
 /**
- * @brief Dessine le modele P4 Attestation Numerotee sur canvas 1080x1440.
+ * @brief Dessine le modele Velours Rouge sur canvas 1080x1440.
  * @param {CanvasRenderingContext2D} ctx Contexte 2D.
- * @param {object} data Donnees de rendu preparees.
+ * @param {object} data Donnees preparees.
  * @return {void}
  */
-function drawPngP4(ctx, data) {
-  const { W, H, p, h, qr, card, marquee, sig } = data;
-  const x = 56;
-  const y = 56;
-  const w = W - 112;
-  const ch = H - 112;
-  fillRoundRect(ctx, { x, y, w, h: ch, r: 32 }, { fill: p.paper });
-  ctx.strokeStyle = 'rgba(22,32,51,0.28)';
+function drawPngRouge(ctx, data) {
+  const { W, H, h, qr, card, marquee, sig } = data;
+  const grad = ctx.createLinearGradient(0, 0, 0, H);
+  grad.addColorStop(0, '#9E1B24');
+  grad.addColorStop(1, '#5C0B14');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, W, H);
+
+  // Double filet dore
+  ctx.strokeStyle = '#E8BE6A';
   ctx.lineWidth = 2.5;
   ctx.beginPath();
-  ctx.roundRect(x + 28, y + 28, w - 56, ch - 56, 22);
+  ctx.roundRect(42, 42, W - 84, H - 84, 28);
   ctx.stroke();
-
-  const ix = x + 64;
-  const iw = w - 128;
-  fillRoundRect(ctx, { x: ix, y: y + 60, w: 196, h: 48, r: 12 }, { fill: p.accent });
-  ctx.fillStyle = p.accentInk;
-  ctx.font = '700 22px "JetBrains Mono", monospace';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText('NOEL-2026', ix + 98, y + 84);
-
-  ctx.fillStyle = p.ink;
-  ctx.textAlign = 'right';
-  ctx.font = '700 20px "JetBrains Mono", monospace';
-  ctx.fillText(`MINUIT À L'ABRI · ${h.badge.toUpperCase()}`, ix + iw, y + 84);
-
-  ctx.textAlign = 'center';
-  ctx.fillStyle = p.accentSafe;
-  ctx.font = 'italic 600 42px "Cormorant Garamond", serif';
-  ctx.fillText(h.greeting, W / 2, y + 178);
-  ctx.fillStyle = p.ink;
-  ctx.font = '900 120px "Cormorant Garamond", serif';
-  ctx.fillText('26 ✦', W / 2, y + 272);
-  ctx.font = '700 64px "Cormorant Garamond", serif';
-  ctx.fillText(h.title.slice(0, 22), W / 2, y + 368);
-
-  drawFittedBody(ctx, card.texte, { x: ix + 16, y: y + 436, w: iw - 32, h: 460, color: p.ink, align: 'center' });
-
-  ctx.strokeStyle = 'rgba(22,32,51,0.2)';
-  ctx.lineWidth = 2;
+  ctx.lineWidth = 1;
+  ctx.strokeStyle = 'rgba(232, 190, 106, 0.55)';
   ctx.beginPath();
-  ctx.moveTo(ix, y + 932);
-  ctx.lineTo(ix + iw, y + 932);
+  ctx.roundRect(56, 56, W - 112, H - 112, 20);
   ctx.stroke();
-  ctx.textAlign = 'left';
-  ctx.fillStyle = p.muted;
-  ctx.font = '700 18px "JetBrains Mono", monospace';
-  ctx.fillText('SIGNATURE', ix, y + 984);
-  ctx.fillStyle = p.ink;
-  ctx.font = '700 32px "Cormorant Garamond", serif';
-  ctx.fillText(sig, ix, y + 1028);
-  ctx.drawImage(qr, ix + iw - 180, y + 954, 180, 180);
 
-  drawBandeauLine(ctx, marquee || 'Joyeux Noël 2026 · Minuit à l\'Abri', { x: ix, y: y + 1188, w: iw, color: p.accentSafe });
-  drawSpectrum26(ctx, { x: ix, y: y + 1232, w: iw, h: 32, accent: p.accentSafe });
+  const ix = 96;
+  const iw = W - 192;
+  ctx.fillStyle = '#F6DFAA';
+  ctx.font = '700 20px "JetBrains Mono", monospace';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'top';
+  ctx.fillText(h.badge.toUpperCase(), ix, 92);
+  ctx.textAlign = 'right';
+  ctx.fillText('25 DÉC', ix + iw, 92);
+
+  drawStarEmblem(ctx, W / 2, 160, 32, '#E8BE6A');
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#F5D993';
+  ctx.font = 'italic 600 38px "Cormorant Garamond", Georgia, serif';
+  ctx.fillText(h.greeting, W / 2, 212);
+
+  ctx.fillStyle = '#FFFDF9';
+  ctx.font = '700 68px "Cormorant Garamond", Georgia, serif';
+  ctx.fillText(h.title.slice(0, 24), W / 2, 260);
+
+  ctx.fillStyle = '#E8BE6A';
+  ctx.fillRect(W / 2 - 64, 356, 128, 2);
+
+  const bodyH = marquee ? 630 : 700;
+  drawFittedBody(ctx, card.texte, { x: ix, y: 392, w: iw, h: bodyH, color: '#FFFDF9' });
+
+  const footY = marquee ? 1058 : 1122;
+  drawPngFooter(ctx, {
+    x: ix,
+    y: footY,
+    w: iw,
+    sig,
+    qr,
+    titleColor: '#FFFDF9',
+    mutedColor: '#F5D993',
+    lineColor: 'rgba(232, 190, 106, 0.42)',
+  });
+
+  if (marquee) {
+    drawBandeauPill(ctx, marquee, {
+      x: ix,
+      y: 1292,
+      w: iw,
+      h: 58,
+      bg: '#43070D',
+      color: '#F5D993',
+    });
+  }
 }
 
 /**
- * @brief Genere un PNG 1080x1440 du modele collector selectionne (p1..p4) avec QR code.
+ * @brief Dessine le modele Lettre d'Hiver (blanc neige + bordure postale) sur canvas 1080x1440.
+ * @param {CanvasRenderingContext2D} ctx Contexte 2D.
+ * @param {object} data Donnees preparees.
+ * @return {void}
+ */
+function drawPngNeige(ctx, data) {
+  const { W, H, h, qr, card, marquee, sig } = data;
+  ctx.fillStyle = '#FFFDF9';
+  ctx.fillRect(0, 0, W, H);
+
+  // Bordure postale rouge / sapin / or
+  const stripes = ['#9E1B24', '#164234', '#E8BE6A'];
+  const segW = 48;
+  for (let x = 28; x < W - 28; x += segW) {
+    const col = stripes[Math.floor((x - 28) / segW) % 3];
+    ctx.fillStyle = col;
+    ctx.fillRect(x, 28, Math.min(34, W - 28 - x), 10);
+    ctx.fillRect(x, H - 38, Math.min(34, W - 28 - x), 10);
+  }
+  for (let y = 28; y < H - 28; y += segW) {
+    const col = stripes[Math.floor((y - 28) / segW) % 3];
+    ctx.fillStyle = col;
+    ctx.fillRect(28, y, 10, Math.min(34, H - 28 - y));
+    ctx.fillRect(W - 38, y, 10, Math.min(34, H - 28 - y));
+  }
+
+  ctx.strokeStyle = 'rgba(22, 32, 51, 0.16)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(58, 58, W - 116, H - 116, 18);
+  ctx.stroke();
+
+  const ix = 96;
+  const iw = W - 192;
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'top';
+  ctx.fillStyle = '#9E1B24';
+  ctx.font = '700 20px "JetBrains Mono", monospace';
+  ctx.fillText(h.badge.toUpperCase(), ix, 96);
+
+  ctx.fillStyle = '#164234';
+  ctx.font = 'italic 600 38px "Cormorant Garamond", Georgia, serif';
+  ctx.fillText(h.greeting, ix, 134);
+
+  ctx.fillStyle = '#162033';
+  ctx.font = '700 66px "Cormorant Garamond", Georgia, serif';
+  ctx.fillText(h.title.slice(0, 18), ix, 184);
+
+  // Timbre Pole Nord
+  fillRoundRect(
+    ctx,
+    { x: ix + iw - 156, y: 94, w: 156, h: 170, r: 12 },
+    { fill: '#FFF7EA', stroke: '#9E1B24', lineWidth: 3 }
+  );
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#9E1B24';
+  ctx.font = '700 18px "JetBrains Mono", monospace';
+  ctx.fillText('PÔLE NORD', ix + iw - 78, 122);
+  ctx.fillStyle = '#E8BE6A';
+  ctx.font = '700 42px "Cormorant Garamond", serif';
+  ctx.fillText('✦', ix + iw - 78, 152);
+  ctx.fillStyle = '#164234';
+  ctx.font = '700 20px "JetBrains Mono", monospace';
+  ctx.fillText('NOËL', ix + iw - 78, 218);
+
+  ctx.strokeStyle = 'rgba(158, 27, 36, 0.35)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(ix, 294);
+  ctx.lineTo(ix + iw, 294);
+  ctx.stroke();
+
+  const bodyH = marquee ? 680 : 750;
+  drawFittedBody(ctx, card.texte, { x: ix, y: 332, w: iw, h: bodyH, color: '#162033' });
+
+  const footY = marquee ? 1054 : 1120;
+  drawPngFooter(ctx, {
+    x: ix,
+    y: footY,
+    w: iw,
+    sig,
+    qr,
+    titleColor: '#162033',
+    mutedColor: '#9E1B24',
+    lineColor: 'rgba(22, 32, 51, 0.18)',
+  });
+
+  if (marquee) {
+    drawBandeauPill(ctx, marquee, {
+      x: ix,
+      y: 1290,
+      w: iw,
+      h: 58,
+      bg: '#164234',
+      color: '#FFFDF9',
+    });
+  }
+}
+
+/**
+ * @brief Dessine le modele Nuit de Minuit sur canvas 1080x1440.
+ * @param {CanvasRenderingContext2D} ctx Contexte 2D.
+ * @param {object} data Donnees preparees.
+ * @return {void}
+ */
+function drawPngNuit(ctx, data) {
+  const { W, H, h, qr, card, marquee, sig } = data;
+  ctx.fillStyle = '#0E1728';
+  ctx.fillRect(0, 0, W, H);
+
+  const halo = ctx.createRadialGradient(W / 2, H * 0.25, 40, W / 2, H * 0.3, 620);
+  halo.addColorStop(0, 'rgba(22, 66, 52, 0.65)');
+  halo.addColorStop(1, 'rgba(14, 23, 40, 0)');
+  ctx.fillStyle = halo;
+  ctx.fillRect(0, 0, W, H);
+
+  ctx.strokeStyle = '#E8BE6A';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(46, 46, W - 92, H - 92, 26);
+  ctx.stroke();
+
+  const ix = 96;
+  const iw = W - 192;
+  ctx.fillStyle = '#E8BE6A';
+  ctx.font = '700 20px "JetBrains Mono", monospace';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'top';
+  ctx.fillText(h.badge.toUpperCase(), ix, 92);
+  ctx.textAlign = 'right';
+  ctx.fillText('MINUIT', ix + iw, 92);
+
+  drawStarEmblem(ctx, W / 2, 160, 32, '#E8BE6A');
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#E8BE6A';
+  ctx.font = 'italic 600 38px "Cormorant Garamond", Georgia, serif';
+  ctx.fillText(h.greeting, W / 2, 212);
+
+  ctx.fillStyle = '#FFFDF9';
+  ctx.font = '700 68px "Cormorant Garamond", Georgia, serif';
+  ctx.fillText(h.title.slice(0, 24), W / 2, 260);
+
+  ctx.fillStyle = '#E8BE6A';
+  ctx.fillRect(W / 2 - 64, 356, 128, 2);
+
+  const bodyH = marquee ? 630 : 700;
+  drawFittedBody(ctx, card.texte, { x: ix, y: 392, w: iw, h: bodyH, color: '#FFFDF9' });
+
+  const footY = marquee ? 1058 : 1122;
+  drawPngFooter(ctx, {
+    x: ix,
+    y: footY,
+    w: iw,
+    sig,
+    qr,
+    titleColor: '#FFFDF9',
+    mutedColor: '#E8BE6A',
+    lineColor: 'rgba(232, 190, 106, 0.36)',
+  });
+
+  if (marquee) {
+    drawBandeauPill(ctx, marquee, {
+      x: ix,
+      y: 1292,
+      w: iw,
+      h: 58,
+      bg: '#164234',
+      color: '#FFFDF9',
+    });
+  }
+}
+
+/**
+ * @brief Dessine le modele Couleur Preferee sur canvas 1080x1440.
+ * @param {CanvasRenderingContext2D} ctx Contexte 2D.
+ * @param {object} data Donnees preparees.
+ * @return {void}
+ */
+function drawPngSignature(ctx, data) {
+  const { W, H, p, h, qr, card, marquee, sig } = data;
+  ctx.fillStyle = '#FFFDF9';
+  ctx.fillRect(0, 0, W, H);
+
+  fillRoundRect(ctx, { x: 48, y: 48, w: W - 96, h: 274, r: 24 }, { fill: p.accent, stroke: '#E8BE6A', lineWidth: 2.5 });
+  const ix = 92;
+  const iw = W - 184;
+
+  ctx.fillStyle = p.accentInk;
+  ctx.font = '700 20px "JetBrains Mono", monospace';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'top';
+  ctx.fillText(h.badge.toUpperCase(), ix, 84);
+  ctx.textAlign = 'right';
+  ctx.fillText(p.accent, ix + iw, 84);
+
+  ctx.textAlign = 'left';
+  ctx.font = 'italic 600 38px "Cormorant Garamond", Georgia, serif';
+  ctx.fillText(h.greeting, ix, 134);
+
+  ctx.font = '700 66px "Cormorant Garamond", Georgia, serif';
+  ctx.fillText(h.title.slice(0, 22), ix, 186);
+
+  ctx.strokeStyle = '#E8BE6A';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(48, 344, W - 96, H - 392, 24);
+  ctx.stroke();
+
+  const bodyH = marquee ? 635 : 705;
+  drawFittedBody(ctx, card.texte, { x: ix, y: 382, w: iw, h: bodyH, color: '#162033' });
+
+  const footY = marquee ? 1054 : 1120;
+  drawPngFooter(ctx, {
+    x: ix,
+    y: footY,
+    w: iw,
+    sig,
+    qr,
+    titleColor: '#162033',
+    mutedColor: p.accentSafe,
+    lineColor: 'rgba(22, 32, 51, 0.16)',
+  });
+
+  if (marquee) {
+    drawBandeauPill(ctx, marquee, {
+      x: ix,
+      y: 1290,
+      w: iw,
+      h: 58,
+      bg: p.accent,
+      color: p.accentInk,
+    });
+  }
+}
+
+/**
+ * @brief Genere un PNG 1080x1440 du modele de Noel selectionne avec QR code.
  * @param {{ prenom: string, couleur: string, type: 'public'|'special', texte: string, signature?: string, bandeau?: string }} card Donnees de carte.
  * @param {HTMLCanvasElement} qrCanvas Canvas contenant deja le QR code.
- * @param {'p1'|'p2'|'p3'|'p4'} templateId Modele actif.
+ * @param {'rouge'|'neige'|'nuit'|'signature'} [templateId] Modele actif.
  * @return {Promise<Blob>} Blob PNG pret au telechargement.
- * @throws {Error} Si le contexte 2D ou la conversion Blob echoue.
+ * @throws {Error} Si la generation PNG echoue.
  */
-export async function renderTemplateToPngBlob(card, qrCanvas, templateId = 'p1') {
+export async function renderTemplateToPngBlob(card, qrCanvas, templateId = 'rouge') {
   if (document.fonts?.ready) await document.fonts.ready;
   const W = 1080;
   const H = 1440;
@@ -425,20 +510,26 @@ export async function renderTemplateToPngBlob(card, qrCanvas, templateId = 'p1')
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('Canvas 2D indisponible');
 
-  ctx.fillStyle = '#0E1728';
-  ctx.fillRect(0, 0, W, H);
+  const isAnonPublic = card.type === 'public' && (!card.prenom || card.prenom.trim() === '');
+  const sigHex = isAnonPublic ? '#9E1B24' : card.couleur;
+
   const data = {
     W,
     H,
     card,
     qr: qrCanvas,
-    p: computeCollectorPalette(card.couleur),
+    p: computeCollectorPalette(sigHex),
     h: resolveCardHeadings(card),
     marquee: resolveMarqueeText(card),
     sig: card.signature ?? '25 décembre 2026',
   };
-  const drawers = { p1: drawPngP1, p2: drawPngP2, p3: drawPngP3, p4: drawPngP4 };
-  (drawers[templateId] ?? drawPngP1)(ctx, data);
+  const drawers = {
+    rouge: drawPngRouge,
+    neige: drawPngNeige,
+    nuit: drawPngNuit,
+    signature: drawPngSignature,
+  };
+  (drawers[templateId] ?? drawPngRouge)(ctx, data);
 
   return new Promise((resolve, reject) => {
     canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('Export PNG impossible'))), 'image/png');

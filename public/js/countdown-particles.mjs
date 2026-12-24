@@ -47,10 +47,10 @@ function computeLayout(targetMs, width, height) {
   }
 
   const fs = parts.length === 4
-    ? Math.min(126, width * 0.16, height * 0.6)
-    : Math.min(144, width * 0.21, height * 0.68);
-  const xs = parts.length === 4 ? [0.14, 0.38, 0.62, 0.86] : [0.19, 0.5, 0.81];
-  const centers = xs.map((rx) => ({ x: width * rx, y: height * 0.44 }));
+    ? Math.min(114, width * 0.145, height * 0.54)
+    : Math.min(134, width * 0.19, height * 0.62);
+  const xs = parts.length === 4 ? [0.15, 0.385, 0.615, 0.85] : [0.19, 0.5, 0.81];
+  const centers = xs.map((rx) => ({ x: width * rx, y: height * 0.40 }));
   return { parts, centers, fontSize: fs, step };
 }
 
@@ -146,11 +146,11 @@ function sampleAllDigits(state) {
   });
   state.particles = next;
   const labelOffset = layout.parts.length === 4 && state.w < 480
-    ? layout.fontSize * 0.62
-    : Math.min(72, layout.fontSize * 0.58);
+    ? layout.fontSize * 0.60
+    : Math.min(64, layout.fontSize * 0.56);
   state.labels = layout.parts.map((p, i) => ({
     x: layout.centers[i].x,
-    y: layout.centers[i].y + labelOffset,
+    y: Math.min(state.h - 12, layout.centers[i].y + labelOffset),
     text: p.lbl,
     isSec: p.isSec,
   }));

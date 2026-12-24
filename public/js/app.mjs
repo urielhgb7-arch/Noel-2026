@@ -11,7 +11,7 @@ import { attachCardTilt, renderCardDom, renderCardToPngBlob } from './card-rende
 import { decryptCardPayload, parseFragmentLink } from './crypto.mjs';
 import { initImmersionLayer } from './immersion-ui.mjs';
 import { runGarlandLoader } from './loader.mjs';
-import { mountHybridScenes, preloadSceneAssets } from './scene-3d.mjs';
+import { mountHybridScenes, preloadSceneAssets, shouldUseWebGL } from './scene-3d.mjs';
 import { createSkyEngine } from './sky.mjs';
 import { createWrappedController } from './wrapped.mjs';
 
@@ -163,6 +163,7 @@ async function bootstrap() {
   function setActiveScreen(nextScreen) {
     activeScreen = nextScreen;
     stageEl.dataset.screen = nextScreen;
+    document.body.dataset.screen = nextScreen;
     const map = { countdown: countdownScreen, midnight: midnightScreen, card: cardScreen };
     for (const [key, node] of Object.entries(map)) {
       const isActive = key === nextScreen;
@@ -258,8 +259,22 @@ async function bootstrap() {
     trailRaf = window.requestAnimationFrame(step);
   }
 
+  const useWebGL = shouldUseWebGL();
+  let applyChaletZoom = /** @type {(progress: number) => void} */ (() => {});
+  let hybridScenes = /** @type {ReturnType<typeof mountHybridScenes>|null} */ (null);
+
   /**
-   * @brief Declenche la choregraphie de minuit (traineau, cadeaux cheminee, porte 3D, sapin, cadeaux).
+   * @brief Met a jour la phase cinematographique de minuit (DOM + scene 3D).
+   * @param {string} phase Phase courante.
+   * @return {void}
+   */
+  function setMidnightPhase(phase) {
+    midnightScreen.dataset.phase = phase;
+    hybridScenes?.setMidnightPhase(phase);
+  }
+
+  /**
+   * @brief Declenche la choregraphie de minuit (Pere Noel lune, cheminee+fumee, interieur sapin, cadeaux).
    * @param {boolean} isPreview Indique un apercu anticipe.
    * @return {void}
    */
@@ -272,50 +287,52 @@ async function bootstrap() {
     setActiveScreen('midnight');
     announce(
       isPreview
-        ? 'Aperçu de minuit lancé : le traîneau passe, les cadeaux tombent dans la cheminée et la porte s\'ouvre.'
+        ? 'Aperçu de minuit lancé : le traîneau passe, les cadeaux tombent dans la cheminée et le chalet s\'ouvre.'
         : 'Minuit ! Joyeux Noël. Un cadeau t\'attend.'
     );
 
     if (reducedMotion) {
-      midnightScreen.dataset.phase = 'ready';
+      setMidnightPhase('ready');
       return;
     }
 
-    midnightScreen.dataset.phase = 'rising';
+    setMidnightPhase('rising');
     sequenceTimers.push(
       window.setTimeout(() => {
-        midnightScreen.dataset.phase = 'sleigh';
-        trackSleighTrail(2900);
-      }, 400)
+        setMidnightPhase('sleigh');
+        if (!useWebGL) trackSleighTrail(2900);
+      }, 350)
     );
     sequenceTimers.push(
       window.setTimeout(() => {
-        midnightScreen.dataset.phase = 'chimney';
-        const rect = midnightChimney?.getBoundingClientRect();
-        if (rect && rect.width > 0) {
-          sky.emitGoldTrail(rect.left + rect.width * 0.5, rect.top, 22);
+        setMidnightPhase('chimney');
+        if (!useWebGL) {
+          const rect = midnightChimney?.getBoundingClientRect();
+          if (rect && rect.width > 0) {
+            sky.emitGoldTrail(rect.left + rect.width * 0.5, rect.top, 22);
+          }
         }
-      }, 1550)
+      }, 3150)
     );
     sequenceTimers.push(
       window.setTimeout(() => {
-        midnightScreen.dataset.phase = 'door';
-      }, 2750)
+        setMidnightPhase('door');
+      }, 4650)
     );
     sequenceTimers.push(
       window.setTimeout(() => {
-        midnightScreen.dataset.phase = 'tree';
-      }, 3550)
+        setMidnightPhase('tree');
+      }, 5300)
     );
     sequenceTimers.push(
       window.setTimeout(() => {
-        midnightScreen.dataset.phase = 'gifts';
-      }, 4300)
+        setMidnightPhase('gifts');
+      }, 6050)
     );
     sequenceTimers.push(
       window.setTimeout(() => {
-        midnightScreen.dataset.phase = 'ready';
-      }, 4950)
+        setMidnightPhase('ready');
+      }, 6650)
     );
   }
 
@@ -339,10 +356,15 @@ async function bootstrap() {
     }
 
     midnightScreen.classList.add('is-opening-gift');
+    hybridScenes?.triggerGiftOpen();
     if (target) {
       target.classList.add('is-open');
       const rect = target.getBoundingClientRect();
-      sky.emitGoldTrail(rect.left + rect.width / 2, rect.top + rect.height * 0.25, 36);
+      if (rect.width > 0) {
+        sky.emitGoldTrail(rect.left + rect.width / 2, rect.top + rect.height * 0.25, 36);
+      } else {
+        sky.emitGoldTrail(window.innerWidth * 0.5, window.innerHeight * 0.65, 36);
+      }
     }
     sequenceTimers.push(
       window.setTimeout(() => {
@@ -375,25 +397,28 @@ async function bootstrap() {
     errorBanner.hidden = resolved.status !== 'error';
   }
 
-  let applyChaletZoom = /** @type {(progress: number) => void} */ (() => {});
-
   const immersion = initImmersionLayer({
     targetDate: TARGET_MIDNIGHT,
     countdownScreen,
+    useWebGL,
     isCountdownActive: () => activeScreen === 'countdown',
     onChaletZoom: (progress) => applyChaletZoom(progress),
     onSnowHit: () => ambience.playSnowChime(),
     onSelectTemplate: (templateId) => {
       renderCardDom({ cardEl }, currentCard, currentShareUrl, templateId);
-      announce(`Modèle ${templateId.toUpperCase()} affiché.`);
+      announce(`Style ${templateId} affiché.`);
     },
   });
 
-  const hybridScenes = mountHybridScenes({
+  hybridScenes = mountHybridScenes({
     countdownScreen,
     midnightScreen,
     isCountdownActive: () => activeScreen === 'countdown',
     isMidnightActive: () => activeScreen === 'midnight',
+    isCardActive: () => activeScreen === 'card',
+    onSnowHit: () => ambience.playSnowChime(),
+    onOpenGift: () => openGiftAndRevealCard(null),
+    emitGoldTrail: (x, y, count) => sky.emitGoldTrail(x, y, count),
   });
   applyChaletZoom = hybridScenes.setChaletZoom;
 
@@ -464,12 +489,13 @@ async function bootstrap() {
   btnBackCountdown?.addEventListener('click', () => {
     clearSequenceTimers();
     sky.setSnowIntensity(1);
+    setMidnightPhase('idle');
     updateCountdown();
     setActiveScreen('countdown');
   });
   btnBackScene?.addEventListener('click', () => {
     wrapped.stop();
-    midnightScreen.dataset.phase = 'ready';
+    setMidnightPhase('ready');
     midnightScreen.classList.remove('is-opening-gift');
     for (const btn of giftButtons) btn.classList.remove('is-open');
     setActiveScreen('midnight');

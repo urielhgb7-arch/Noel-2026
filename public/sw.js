@@ -1,11 +1,11 @@
 /**
  * @file sw.js
- * @brief Service Worker hors-ligne pour Minuit a l'Abri (version noel-2026-v1).
+ * @brief Service Worker hors-ligne pour Minuit a l'Abri (version noel-2026-v2).
  * Pre-cache le shell leger (WebP 2.5D + modules applicatifs sans three.js ni .glb)
  * et met en cache dynamiquement les modeles 3D, pistes audio et cartes chiffrees.
  */
 
-const CACHE_VERSION = 'noel-2026-v1';
+const CACHE_VERSION = 'noel-2026-v2';
 const CACHE_SHELL = `${CACHE_VERSION}-shell`;
 const CACHE_MEDIA = `${CACHE_VERSION}-media`;
 const CACHE_CARDS = `${CACHE_VERSION}-cards`;
@@ -42,6 +42,7 @@ const SHELL_URLS = [
   '/js/vendor/qrcode.mjs',
   '/assets/25d/chalet-25d.webp',
   '/assets/25d/sapin-25d.webp',
+  '/assets/25d/pere-noel-25d.webp',
   '/audio/manifest.json',
 ];
 

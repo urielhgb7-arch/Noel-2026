@@ -38,51 +38,72 @@ function buildObstacles(width, height) {
  * @return {void}
  */
 function drawMiniTree(ctx, s) {
-  ctx.fillStyle = '#4A2C1D';
+  ctx.fillStyle = '#4A2516';
   ctx.fillRect(-3 * s, -8 * s, 6 * s, 8 * s);
-  ctx.fillStyle = '#1D4237';
-  ctx.strokeStyle = '#ECE2CE';
-  ctx.lineWidth = 1.4;
+  ctx.fillStyle = '#1D5C43';
+  ctx.strokeStyle = '#F5F8FC';
+  ctx.lineWidth = 1.6;
   ctx.beginPath();
   ctx.moveTo(0, -44 * s);
-  ctx.lineTo(-15 * s, -8 * s);
-  ctx.lineTo(15 * s, -8 * s);
+  ctx.lineTo(-16 * s, -8 * s);
+  ctx.lineTo(16 * s, -8 * s);
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
-  ctx.fillStyle = '#E8BE6A';
+  ctx.fillStyle = '#C82333';
   ctx.beginPath();
-  ctx.arc(0, -44 * s, 2.6 * s, 0, Math.PI * 2);
+  ctx.arc(-4 * s, -18 * s, 2.2 * s, 0, Math.PI * 2);
+  ctx.arc(5 * s, -24 * s, 2.2 * s, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#F0C66B';
+  ctx.beginPath();
+  ctx.arc(0, -44 * s, 2.8 * s, 0, Math.PI * 2);
   ctx.fill();
 }
 
 /**
- * @brief Dessine un petit bonhomme de neige avec echarpe.
+ * @brief Dessine un bonhomme de neige festif avec bonnet rouge et echarpe vert sapin.
  * @param {CanvasRenderingContext2D} ctx Contexte 2D.
  * @param {number} s Facteur d'echelle.
  * @return {void}
  */
 function drawSnowman(ctx, s) {
-  ctx.fillStyle = '#F6EFE2';
-  ctx.strokeStyle = '#162033';
+  ctx.fillStyle = '#F5F8FC';
+  ctx.strokeStyle = 'rgba(22, 32, 51, 0.35)';
   ctx.lineWidth = 1;
   ctx.beginPath();
   ctx.arc(0, -12 * s, 11 * s, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
   ctx.beginPath();
-  ctx.arc(0, -28 * s, 7.5 * s, 0, Math.PI * 2);
+  ctx.arc(0, -28 * s, 7.6 * s, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
-  ctx.fillStyle = '#9E4A24';
-  ctx.fillRect(-8 * s, -22 * s, 16 * s, 3.6 * s);
+  // Echarpe vert sapin
+  ctx.fillStyle = '#1B5E3F';
+  ctx.fillRect(-8 * s, -22 * s, 16 * s, 3.8 * s);
+  // Bonnet du Pere Noel rouge + pompon blanc
+  ctx.fillStyle = '#B9232E';
   ctx.beginPath();
-  ctx.moveTo(0, -28 * s);
-  ctx.lineTo(7 * s, -26.5 * s);
-  ctx.lineTo(0, -25 * s);
+  ctx.moveTo(-7.5 * s, -34 * s);
+  ctx.lineTo(0, -45 * s);
+  ctx.lineTo(7.5 * s, -34 * s);
   ctx.closePath();
   ctx.fill();
-  ctx.fillStyle = '#162033';
+  ctx.fillStyle = '#FFFDF9';
+  ctx.fillRect(-8 * s, -35.5 * s, 16 * s, 3 * s);
+  ctx.beginPath();
+  ctx.arc(0, -46 * s, 2.6 * s, 0, Math.PI * 2);
+  ctx.fill();
+  // Nez carotte orange
+  ctx.fillStyle = '#EB6B1F';
+  ctx.beginPath();
+  ctx.moveTo(0, -28.5 * s);
+  ctx.lineTo(7.5 * s, -27 * s);
+  ctx.lineTo(0, -25.5 * s);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = '#181C24';
   ctx.beginPath();
   ctx.arc(-2.6 * s, -30 * s, 1.2 * s, 0, Math.PI * 2);
   ctx.arc(2.6 * s, -30 * s, 1.2 * s, 0, Math.PI * 2);
@@ -96,17 +117,17 @@ function drawSnowman(ctx, s) {
  * @return {void}
  */
 function drawGiftPile(ctx, s) {
-  ctx.fillStyle = '#9E4A24';
+  ctx.fillStyle = '#B91C2C';
   ctx.fillRect(-13 * s, -17 * s, 16 * s, 17 * s);
-  ctx.fillStyle = '#1D4237';
+  ctx.fillStyle = '#1B5E3F';
   ctx.fillRect(0, -13 * s, 13 * s, 13 * s);
   ctx.fillStyle = '#E8BE6A';
   ctx.fillRect(-7 * s, -17 * s, 3 * s, 17 * s);
   ctx.fillRect(-13 * s, -10 * s, 16 * s, 3 * s);
   ctx.fillRect(5 * s, -13 * s, 2.5 * s, 13 * s);
-  ctx.fillStyle = '#F6EFE2';
+  ctx.fillStyle = '#FFFDF9';
   ctx.fillRect(-7 * s, -29 * s, 12 * s, 12 * s);
-  ctx.fillStyle = '#9E4A24';
+  ctx.fillStyle = '#B91C2C';
   ctx.fillRect(-2 * s, -29 * s, 2.5 * s, 12 * s);
 }
 
@@ -206,7 +227,7 @@ function renderGameFrame(state, dt) {
 
   // Sillage leger dans la neige pendant le glissement.
   if (state.trail.length > 1) {
-    ctx.strokeStyle = 'rgba(200, 190, 172, 0.38)';
+    ctx.strokeStyle = 'rgba(182, 204, 232, 0.45)';
     ctx.lineCap = 'round';
     ctx.lineWidth = 4;
     ctx.beginPath();
@@ -228,7 +249,7 @@ function renderGameFrame(state, dt) {
   const drawBall = (x, y, r) => {
     const grad = ctx.createRadialGradient(x - r * 0.3, y - r * 0.3, r * 0.15, x, y, r);
     grad.addColorStop(0, '#FFFFFF');
-    grad.addColorStop(1, '#D7CEBE');
+    grad.addColorStop(1, '#DCE7F6');
     ctx.fillStyle = grad;
     ctx.beginPath();
     ctx.arc(x, y, r, 0, Math.PI * 2);

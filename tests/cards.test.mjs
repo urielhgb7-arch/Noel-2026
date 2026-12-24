@@ -402,20 +402,24 @@ test('8. Generation Wrapped : slides publiques, fallback special et contrastes W
   }
 });
 
-test('9. Palette Collectors P1..P4 (WCAG AA >= 4.5:1), pistes MP3 et libelles', () => {
+test('9. Palette cartes Noel (WCAG AA >= 4.5:1), pistes MP3 et libelles', () => {
   assert.deepEqual(
     COLLECTOR_TEMPLATES.map((t) => t.id),
-    ['p1', 'p2', 'p3', 'p4']
+    ['rouge', 'neige', 'nuit', 'signature']
   );
   assert.equal(TRACK_FILES.noel, 'musique-noel.mp3');
   assert.equal(TRACK_FILES.cheminee, 'cheminee.mp3');
   assert.equal(TRACK_FILES.boite, 'boite-a-musique.mp3');
 
-  const extremeColors = ['#000000', '#FFFFFF', '#FFE600', '#7A7A7A', '#FF2E93', '#1D6B53'];
+  assert.ok(contrastRatio('#9E1B24', '#FFFDF9') >= 7.0, 'Velours Rouge contraste >= 7:1');
+  assert.ok(contrastRatio('#0E1728', '#FFFDF9') >= 7.0, 'Nuit de Minuit contraste >= 7:1');
+  assert.ok(contrastRatio('#FFFDF9', '#162033') >= 7.0, 'Lettre d Hiver contraste >= 7:1');
+
+  const extremeColors = ['#000000', '#FFFFFF', '#FFE600', '#7A7A7A', '#FF2E93', '#1D6B53', '#9E1B24'];
   for (const hex of extremeColors) {
     const pal = computeCollectorPalette(hex);
     assert.ok(contrastRatio(pal.accent, pal.accentInk) >= 4.5, `Contraste pill insuffisant pour ${hex}`);
-    assert.ok(contrastRatio(pal.paper, pal.accentSafe) >= 4.5, `Contraste sur ivoire insuffisant pour ${hex}`);
+    assert.ok(contrastRatio(pal.paper, pal.accentSafe) >= 4.5, `Contraste sur papier insuffisant pour ${hex}`);
     assert.ok(contrastRatio(pal.sub, pal.ink) >= 7.0);
   }
 

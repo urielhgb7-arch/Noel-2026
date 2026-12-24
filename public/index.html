@@ -29,6 +29,27 @@
   </head>
   <body>
     <canvas id="sky-canvas" aria-hidden="true"></canvas>
+    <div class="moon-sky-layer" aria-hidden="true">
+      <div class="night-moon">
+        <span class="moon-crater moon-crater--1"></span>
+        <span class="moon-crater moon-crater--2"></span>
+        <span class="moon-crater moon-crater--3"></span>
+        <div class="moon-santa-glide">
+          <svg viewBox="0 0 180 56" class="moon-santa-svg">
+            <path d="M72 30 Q100 24 128 29" fill="none" stroke="#09101d" stroke-width="1.2" opacity="0.82" />
+            <path d="M126 26 C133 22 142 22 148 25 L156 18 C158 17 161 18 160 21 L155 27 L158 39 H154 L150 30 L141 31 L136 40 H132 L135 30 C130 30 126 28 126 26 Z" fill="#09101d" />
+            <path d="M155 18 L158 11 M157 14 L162 12 M153 16 L151 11" stroke="#09101d" stroke-width="1.3" stroke-linecap="round" fill="none" />
+            <path d="M92 28 C98 25 106 25 112 27 L118 22 C120 21 122 22 121 24 L117 29 L119 38 H116 L112 31 L104 32 L100 39 H97 L99 31 C95 31 92 29 92 28 Z" fill="#09101d" opacity="0.92" />
+            <path d="M12 38 H66 C73 38 77 33 74 26" fill="none" stroke="#09101d" stroke-width="2.2" stroke-linecap="round" />
+            <path d="M16 21 C22 18 27 26 36 26 H64 C67 26 68 33 63 33 H24 C18 33 13 26 16 21 Z" fill="#09101d" />
+            <circle cx="29" cy="19" r="7" fill="#09101d" />
+            <path d="M40 26 C41 14 47 11 52 14 C56 17 58 21 58 26 Z" fill="#09101d" />
+            <circle cx="49" cy="11" r="4.5" fill="#09101d" />
+            <path d="M44 9 L52 3 L55 9 Z" fill="#09101d" />
+          </svg>
+        </div>
+      </div>
+    </div>
     <div id="live-status" class="sr-only" aria-live="polite" aria-atomic="true"></div>
 
     <!-- Ecran de chargement Sapin spirale 16 ampoules + Etoile finale -->
@@ -92,39 +113,17 @@
     </div>
 
     <main id="stage" class="stage" data-screen="countdown">
-      <!-- ECRAN 1 : LUNE + OMBRE PERE NOEL + DECOMPTE PARTICULES 2.5D + ZOOM CHALET + BOULE DE NEIGE -->
+      <!-- ECRAN 1 : LUNE + DECOMPTE PARTICULES 2.5D + CHALET 3D PLEIN ECRAN / 2.5D + BOULE DE NEIGE -->
       <section id="screen-countdown" class="screen screen--countdown" aria-label="Décompte vers minuit">
-        <div class="moon-sky-layer" aria-hidden="true">
-          <div class="night-moon">
-            <span class="moon-crater moon-crater--1"></span>
-            <span class="moon-crater moon-crater--2"></span>
-            <span class="moon-crater moon-crater--3"></span>
-            <div class="moon-santa-glide">
-              <svg viewBox="0 0 180 56" class="moon-santa-svg">
-                <path d="M72 30 Q100 24 128 29" fill="none" stroke="#09101d" stroke-width="1.2" opacity="0.82" />
-                <path d="M126 26 C133 22 142 22 148 25 L156 18 C158 17 161 18 160 21 L155 27 L158 39 H154 L150 30 L141 31 L136 40 H132 L135 30 C130 30 126 28 126 26 Z" fill="#09101d" />
-                <path d="M155 18 L158 11 M157 14 L162 12 M153 16 L151 11" stroke="#09101d" stroke-width="1.3" stroke-linecap="round" fill="none" />
-                <path d="M92 28 C98 25 106 25 112 27 L118 22 C120 21 122 22 121 24 L117 29 L119 38 H116 L112 31 L104 32 L100 39 H97 L99 31 C95 31 92 29 92 28 Z" fill="#09101d" opacity="0.92" />
-                <path d="M12 38 H66 C73 38 77 33 74 26" fill="none" stroke="#09101d" stroke-width="2.2" stroke-linecap="round" />
-                <path d="M16 21 C22 18 27 26 36 26 H64 C67 26 68 33 63 33 H24 C18 33 13 26 16 21 Z" fill="#09101d" />
-                <circle cx="29" cy="19" r="7" fill="#09101d" />
-                <path d="M40 26 C41 14 47 11 52 14 C56 17 58 21 58 26 Z" fill="#09101d" />
-                <circle cx="49" cy="11" r="4.5" fill="#09101d" />
-                <path d="M44 9 L52 3 L55 9 Z" fill="#09101d" />
-              </svg>
-            </div>
-          </div>
-        </div>
-
         <div class="screen-inner countdown-layout">
           <div class="countdown-top-wrap">
             <header class="brand-lockup brand-lockup--compact">
-              <p class="eyebrow">L'Arche Étoilée · 24 décembre 2026</p>
+              <p class="eyebrow">L'Arche Étoilée</p>
               <h1 class="display-title">Minuit à l'Abri</h1>
               <p class="lead-copy">La veillée commence. À minuit pile, ton cadeau s'illuminera.</p>
             </header>
 
-            <div class="particles-wrap" aria-label="Temps restant avant le 25 décembre 2026 à 00:00">
+            <div class="particles-wrap" aria-label="Temps restant avant minuit">
               <canvas
                 id="countdown-particles"
                 class="countdown-particles-canvas"
@@ -136,7 +135,6 @@
                 <span id="cd-minutes">00</span> minutes
                 <span id="cd-seconds">00</span> secondes
               </div>
-              <p class="target-note">25 décembre 2026 à 00:00 (heure locale)</p>
               <p class="scroll-zoom-hint">Fais défiler pour approcher du chalet</p>
             </div>
 
@@ -150,15 +148,15 @@
             </div>
           </div>
 
-          <!-- Chalet 3D WebGL (PC) / 2.5D WebP (Mobile) -->
+          <!-- Chalet 2.5D WebP (Mobile uniquement; sur PC la scene 3D plein ecran prend le relais) -->
           <div id="chalet-horizon" class="chalet-horizon" aria-hidden="true"></div>
 
-          <!-- Jeu interactif Boule de Neige dans le banc de neige bas -->
+          <!-- Jeu interactif Boule de Neige sur la neige (HUD partage PC 3D / Mobile 2.5D) -->
           <div class="snow-playground" aria-label="Mini-jeu boule de neige dans la neige">
             <canvas
               id="snowball-canvas"
               class="snowball-canvas"
-              aria-label="Glisse dans la neige pour lancer une boule sur les 5 obstacles"
+              aria-label="Glisse dans la neige pour lancer une boule sur les bonhommes"
             ></canvas>
             <div class="snow-hud">
               <p id="snow-counter" class="snow-counter" aria-live="polite">
@@ -225,6 +223,9 @@
           <!-- Scene centrale : facade chalet (cadeaux par cheminee + porte 3D qui s'ouvre) -> interieur sapin & cadeaux -->
           <div class="winter-stage">
             <div id="midnight-chalet-portal" class="midnight-chalet-portal" aria-hidden="true">
+              <div class="chimney-smoke">
+                <span></span><span></span><span></span>
+              </div>
               <div class="chimney-gifts">
                 <span class="chimney-gift chimney-gift--1"></span>
                 <span class="chimney-gift chimney-gift--2"></span>
@@ -321,11 +322,11 @@
 
             <div id="wrapped-stage" class="wrapped-stage">
               <div id="wrapped-card-slide" class="wrapped-slide wrapped-slide--card" data-state="after" aria-hidden="true">
-                <div class="template-picker" role="group" aria-label="Modèle de carte collector">
-                  <button type="button" class="template-btn" data-template="p1" aria-pressed="true">Passeport</button>
-                  <button type="button" class="template-btn" data-template="p2" aria-pressed="false">Bento</button>
-                  <button type="button" class="template-btn" data-template="p3" aria-pressed="false">Affiche</button>
-                  <button type="button" class="template-btn" data-template="p4" aria-pressed="false">Attestation</button>
+                <div class="template-picker" role="group" aria-label="Style de carte de Noël">
+                  <button type="button" class="template-btn" data-template="rouge" aria-pressed="true">Velours Rouge</button>
+                  <button type="button" class="template-btn" data-template="neige" aria-pressed="false">Lettre d'Hiver</button>
+                  <button type="button" class="template-btn" data-template="nuit" aria-pressed="false">Nuit de Minuit</button>
+                  <button type="button" class="template-btn" data-template="signature" aria-pressed="false">Couleur Préférée</button>
                 </div>
 
                 <div class="tilt-stage tilt-stage--interactive">
@@ -363,13 +364,9 @@
       </section>
     </main>
 
-    <!-- BARRE CAPSULE DYNAMIQUE FACON BYUNA + CONTROLE SONORE (JAMAIS AUTOPLAY) -->
+    <!-- BARRE CAPSULE DYNAMIQUE + CONTROLE SONORE (JAMAIS AUTOPLAY) -->
     <div class="top-capsule-wrap">
       <nav id="top-capsule" class="top-capsule" aria-label="Barre d'ambiance">
-        <div class="top-capsule-side top-capsule-hide-mob">
-          <span class="top-capsule-pill">24 Déc · 2026</span>
-        </div>
-
         <button
           id="btn-capsule-brand"
           type="button"

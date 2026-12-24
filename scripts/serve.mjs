@@ -21,6 +21,7 @@ const MIME_TYPES = {
   '.mjs': 'text/javascript; charset=utf-8',
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
+  '.glb': 'model/gltf-binary',
   '.json': 'application/json; charset=utf-8',
   '.enc': 'application/octet-stream',
   '.mp3': 'audio/mpeg',

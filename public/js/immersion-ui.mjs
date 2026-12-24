@@ -1,49 +1,14 @@
 /**
  * @file immersion-ui.mjs
  * @brief Connecte les modules immersifs de l'ecran 1 et 3 : particules 2.5D,
- * chalet 3D reactif, jeu boule de neige, capsule BYUNA et selecteur P1..P4.
+ * jeu boule de neige, capsule BYUNA et selecteur P1..P4.
  */
 
 import { createCountdownParticles } from './countdown-particles.mjs';
 import { createSnowballGame } from './snowball-game.mjs';
 
 /**
- * @brief Active le suivi 3D (+/- 8 deg) du grand chalet selon le mouvement pointeur.
- * @param {HTMLElement|null} chaletEl Conteneur .chalet-horizon.
- * @param {HTMLElement} screenEl Section #screen-countdown.
- * @return {() => void} Fonction de nettoyage des ecouteurs.
- */
-function attachChaletTilt(chaletEl, screenEl) {
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (!chaletEl || reducedMotion) return () => {};
-
-  const onMove = (ev) => {
-    if (ev.pointerType !== 'mouse') return;
-    const w = window.innerWidth || 1;
-    const h = window.innerHeight || 1;
-    const nx = Math.max(-1, Math.min(1, (ev.clientX / w) * 2 - 1));
-    const ny = Math.max(-1, Math.min(1, (ev.clientY / h) * 2 - 1));
-    chaletEl.classList.add('is-pointer-active');
-    chaletEl.style.setProperty('--chalet-rx', `${(-ny * 8).toFixed(2)}deg`);
-    chaletEl.style.setProperty('--chalet-ry', `${(nx * 8).toFixed(2)}deg`);
-  };
-
-  const onLeave = () => {
-    chaletEl.classList.remove('is-pointer-active');
-    chaletEl.style.setProperty('--chalet-rx', '0deg');
-    chaletEl.style.setProperty('--chalet-ry', '0deg');
-  };
-
-  screenEl.addEventListener('pointermove', onMove, { passive: true });
-  screenEl.addEventListener('pointerleave', onLeave);
-  return () => {
-    screenEl.removeEventListener('pointermove', onMove);
-    screenEl.removeEventListener('pointerleave', onLeave);
-  };
-}
-
-/**
- * @brief Initialise les interactions immersives (particules, chalet 3D, boule de neige, capsule, modeles).
+ * @brief Initialise les interactions immersives (particules, boule de neige, capsule, modeles).
  * @param {{
  *   targetDate: Date,
  *   countdownScreen: HTMLElement,
@@ -70,8 +35,6 @@ export function initImmersionLayer(opts) {
         onHit: opts.onSnowHit,
       })
     : { reset: () => {}, destroy: () => {} };
-
-  const detachChalet = attachChaletTilt(document.getElementById('chalet-horizon'), opts.countdownScreen);
 
   const capsuleEl = document.getElementById('top-capsule');
   const capsuleBtn = document.getElementById('btn-capsule-brand');
@@ -103,7 +66,6 @@ export function initImmersionLayer(opts) {
     destroy() {
       particles.destroy();
       snowball.destroy();
-      detachChalet();
       capsuleBtn?.removeEventListener('click', onCapsuleToggle);
       for (const off of templateListeners) off();
     },

@@ -255,30 +255,44 @@
 }
 
 /* ==============================
-   Grand Chalet avec Effet 3D
+   Chalet 3D WebGL (PC) & 2.5D Blender (Mobile)
    ============================== */
 .chalet-horizon {
   --chalet-rx: 0deg;
   --chalet-ry: 0deg;
   position: relative;
-  width: clamp(220px, 34vw, 390px);
+  width: clamp(220px, 60vw, 340px);
   max-width: 92vw;
-  margin: 0 auto -36px;
+  aspect-ratio: 5 / 4;
+  margin: 0 auto -30px;
   perspective: 1100px;
   z-index: 5;
   pointer-events: none;
 }
 
-.chalet-3d {
+.chalet-horizon--webgl {
+  width: clamp(320px, 44vw, 520px);
+  aspect-ratio: 16 / 10;
+  margin: 0 auto -42px;
+}
+
+.chalet-webgl-canvas,
+.sapin-webgl-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.chalet-25d-stage {
   position: relative;
   width: 100%;
-  aspect-ratio: 360 / 185;
+  height: 100%;
   transform-style: preserve-3d;
   transform: rotateX(var(--chalet-rx)) rotateY(var(--chalet-ry));
   transition: transform 240ms var(--ease-out-expo);
 }
 
-.chalet-horizon:not(.is-pointer-active) .chalet-3d {
+.chalet-horizon--25d:not(.is-pointer-active) .chalet-25d-stage {
   animation: chaletIdleSway 7s ease-in-out infinite;
 }
 
@@ -287,59 +301,97 @@
   50% { transform: rotateX(-1.5deg) rotateY(4deg); }
 }
 
-.chalet-layer {
+.chalet-25d-shadow {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  transform-style: preserve-3d;
+  left: 10%;
+  right: 10%;
+  bottom: 4%;
+  height: 14%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(5, 10, 20, 0.56), transparent 72%);
+  z-index: 0;
 }
 
-.chalet-layer--back { transform: translateZ(-26px); }
-.chalet-layer--facade { transform: translateZ(0px); }
-.chalet-layer--roof { transform: translateZ(18px); }
-.chalet-layer--front { transform: translateZ(28px); }
-
-.chalet-side-wall {
+.chalet-25d-glow {
   position: absolute;
-  top: 47%;
-  right: 17.5%;
-  width: 14%;
-  height: 39%;
-  background: linear-gradient(135deg, #1b2e4b, #0e192b);
-  border: 1px solid rgba(232, 190, 106, 0.44);
-  border-top: 4px solid #ece2ce;
-  transform-origin: left center;
-  transform: rotateY(48deg) skewY(-10deg) translateZ(2px);
-  box-shadow: inset -6px 0 12px rgba(0, 0, 0, 0.45);
-}
-
-.chalet-side-wall::after {
-  content: "";
-  position: absolute;
+  left: 16%;
+  right: 16%;
   top: 28%;
-  left: 32%;
-  width: 34%;
-  height: 38%;
-  border-radius: 2px;
-  background: #e8be6a;
-  box-shadow: 0 0 14px rgba(232, 190, 106, 0.6);
+  bottom: 14%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 60%, rgba(255, 203, 107, 0.34), rgba(232, 190, 106, 0.1) 54%, transparent 74%);
+  z-index: 1;
+  animation: windowPulse 3.6s ease-in-out infinite;
 }
 
-.chalet-svg-layer {
+.chalet-25d-img {
+  position: relative;
+  z-index: 2;
   display: block;
   width: 100%;
   height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 12px 24px rgba(5, 10, 20, 0.5));
 }
 
-.chalet-smoke {
-  animation: smokeRise 4.2s ease-in-out infinite;
-  transform-origin: 62% 24%;
+/* ==============================
+   Sapin 3D WebGL (PC) & 2.5D Blender (Mobile)
+   ============================== */
+.pine-wrap--webgl {
+  width: clamp(220px, 28vw, 290px);
+  aspect-ratio: 4 / 5;
+  opacity: 1 !important;
+  transform: none !important;
+  transition: none;
 }
 
-@keyframes smokeRise {
-  0%, 100% { transform: translate3d(0, 0, 0) scale(1); opacity: 0.55; }
-  50% { transform: translate3d(4px, -7px, 0) scale(1.08); opacity: 0.28; }
+.pine-wrap--25d {
+  width: clamp(180px, 50vw, 248px);
+  aspect-ratio: 4 / 5;
+}
+
+.sapin-25d-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.sapin-25d-shadow {
+  position: absolute;
+  left: 18%;
+  right: 18%;
+  bottom: 3%;
+  height: 10%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(5, 10, 20, 0.52), transparent 72%);
+  z-index: 0;
+}
+
+.sapin-25d-star-glow {
+  position: absolute;
+  left: 28%;
+  right: 28%;
+  top: 0;
+  height: 26%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 215, 106, 0.42), transparent 70%);
+  z-index: 1;
+  animation: windowPulse 3.2s ease-in-out infinite;
+}
+
+.sapin-25d-img {
+  position: relative;
+  z-index: 2;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 12px 22px rgba(5, 10, 20, 0.44));
+}
+
+@keyframes windowPulse {
+  0%, 100% { opacity: 0.72; transform: scale(0.98); }
+  50% { opacity: 1; transform: scale(1.04); }
 }
 
 /* ==============================
@@ -437,8 +489,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .chalet-3d,
-  .chalet-smoke,
+  .chalet-25d-stage,
+  .chalet-25d-glow,
+  .sapin-25d-star-glow,
   .sound-eq i {
     animation: none !important;
     transform: none !important;

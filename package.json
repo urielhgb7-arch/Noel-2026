@@ -14,5 +14,8 @@
     "sync:audio": "node scripts/sync-audio.mjs",
     "dev": "node scripts/serve.mjs",
     "test": "node --test tests/*.test.mjs"
+  },
+  "devDependencies": {
+    "three": "^0.188.0"
   }
 }

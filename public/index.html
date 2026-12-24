@@ -22,10 +22,52 @@
     <link rel="stylesheet" href="/css/styles.css" />
     <link rel="stylesheet" href="/css/immersion.css" />
     <link rel="stylesheet" href="/css/collectors.css" />
+    <link rel="stylesheet" href="/css/loader.css" />
   </head>
   <body>
     <canvas id="sky-canvas" aria-hidden="true"></canvas>
     <div id="live-status" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+
+    <!-- Ecran de chargement Guirlande 16 ampoules -->
+    <div id="garland-loader" class="garland-loader" role="status" aria-live="polite" aria-label="Chargement de la veillée">
+      <div class="garland-loader-card">
+        <svg id="garland-svg" class="garland-svg" viewBox="0 0 560 120" aria-hidden="true">
+          <path class="garland-cord" d="M 24 26 Q 280 104 536 26" />
+          <g id="garland-bulbs"></g>
+        </svg>
+        <p id="garland-percent" class="garland-percent">0%</p>
+        <p class="garland-caption">Le chalet s'illumine pour la veillée...</p>
+      </div>
+    </div>
+
+    <!-- Modale Activer le son ? -->
+    <div
+      id="sound-prompt-modal"
+      class="sound-prompt-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="sound-prompt-title"
+      aria-describedby="sound-prompt-desc"
+      hidden
+    >
+      <div class="sound-prompt-dialog">
+        <div class="sound-prompt-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 18V5l12-2v13" />
+            <circle cx="6" cy="18" r="3" />
+            <circle cx="18" cy="16" r="3" />
+          </svg>
+        </div>
+        <h2 id="sound-prompt-title" class="sound-prompt-title">Activer le son ?</h2>
+        <p id="sound-prompt-desc" class="sound-prompt-text">
+          Une musique de Noël accompagne ta visite. Tu pourras la changer ou la couper à tout moment en haut à droite.
+        </p>
+        <div class="sound-prompt-actions">
+          <button id="btn-sound-prompt-no" type="button" class="sound-prompt-btn sound-prompt-btn--no">Non</button>
+          <button id="btn-sound-prompt-yes" type="button" class="sound-prompt-btn sound-prompt-btn--yes">Oui</button>
+        </div>
+      </div>
+    </div>
 
     <main id="stage" class="stage" data-screen="countdown">
       <!-- ECRAN 1 : DECOMPTE PARTICULES 2.5D + CHALET 3D + BOULE DE NEIGE -->
@@ -60,59 +102,8 @@
             </div>
           </div>
 
-          <!-- Grand Chalet 3D multi-couches -->
-          <div id="chalet-horizon" class="chalet-horizon" aria-hidden="true">
-            <div class="chalet-3d">
-              <div class="chalet-layer chalet-layer--back">
-                <svg class="chalet-svg-layer" viewBox="0 0 360 185">
-                  <defs>
-                    <radialGradient id="chaletGlow" cx="50%" cy="70%" r="50%">
-                      <stop offset="0%" stop-color="#E8BE6A" stop-opacity="0.46" />
-                      <stop offset="100%" stop-color="#E8BE6A" stop-opacity="0" />
-                    </radialGradient>
-                  </defs>
-                  <ellipse cx="180" cy="132" rx="125" ry="48" fill="url(#chaletGlow)" />
-                  <path d="M44 162 L72 86 L100 162 Z" fill="#132B24" />
-                  <path d="M266 162 L294 90 L322 162 Z" fill="#132B24" />
-                  <g class="chalet-smoke">
-                    <circle cx="222" cy="40" r="5" fill="#ECE2CE" opacity="0.4" />
-                    <circle cx="228" cy="27" r="7" fill="#ECE2CE" opacity="0.28" />
-                    <circle cx="235" cy="14" r="9" fill="#ECE2CE" opacity="0.16" />
-                  </g>
-                </svg>
-              </div>
-              <div class="chalet-side-wall"></div>
-              <div class="chalet-layer chalet-layer--facade">
-                <svg class="chalet-svg-layer" viewBox="0 0 360 185">
-                  <ellipse cx="180" cy="168" rx="108" ry="14" fill="#E8BE6A" opacity="0.28" />
-                  <rect x="108" y="88" width="144" height="74" rx="4" fill="#152238" stroke="rgba(232,190,106,0.52)" stroke-width="1.4" />
-                  <line x1="108" y1="112" x2="252" y2="112" stroke="rgba(232,190,106,0.22)" stroke-width="1.2" />
-                  <line x1="108" y1="138" x2="252" y2="138" stroke="rgba(232,190,106,0.22)" stroke-width="1.2" />
-                  <path d="M166 162 V126 A14 14 0 0 1 194 126 V162 Z" fill="#E8BE6A" />
-                  <path d="M180 112 V162 M166 136 H194" stroke="#0E1728" stroke-width="1.8" />
-                  <rect x="122" y="118" width="24" height="22" rx="2.5" fill="#E8BE6A" opacity="0.92" />
-                  <rect x="214" y="118" width="24" height="22" rx="2.5" fill="#E8BE6A" opacity="0.92" />
-                  <path d="M134 118 V140 M122 129 H146 M226 118 V140 M214 129 H238" stroke="#0E1728" stroke-width="1.4" />
-                </svg>
-              </div>
-              <div class="chalet-layer chalet-layer--roof">
-                <svg class="chalet-svg-layer" viewBox="0 0 360 185">
-                  <rect x="214" y="42" width="16" height="32" rx="2" fill="#152238" stroke="#E8BE6A" stroke-width="1.2" />
-                  <path d="M90 94 L180 28 L270 94 Z" fill="#1D4237" stroke="#E8BE6A" stroke-width="1.8" stroke-linejoin="round" />
-                  <path d="M84 95 L180 25 L276 95" fill="none" stroke="#F6EFE2" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" />
-                  <circle cx="180" cy="64" r="9" fill="#E8BE6A" opacity="0.88" />
-                </svg>
-              </div>
-              <div class="chalet-layer chalet-layer--front">
-                <svg class="chalet-svg-layer" viewBox="0 0 360 185">
-                  <path d="M68 166 L90 112 L112 166 Z" fill="#1D4237" stroke="#ECE2CE" stroke-width="1.5" stroke-linejoin="round" />
-                  <path d="M250 166 L270 118 L290 166 Z" fill="#1D4237" stroke="#ECE2CE" stroke-width="1.5" stroke-linejoin="round" />
-                  <circle cx="155" cy="158" r="3" fill="#E8BE6A" />
-                  <circle cx="205" cy="158" r="3" fill="#E8BE6A" />
-                </svg>
-              </div>
-            </div>
-          </div>
+          <!-- Chalet 3D WebGL (PC) / 2.5D Blender (Mobile) -->
+          <div id="chalet-horizon" class="chalet-horizon" aria-hidden="true"></div>
 
           <!-- Jeu interactif Boule de Neige dans le banc de neige bas -->
           <div class="snow-playground" aria-label="Mini-jeu boule de neige dans la neige">
@@ -188,30 +179,7 @@
 
           <!-- Scene centrale : sapin + cadeaux + sol enneige -->
           <div class="winter-stage">
-            <div class="pine-wrap" aria-hidden="true">
-              <svg class="pine-svg" viewBox="0 0 240 300">
-                <!-- Halo doux derriere l'etoile -->
-                <circle cx="120" cy="28" r="26" fill="#E8BE6A" opacity="0.16" />
-                <!-- Etoile 4 branches -->
-                <path d="M120 4 L125 21 L142 26 L125 31 L120 48 L115 31 L98 26 L115 21 Z" fill="#E8BE6A" />
-                <!-- Tronc -->
-                <rect x="106" y="246" width="28" height="36" rx="3" fill="#4A2C1D" />
-                <!-- Etages du sapin -->
-                <path d="M120 44 L76 112 H164 Z" fill="#285748" stroke="#E8BE6A" stroke-width="1.2" stroke-linejoin="round" />
-                <path d="M120 88 L56 176 H184 Z" fill="#1D4237" stroke="#E8BE6A" stroke-width="1.2" stroke-linejoin="round" />
-                <path d="M120 142 L34 252 H206 Z" fill="#17362D" stroke="#E8BE6A" stroke-width="1.3" stroke-linejoin="round" />
-                <!-- Guirlandes dorees discretes -->
-                <path d="M88 106 Q120 120 152 106 M70 162 Q120 182 170 162 M54 222 Q120 246 186 222" fill="none" stroke="#E8BE6A" stroke-width="1.6" stroke-dasharray="2 6" stroke-linecap="round" opacity="0.88" />
-                <!-- Boules dorees et cuivre -->
-                <circle cx="106" cy="96" r="4.5" fill="#E8BE6A" />
-                <circle cx="136" cy="138" r="5" fill="#9E4A24" />
-                <circle cx="94" cy="158" r="4.5" fill="#F6EFE2" />
-                <circle cx="152" cy="196" r="5.5" fill="#E8BE6A" />
-                <circle cx="82" cy="222" r="5" fill="#9E4A24" />
-                <circle cx="122" cy="208" r="4.2" fill="#F6EFE2" />
-                <circle cx="164" cy="234" r="4.5" fill="#E8BE6A" />
-              </svg>
-            </div>
+            <div class="pine-wrap" aria-hidden="true"></div>
 
             <div class="gifts-row">
               <button type="button" class="gift-box gift-box--copper" aria-label="Ouvrir le cadeau de gauche">

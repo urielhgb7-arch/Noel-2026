@@ -10,6 +10,8 @@ import { createSoundPlaylistUi } from './audio-playlist.mjs';
 import { attachCardTilt, renderCardDom, renderCardToPngBlob } from './card-render.mjs';
 import { decryptCardPayload, parseFragmentLink } from './crypto.mjs';
 import { initImmersionLayer } from './immersion-ui.mjs';
+import { runGarlandLoader } from './loader.mjs';
+import { mountHybridScenes, preloadSceneAssets } from './scene-3d.mjs';
 import { createSkyEngine } from './sky.mjs';
 import { createWrappedController } from './wrapped.mjs';
 
@@ -112,6 +114,18 @@ async function bootstrap() {
   });
   const cardEl = /** @type {HTMLElement} */ (document.getElementById('collector-card'));
   const tilt = attachCardTilt(cardEl);
+
+  const loader = runGarlandLoader({
+    preloadAssets: preloadSceneAssets,
+    fastMode: previewRequested,
+    onEnableSound: async () => {
+      const activeMode = await ambience.setMode('noel');
+      if (activeMode === 'noel') {
+        const track = ambience.getCurrentTrack();
+        announce(track ? `Musique de Noël : ${track.title}.` : 'Musique de Noël activée.');
+      }
+    },
+  });
 
   const elDays = document.getElementById('cd-days');
   const elHours = document.getElementById('cd-hours');
@@ -356,6 +370,13 @@ async function bootstrap() {
     },
   });
 
+  const hybridScenes = mountHybridScenes({
+    countdownScreen,
+    midnightScreen,
+    isCountdownActive: () => activeScreen === 'countdown',
+    isMidnightActive: () => activeScreen === 'midnight',
+  });
+
   renderCardDom({ cardEl }, currentCard, currentShareUrl, immersion.getTemplate());
 
   const wrapped = createWrappedController({
@@ -540,6 +561,8 @@ async function bootstrap() {
   window.addEventListener('beforeunload', () => {
     if (countdownTimer) window.clearInterval(countdownTimer);
     clearSequenceTimers();
+    loader.destroy();
+    hybridScenes.destroy();
     immersion.destroy();
     wrapped.destroy();
     tilt.destroy();

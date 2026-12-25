@@ -126,7 +126,8 @@
               <path d="M5.5 9.8V18.5H16.5V9.8" fill="#9E1B24" stroke="#E8BE6A" stroke-width="1" />
               <rect x="9.2" y="13.2" width="3.6" height="5.3" rx="0.5" fill="#F3CE7B" />
             </svg>
-            <span>Rentrer au chalet</span>
+            <span class="return-text-full">Rentrer au chalet</span>
+            <span class="return-text-short">Chalet</span>
           </button>
         </div>
         <div class="screen-inner countdown-layout">
@@ -334,10 +335,34 @@
 
           <div class="midnight-cta-wrap">
             <button id="btn-exit-snow" type="button" class="btn-secondary salon-action-btn" data-salon-only="tree">
-              <svg viewBox="0 0 22 22" width="19" height="19" aria-hidden="true">
-                <rect x="4" y="2.5" width="14" height="17" rx="1.8" fill="#6E3920" stroke="#E8BE6A" stroke-width="1.2" />
-                <rect x="7" y="5" width="8" height="6" rx="0.8" fill="#9EC5FF" />
-                <circle cx="15" cy="13.5" r="1.1" fill="#F3CE7B" />
+              <svg class="btn-door-icon" viewBox="0 0 26 26" width="22" height="22" aria-hidden="true">
+                <defs>
+                  <linearGradient id="doorNightGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#1E3A63" />
+                    <stop offset="65%" stop-color="#5B95D6" />
+                    <stop offset="100%" stop-color="#DCEBFF" />
+                  </linearGradient>
+                  <linearGradient id="doorWoodGrad" x1="0" y1="0" x2="1" y2="0">
+                    <stop offset="0%" stop-color="#8A4A2B" />
+                    <stop offset="100%" stop-color="#562A16" />
+                  </linearGradient>
+                </defs>
+                <!-- Seuil enneige -->
+                <path d="M3.2 22.8 H22.8" stroke="#F6EFE2" stroke-width="2" stroke-linecap="round" />
+                <!-- Arche exterieure et ouverture nuit neige -->
+                <path d="M6.2 22.2 V11.2 C6.2 6.8 9.2 3.8 13 3.8 C16.8 3.8 19.8 6.8 19.8 11.2 V22.2 Z" fill="url(#doorNightGrad)" stroke="#E8BE6A" stroke-width="1.25" />
+                <!-- Deux flocons dans l'ouverture -->
+                <circle cx="15.8" cy="10.2" r="0.95" fill="#FFFDF9" />
+                <circle cx="17.6" cy="14.2" r="0.7" fill="#E8F3FF" />
+                <path d="M14.2 19.5 Q16.8 18.2 19.2 19.4 V21.6 H14.2 Z" fill="#F2F7FF" />
+                <!-- Battant entrouvert en perspective -->
+                <path d="M6.6 21.8 V11.2 C6.6 7.5 9.1 4.8 12.6 4.4 L14.1 6.2 V20.7 Z" fill="url(#doorWoodGrad)" stroke="#D9AD52" stroke-width="0.75" stroke-linejoin="round" />
+                <!-- Couronne de Noel miniature + baie rouge + poignee or -->
+                <circle cx="10.3" cy="11.2" r="2.1" fill="none" stroke="#2D8C66" stroke-width="1.35" />
+                <circle cx="10.3" cy="9.2" r="0.65" fill="#D93848" />
+                <circle cx="12.5" cy="14.4" r="0.9" fill="#FFE08A" />
+                <!-- Neige posee sur le haut de l'arche -->
+                <path d="M7.2 7.2 C9 4.4 12.5 3.1 16 4.5" fill="none" stroke="#FFFDF9" stroke-width="1.45" stroke-linecap="round" />
               </svg>
               <span>Sortir dans la neige</span>
             </button>

@@ -4,8 +4,9 @@
  * zoom au scroll sur le chalet, jeu boule de neige 2.5D (mobile), capsule et modeles Noel.
  */
 
-import { getVipTemplateMeta, isVipStyle } from './card-templates-vip.mjs';
+import { isVipStyle } from './card-templates-vip.mjs';
 import { createCountdownParticles } from './countdown-particles.mjs';
+import { isPublicExtraStyle } from './public-styles.mjs';
 import { createSnowballGame } from './snowball-game.mjs';
 
 /**
@@ -80,38 +81,6 @@ function bindChaletScrollZoom(countdownScreen, isActive, onZoom) {
 }
 
 /**
- * @brief Cree le bouton unique du style VIP actif (cloisonne entre destinataires).
- * @param {'papillon'|'rose-velours'|'minimal-atelier'} styleId Style VIP.
- * @return {HTMLButtonElement} Bouton accessible de 44px minimum.
- */
-function createVipTemplateButton(styleId) {
-  const meta = getVipTemplateMeta(styleId);
-  const btn = document.createElement('button');
-  btn.type = 'button';
-  btn.className = 'template-btn';
-  btn.setAttribute('data-template', styleId);
-  btn.setAttribute('data-vip-template', 'true');
-  btn.setAttribute('aria-pressed', 'true');
-  btn.setAttribute('aria-label', meta?.label ?? styleId);
-  btn.title = meta?.label ?? styleId;
-
-  const iconMap = {
-    papillon: '/assets/vip/bf-mini.webp',
-    'rose-velours': '/assets/vip/bow-pink.webp',
-    'minimal-atelier': '/assets/vip/puppy.webp',
-  };
-  const img = document.createElement('img');
-  img.src = iconMap[styleId] ?? iconMap.papillon;
-  img.alt = '';
-  img.width = 24;
-  img.height = 24;
-  img.style.objectFit = 'contain';
-  img.setAttribute('aria-hidden', 'true');
-  btn.appendChild(img);
-  return btn;
-}
-
-/**
  * @brief Initialise les interactions immersives (particules, zoom scroll, boule de neige 2.5D, capsule, modeles Noel).
  * @param {{
  *   targetDate: Date,
@@ -131,10 +100,10 @@ export function initImmersionLayer(opts) {
   const hintEl = document.getElementById('vip-effect-hint');
 
   if (picker && isVipStyle(activeTemplate)) {
-    const existing = picker.querySelector(`[data-template="${activeTemplate}"]`);
-    if (!existing) {
-      picker.prepend(createVipTemplateButton(/** @type {'papillon'|'rose-velours'|'minimal-atelier'} */ (activeTemplate)));
-    }
+    // Chaque destinataire VIP voit uniquement sa carte speciale dédiée.
+    picker.hidden = true;
+  } else if (picker) {
+    picker.hidden = false;
   }
 
   const particlesCanvas = /** @type {HTMLCanvasElement|null} */ (document.getElementById('countdown-particles'));
@@ -162,7 +131,7 @@ export function initImmersionLayer(opts) {
     for (const item of templateButtons) {
       item.setAttribute('aria-pressed', String(item.getAttribute('data-template') === activeTemplate));
     }
-    if (hintEl) hintEl.hidden = !isVipStyle(activeTemplate);
+    if (hintEl) hintEl.hidden = !(isVipStyle(activeTemplate) || isPublicExtraStyle(activeTemplate) || ['rouge', 'neige', 'nuit'].includes(activeTemplate));
   };
   syncTemplateUi();
 

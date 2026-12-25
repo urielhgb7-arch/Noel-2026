@@ -22,6 +22,9 @@ export const ALLOWED_STYLES = new Set([
   'papillon',
   'rose-velours',
   'minimal-atelier',
+  'mode-africaine',
+  'bleu-multivers',
+  'byuna-violet',
 ]);
 const MAX_SLIDES = 4;
 const MAX_BANDEAU_LENGTH = 160;

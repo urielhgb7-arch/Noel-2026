@@ -112,6 +112,61 @@ function el(tag, className, text) {
 }
 
 /**
+ * @brief Cree une image sticker decorative WebP sans alt ni glissement.
+ * @param {string} fileName Nom de fichier dans /assets/vip/.
+ * @param {string} className Classes CSS.
+ * @return {HTMLImageElement} Element img pret a inserer.
+ */
+function createStickerImg(fileName, className) {
+  const img = document.createElement('img');
+  img.src = `/assets/vip/${fileName}`;
+  img.alt = '';
+  img.className = className;
+  img.setAttribute('aria-hidden', 'true');
+  img.decoding = 'async';
+  img.draggable = false;
+  return img;
+}
+
+/**
+ * @brief Assemble un papillon 3D plie avec deux ailes WebP saphir.
+ * @param {string} posClass Classe de positionnement CSS.
+ * @return {HTMLElement} Element papillon 3D anime.
+ */
+function buildSapphireButterfly3d(posClass) {
+  const wrap = el('span', `vip-bf3d ${posClass}`);
+  wrap.setAttribute('aria-hidden', 'true');
+  const shadow = el('span', 'vip-bf3d-shadow');
+  shadow.append(
+    createStickerImg('bf-sapphire-l.webp', 'vip-bf3d-half vip-bf3d-half--l'),
+    createStickerImg('bf-sapphire-r.webp', 'vip-bf3d-half vip-bf3d-half--r')
+  );
+  const wings = el('span', 'vip-bf3d-wings');
+  wings.append(
+    createStickerImg('bf-sapphire-l.webp', 'vip-bf3d-half vip-bf3d-half--l vip-bf3d-wing--l'),
+    createStickerImg('bf-sapphire-r.webp', 'vip-bf3d-half vip-bf3d-half--r vip-bf3d-wing--r')
+  );
+  wrap.append(shadow, wings);
+  return wrap;
+}
+
+/**
+ * @brief Genere des particules ambiantes CSS (neige, etincelles or) sans canvas.
+ * @param {string} className Classe du calque.
+ * @param {string} itemClass Classe de chaque particule.
+ * @param {number} count Nombre de particules.
+ * @return {HTMLElement} Calque decoratif aria-hidden.
+ */
+function buildAmbientLayer(className, itemClass, count) {
+  const layer = el('div', className);
+  layer.setAttribute('aria-hidden', 'true');
+  for (let i = 1; i <= count; i += 1) {
+    layer.appendChild(el('span', `${itemClass} ${itemClass}--${i}`));
+  }
+  return layer;
+}
+
+/**
  * @brief Cree un embleme etoile/flocon SVG dore via createElementNS (zero innerHTML).
  * @param {string} className Classe CSS du SVG.
  * @return {SVGSVGElement} Element SVG vectoriel.
@@ -247,11 +302,19 @@ function buildRougeCard(ctx) {
   appendMessageParagraphs(msg, ctx.card.texte);
 
   const { foot, qrCanvas } = buildCardFooter(ctx);
-  frame.append(head, rule, msg, foot);
+  frame.append(buildAmbientLayer('sc-ambient-sparks', 'sc-spark', 6), head, rule, msg, foot);
   const marquee = buildMarqueeEl(ctx.marqueeText);
   if (marquee) frame.appendChild(marquee);
 
-  root.appendChild(frame);
+  const ornaments = el('div', 'sc-ornaments');
+  ornaments.setAttribute('aria-hidden', 'true');
+  ornaments.append(
+    createStickerImg('bow-crimson.webp', 'sc-sticker sc-anim-sway sc-pos-rouge-bow'),
+    createStickerImg('pine-gold.webp', 'sc-sticker sc-anim-float sc-pos-rouge-pine'),
+    createStickerImg('rose.webp', 'sc-sticker sc-anim-float-slow sc-pos-rouge-rose')
+  );
+
+  root.append(frame, ornaments);
   return { root, qrCanvas };
 }
 
@@ -290,12 +353,20 @@ function buildNeigeCard(ctx) {
   appendMessageParagraphs(msg, ctx.card.texte);
 
   const { foot, qrCanvas } = buildCardFooter(ctx);
-  inner.append(head, rule, msg, foot);
+  inner.append(buildAmbientLayer('sc-ambient-snow', 'sc-flake', 8), head, rule, msg, foot);
   const marquee = buildMarqueeEl(ctx.marqueeText);
   if (marquee) inner.appendChild(marquee);
 
+  const ornaments = el('div', 'sc-ornaments');
+  ornaments.setAttribute('aria-hidden', 'true');
+  ornaments.append(
+    createStickerImg('bow-sky.webp', 'sc-sticker sc-anim-sway sc-pos-neige-bow'),
+    createStickerImg('scarf-winter.webp', 'sc-sticker sc-anim-float-slow sc-pos-neige-scarf'),
+    createStickerImg('cocoa-mug.webp', 'sc-sticker sc-anim-float sc-pos-neige-cocoa')
+  );
+
   border.appendChild(inner);
-  root.appendChild(border);
+  root.append(border, ornaments);
   return { root, qrCanvas };
 }
 
@@ -339,7 +410,15 @@ function buildNuitCard(ctx) {
   const marquee = buildMarqueeEl(ctx.marqueeText);
   if (marquee) frame.appendChild(marquee);
 
-  root.appendChild(frame);
+  const ornaments = el('div', 'sc-ornaments');
+  ornaments.setAttribute('aria-hidden', 'true');
+  ornaments.append(
+    createStickerImg('heart-galaxy.webp', 'sc-sticker sc-anim-pulse sc-pos-nuit-heart'),
+    buildSapphireButterfly3d('sc-pos-nuit-bf'),
+    createStickerImg('compass-gold.webp', 'sc-sticker sc-anim-sway-slow sc-pos-nuit-compass')
+  );
+
+  root.append(frame, ornaments);
   return { root, qrCanvas };
 }
 

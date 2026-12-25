@@ -8,6 +8,41 @@
 import { computeCollectorPalette, resolveCardHeadings, resolveMarqueeText } from './card-templates.mjs';
 
 /**
+ * @brief Charge une image locale en Promise avec repli silencieux (null si echec).
+ * @param {string} src Chemin relatif /assets/vip/...
+ * @return {Promise<HTMLImageElement|null>} Image prete a dessiner.
+ */
+function loadStickerImage(src) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.decoding = 'async';
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = src;
+  });
+}
+
+/**
+ * @brief Dessine un sticker WebP avec ombre portee douce en gardant son ratio.
+ * @param {CanvasRenderingContext2D} ctx Contexte 2D.
+ * @param {HTMLImageElement|null} img Image chargee.
+ * @param {{ x: number, y: number, w: number, angle?: number, shadow?: string }} opts Placement.
+ * @return {void}
+ */
+function drawPngSticker(ctx, img, opts) {
+  if (!img || !img.naturalWidth) return;
+  const h = (img.naturalHeight / img.naturalWidth) * opts.w;
+  ctx.save();
+  ctx.translate(opts.x + opts.w / 2, opts.y + h / 2);
+  if (opts.angle) ctx.rotate((opts.angle * Math.PI) / 180);
+  ctx.shadowColor = opts.shadow || 'rgba(0,0,0,0.28)';
+  ctx.shadowBlur = 18;
+  ctx.shadowOffsetY = 8;
+  ctx.drawImage(img, -opts.w / 2, -h / 2, opts.w, h);
+  ctx.restore();
+}
+
+/**
  * @brief Decoupe un texte en lignes respectant une largeur maximale sur canvas.
  * @param {CanvasRenderingContext2D} ctx Contexte 2D avec police active.
  * @param {string} text Texte multi-lignes.
@@ -179,12 +214,12 @@ function drawPngFooter(ctx, opts) {
 }
 
 /**
- * @brief Dessine le modele Velours Rouge sur canvas 1080x1440.
+ * @brief Dessine le modele Velours Rouge sur canvas logique 1080x1440 (export HD 2x).
  * @param {CanvasRenderingContext2D} ctx Contexte 2D.
  * @param {object} data Donnees preparees.
- * @return {void}
+ * @return {Promise<void>}
  */
-function drawPngRouge(ctx, data) {
+async function drawPngRouge(ctx, data) {
   const { W, H, h, qr, card, marquee, sig } = data;
   const grad = ctx.createLinearGradient(0, 0, 0, H);
   grad.addColorStop(0, '#9E1B24');
@@ -255,15 +290,24 @@ function drawPngRouge(ctx, data) {
       color: '#F5D993',
     });
   }
+
+  const [bow, pine, rose] = await Promise.all([
+    loadStickerImage('/assets/vip/bow-crimson.webp'),
+    loadStickerImage('/assets/vip/pine-gold.webp'),
+    loadStickerImage('/assets/vip/rose.webp'),
+  ]);
+  drawPngSticker(ctx, bow, { x: 46, y: 40, w: 148, angle: -10, shadow: 'rgba(30,4,8,0.45)' });
+  drawPngSticker(ctx, pine, { x: 64, y: 902, w: 128, shadow: 'rgba(20,5,8,0.36)' });
+  drawPngSticker(ctx, rose, { x: 650, y: 924, w: 112, angle: 8, shadow: 'rgba(20,5,8,0.36)' });
 }
 
 /**
- * @brief Dessine le modele Lettre d'Hiver (blanc neige + bordure postale) sur canvas 1080x1440.
+ * @brief Dessine le modele Lettre d'Hiver (blanc neige + bordure postale) sur canvas logique 1080x1440.
  * @param {CanvasRenderingContext2D} ctx Contexte 2D.
  * @param {object} data Donnees preparees.
- * @return {void}
+ * @return {Promise<void>}
  */
-function drawPngNeige(ctx, data) {
+async function drawPngNeige(ctx, data) {
   const { W, H, h, qr, card, marquee, sig } = data;
   ctx.fillStyle = '#FFFDF9';
   ctx.fillRect(0, 0, W, H);
@@ -357,15 +401,24 @@ function drawPngNeige(ctx, data) {
       color: '#FFFDF9',
     });
   }
+
+  const [bowSky, scarf, cocoa] = await Promise.all([
+    loadStickerImage('/assets/vip/bow-sky.webp'),
+    loadStickerImage('/assets/vip/scarf-winter.webp'),
+    loadStickerImage('/assets/vip/cocoa-mug.webp'),
+  ]);
+  drawPngSticker(ctx, bowSky, { x: 40, y: 26, w: 142, angle: -11, shadow: 'rgba(22,50,82,0.28)' });
+  drawPngSticker(ctx, scarf, { x: 64, y: 904, w: 146, angle: -6, shadow: 'rgba(22,32,51,0.24)' });
+  drawPngSticker(ctx, cocoa, { x: 632, y: 904, w: 126, shadow: 'rgba(46,24,14,0.22)' });
 }
 
 /**
- * @brief Dessine le modele Nuit de Minuit sur canvas 1080x1440.
+ * @brief Dessine le modele Nuit de Minuit sur canvas logique 1080x1440 (export HD 2x).
  * @param {CanvasRenderingContext2D} ctx Contexte 2D.
  * @param {object} data Donnees preparees.
- * @return {void}
+ * @return {Promise<void>}
  */
-function drawPngNuit(ctx, data) {
+async function drawPngNuit(ctx, data) {
   const { W, H, h, qr, card, marquee, sig } = data;
   ctx.fillStyle = '#0E1728';
   ctx.fillRect(0, 0, W, H);
@@ -433,6 +486,15 @@ function drawPngNuit(ctx, data) {
       color: '#FFFDF9',
     });
   }
+
+  const [galaxy, bfSapphire, compass] = await Promise.all([
+    loadStickerImage('/assets/vip/heart-galaxy.webp'),
+    loadStickerImage('/assets/vip/bf-sapphire.webp'),
+    loadStickerImage('/assets/vip/compass-gold.webp'),
+  ]);
+  drawPngSticker(ctx, galaxy, { x: 48, y: 40, w: 132, angle: -9, shadow: 'rgba(6,12,26,0.5)' });
+  drawPngSticker(ctx, bfSapphire, { x: W - 216, y: 42, w: 162, angle: 11, shadow: 'rgba(6,12,26,0.48)' });
+  drawPngSticker(ctx, compass, { x: 64, y: 904, w: 136, shadow: 'rgba(6,12,26,0.45)' });
 }
 
 /**
@@ -512,11 +574,13 @@ export async function renderTemplateToPngBlob(card, qrCanvas, templateId = 'roug
   if (document.fonts?.ready) await document.fonts.ready;
   const W = 1080;
   const H = 1440;
+  const HD_SCALE = 2; // Export HD 2160x2880 (2x Retina)
   const canvas = document.createElement('canvas');
-  canvas.width = W;
-  canvas.height = H;
+  canvas.width = W * HD_SCALE;
+  canvas.height = H * HD_SCALE;
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('Canvas 2D indisponible');
+  ctx.scale(HD_SCALE, HD_SCALE);
 
   const isAnonPublic = card.type === 'public' && (!card.prenom || card.prenom.trim() === '');
   const sigHex = isAnonPublic ? '#9E1B24' : card.couleur;
@@ -537,7 +601,7 @@ export async function renderTemplateToPngBlob(card, qrCanvas, templateId = 'roug
     nuit: drawPngNuit,
     signature: drawPngSignature,
   };
-  (drawers[templateId] ?? drawPngRouge)(ctx, data);
+  await (drawers[templateId] ?? drawPngRouge)(ctx, data);
 
   return new Promise((resolve, reject) => {
     canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('Export PNG impossible'))), 'image/png');

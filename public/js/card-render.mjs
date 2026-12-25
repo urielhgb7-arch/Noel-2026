@@ -9,6 +9,7 @@ import { renderVipTemplateToPngBlob } from './card-png-vip.mjs';
 import { renderCollectorTemplate, resolveMarqueeText } from './card-templates.mjs';
 import { isVipStyle, renderVipTemplate } from './card-templates-vip.mjs';
 import { computeWrappedTheme } from './crypto.mjs';
+import { isPublicExtraStyle, renderPublicExtraTemplate } from './public-styles.mjs';
 import qrcode from './vendor/qrcode.mjs';
 
 export { resolveMarqueeText };
@@ -70,7 +71,9 @@ export function renderCardDom(els, card, shareUrl, templateId = 'rouge') {
 
   let qrCanvas;
   if (isVipStyle(templateId)) {
-    qrCanvas = renderVipTemplate(els.cardEl, card, /** @type {'papillon'|'rose-velours'|'minimal-atelier'} */ (templateId));
+    qrCanvas = renderVipTemplate(els.cardEl, card, /** @type {any} */ (templateId));
+  } else if (isPublicExtraStyle(templateId)) {
+    qrCanvas = renderPublicExtraTemplate(els.cardEl, card, /** @type {'soleil'|'azur'|'envolee'} */ (templateId));
   } else {
     delete els.cardEl.dataset.vip;
     els.cardEl.closest('.tilt-stage')?.classList.remove('tilt-stage--vip');
@@ -172,18 +175,18 @@ export function attachCardTilt(cardEl) {
 }
 
 /**
- * @brief Genere une image PNG haute resolution (1080x1440) du modele collector actif avec QR code.
+ * @brief Genere une image PNG haute resolution HD 2x (2160x2880) du modele actif avec QR code.
  * @param {{ prenom: string, couleur: string, type: 'public'|'special', texte: string, signature?: string, bandeau?: string }} card Donnees de carte.
  * @param {string} shareUrl Lien complet a encoder dans le QR code.
- * @param {'rouge'|'neige'|'nuit'|'signature'} [templateId] Modele de Noel actif.
+ * @param {string} [templateId] Modele de Noel actif.
  * @return {Promise<Blob>} Blob image/png pret a telecharger.
  * @throws {Error} Si la generation PNG echoue.
  */
 export async function renderCardToPngBlob(card, shareUrl, templateId = 'rouge') {
   const qrTemp = document.createElement('canvas');
   drawQrToCanvas(qrTemp, shareUrl, 196);
-  if (isVipStyle(templateId)) {
-    return renderVipTemplateToPngBlob(card, qrTemp, /** @type {'papillon'|'rose-velours'|'minimal-atelier'} */ (templateId));
+  if (isVipStyle(templateId) || isPublicExtraStyle(templateId)) {
+    return renderVipTemplateToPngBlob(card, qrTemp, /** @type {any} */ (templateId));
   }
-  return renderTemplateToPngBlob(card, qrTemp, templateId);
+  return renderTemplateToPngBlob(card, qrTemp, /** @type {'rouge'|'neige'|'nuit'|'signature'} */ (templateId));
 }

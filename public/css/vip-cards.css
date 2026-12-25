@@ -39,6 +39,15 @@
 .collector-card[data-vip="true"] {
   width: 100%;
   max-width: 396px;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.collector-card[data-vip="true"]:focus:not(:focus-visible) {
+  outline: none;
+  box-shadow: none;
 }
 
 .collector-card[data-vip="true"] .vip-card {
@@ -53,6 +62,10 @@
   min-height: 458px;
   width: 100%;
   max-width: 396px;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 
 .vip-slab {
@@ -514,6 +527,289 @@
   text-align: center;
 }
 
+/* 4. Style mode-africaine (rouge & or, couture africaine & coiffure) */
+.vip-card--mode-africaine .vip-slab {
+  background: linear-gradient(160deg, #b84b3e, #7c1322);
+}
+
+.vip-card--mode-africaine .vip-surface {
+  background: linear-gradient(160deg, #fff5f2 0%, #fbe0da 52%, #f3c9c0 100%);
+  border: 1.5px solid #8f1627;
+}
+
+.vip-inner--wax {
+  background: rgba(255, 249, 247, 0.88);
+  border: 1px solid rgba(196, 146, 58, 0.65);
+  padding-top: 26px;
+}
+
+.vip-title--wax {
+  color: #350b14;
+  padding-top: 6px;
+  padding-right: 72px;
+}
+
+.vip-msg--wax {
+  color: #350b14;
+  padding-top: 22px;
+  padding-bottom: 72px;
+}
+
+.vip-card--mode-africaine .vip-foot {
+  border-top-color: rgba(143, 22, 39, 0.24);
+}
+
+.vip-card--mode-africaine .vip-sig {
+  color: #350b14;
+}
+
+.vip-pos-wax-bow {
+  top: -16px;
+  left: 50%;
+  width: 68px;
+  transform: translateX(-50%) translateZ(24px);
+  filter: drop-shadow(0 8px 10px rgba(53, 11, 20, 0.25));
+}
+
+.vip-pos-wax-form {
+  top: 10px;
+  right: 16px;
+  width: 44px;
+  transform: translateZ(20px);
+  filter: drop-shadow(0 6px 8px rgba(53, 11, 20, 0.22));
+}
+
+.vip-pos-wax-scissors {
+  bottom: 84px;
+  left: 14px;
+  width: 52px;
+  transform: translateZ(18px) rotate(-10deg);
+  filter: drop-shadow(0 5px 7px rgba(53, 11, 20, 0.2));
+}
+
+.vip-pos-wax-wrap {
+  bottom: 84px;
+  left: 72px;
+  width: 50px;
+  transform: translateZ(18px);
+  filter: drop-shadow(0 5px 7px rgba(53, 11, 20, 0.2));
+}
+
+.vip-pos-wax-hoops {
+  bottom: 84px;
+  right: 132px;
+  width: 52px;
+  transform: translateZ(18px);
+  filter: drop-shadow(0 5px 7px rgba(53, 11, 20, 0.2));
+}
+
+.vip-pos-wax-spool {
+  bottom: 82px;
+  right: 78px;
+  width: 48px;
+  transform: translateZ(18px);
+  filter: drop-shadow(0 5px 7px rgba(53, 11, 20, 0.2));
+}
+
+/* 5. Style bleu-multivers (bleu doux, duo anime cozy & etoiles) */
+.vip-card--bleu-multivers .vip-slab {
+  background: linear-gradient(160deg, #5e8fd1, #274f8a);
+}
+
+.vip-card--bleu-multivers .vip-surface {
+  background: linear-gradient(160deg, #f2f7ff 0%, #d8e7fc 52%, #bfd6f8 100%);
+  border: 1.5px solid #1f4f8f;
+}
+
+.vip-inner--bleu {
+  background: rgba(250, 252, 255, 0.88);
+  border: 1px solid rgba(31, 79, 143, 0.42);
+  padding-top: 24px;
+}
+
+.vip-title--bleu {
+  color: #102447;
+  padding-top: 6px;
+  padding-right: 88px;
+}
+
+.vip-msg--bleu {
+  color: #102447;
+  padding-top: 20px;
+  padding-bottom: 92px;
+}
+
+.vip-card--bleu-multivers .vip-foot {
+  border-top-color: rgba(31, 79, 143, 0.24);
+}
+
+.vip-card--bleu-multivers .vip-sig {
+  color: #102447;
+}
+
+.vip-pos-bleu-bow {
+  top: -14px;
+  left: 50%;
+  width: 64px;
+  transform: translateX(-50%) translateZ(24px);
+  filter: drop-shadow(0 8px 10px rgba(16, 36, 71, 0.22));
+}
+
+.vip-pos-bleu-bf {
+  top: -4px;
+  right: 8px;
+  width: 82px;
+  height: 76px;
+  transform: translateZ(18px) rotate(9deg);
+}
+
+.vip-pos-bleu-duo {
+  bottom: 78px;
+  left: 16px;
+  width: 118px;
+  transform: translateZ(20px);
+  filter: drop-shadow(0 6px 9px rgba(16, 36, 71, 0.22));
+}
+
+.vip-pos-bleu-heart {
+  bottom: 84px;
+  right: 80px;
+  width: 58px;
+  transform: translateZ(18px);
+  filter: drop-shadow(0 6px 8px rgba(16, 36, 71, 0.2));
+}
+
+/* 6. Style byuna-violet (violet royal & or champagne) */
+.vip-card--byuna-violet .vip-slab {
+  background: linear-gradient(160deg, #9d73cc, #5b328a);
+}
+
+.vip-card--byuna-violet .vip-surface {
+  background: linear-gradient(160deg, #f7f2fd 0%, #e8dcf8 52%, #d6c3f2 100%);
+  border: 1.5px solid #6b3fa0;
+}
+
+.vip-inner--royal {
+  background: rgba(252, 249, 255, 0.88);
+  border: 1px solid rgba(200, 155, 75, 0.62);
+  padding-top: 24px;
+}
+
+.vip-title--royal {
+  color: #24113b;
+  padding-top: 6px;
+  padding-right: 88px;
+}
+
+.vip-msg--royal {
+  color: #24113b;
+  padding-top: 20px;
+  padding-bottom: 78px;
+}
+
+.vip-card--byuna-violet .vip-foot {
+  border-top-color: rgba(107, 63, 160, 0.24);
+}
+
+.vip-card--byuna-violet .vip-sig {
+  color: #24113b;
+}
+
+.vip-pos-royal-bow {
+  top: -14px;
+  left: 50%;
+  width: 64px;
+  transform: translateX(-50%) translateZ(24px);
+  filter: drop-shadow(0 8px 10px rgba(36, 17, 59, 0.22));
+}
+
+.vip-pos-royal-bf {
+  top: -4px;
+  right: 8px;
+  width: 82px;
+  height: 70px;
+  transform: translateZ(18px) rotate(8deg);
+}
+
+.vip-pos-royal-crown {
+  bottom: 84px;
+  left: 14px;
+  width: 64px;
+  transform: translateZ(18px);
+  filter: drop-shadow(0 6px 8px rgba(36, 17, 59, 0.2));
+}
+
+.vip-pos-royal-gift {
+  bottom: 82px;
+  left: 50%;
+  width: 62px;
+  transform: translateX(-50%) translateZ(18px);
+  filter: drop-shadow(0 6px 8px rgba(36, 17, 59, 0.2));
+}
+
+.vip-pos-royal-kitten {
+  bottom: 82px;
+  right: 78px;
+  width: 58px;
+  transform: translateZ(18px);
+  filter: drop-shadow(0 6px 8px rgba(36, 17, 59, 0.2));
+}
+
+/* Switchers Wrapped pour les 3 nouveaux styles */
+.wrapped-progress[data-wrapped-style="mode-africaine"],
+.wrapped-progress[data-wrapped-style="bleu-multivers"],
+.wrapped-progress[data-wrapped-style="byuna-violet"] {
+  justify-content: center;
+  gap: 0.75rem;
+}
+
+.vip-nav-brand {
+  border-color: rgba(200, 155, 75, 0.72);
+  background: rgba(248, 243, 255, 0.94);
+  opacity: 0.85;
+}
+
+.vip-nav-duo,
+.vip-nav-brand {
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(200, 155, 75, 0.58);
+  background: rgba(248, 243, 255, 0.92);
+  padding: 4px 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: 0.72;
+  transition: opacity 220ms ease, transform 220ms ease, border-color 220ms ease, box-shadow 220ms ease;
+}
+
+.vip-nav-duo img {
+  height: 36px;
+  width: auto;
+  object-fit: contain;
+}
+
+.vip-nav-brand img {
+  height: 30px;
+  width: 30px;
+  object-fit: contain;
+}
+
+.vip-nav-duo[data-active="true"],
+.vip-nav-brand[data-active="true"] {
+  opacity: 1;
+  transform: scale(1.08);
+  border-color: var(--color-gold);
+  box-shadow: 0 0 14px rgba(232, 190, 106, 0.42);
+}
+
+/* Masque la barre des modeles generiques sur les cartes VIP */
+.template-picker[hidden] {
+  display: none !important;
+}
+
 /* Bouton VIP dans .template-picker */
 .template-btn[data-vip-template="true"][aria-pressed="true"] {
   border-color: var(--color-gold);
@@ -643,6 +939,22 @@
   .vip-pos-bat { width: 54px; }
   .vip-pos-roses { width: 46px; }
   .vip-pos-rose-single { display: none; }
+  .vip-pos-wax-bow { width: 58px; }
+  .vip-pos-wax-form { width: 38px; }
+  .vip-pos-wax-scissors { width: 44px; left: 10px; }
+  .vip-pos-wax-wrap { width: 42px; left: 58px; }
+  .vip-pos-wax-hoops { width: 44px; right: 112px; }
+  .vip-pos-wax-spool { width: 40px; right: 70px; }
+  .vip-pos-bleu-bf { width: 68px; height: 62px; }
+  .vip-pos-bleu-duo { width: 100px; left: 10px; }
+  .vip-pos-bleu-heart { width: 48px; right: 72px; }
+  .vip-pos-royal-bf { width: 68px; height: 58px; }
+  .vip-title--royal { padding-top: 24px; }
+  .vip-msg--royal { padding-bottom: 86px; }
+  .vip-pos-royal-bow { width: 52px; top: -18px; }
+  .vip-pos-royal-crown { width: 50px; left: 10px; bottom: 88px; }
+  .vip-pos-royal-gift { width: 48px; bottom: 88px; }
+  .vip-pos-royal-kitten { width: 44px; right: 70px; bottom: 92px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

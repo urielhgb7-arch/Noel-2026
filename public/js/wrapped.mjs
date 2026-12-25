@@ -163,6 +163,65 @@ function mountVipProgressIndicators(progressEl, styleId, totalSlides, onJump) {
     return indicators;
   }
 
+  if (styleId === 'bleu-multivers') {
+    const duoIcons = ['/assets/vip/duo-cozy.webp', '/assets/vip/heart-galaxy.webp', '/assets/vip/bf-sapphire.webp'];
+    for (let i = 0; i < totalSlides; i += 1) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = i === 0 ? 'vip-nav-duo' : 'vip-nav-bf';
+      btn.dataset.active = String(i === 0);
+      btn.setAttribute('aria-label', i === totalSlides - 1 ? 'Ouvrir la carte' : `Chapitre ${i + 1}`);
+      const img = document.createElement('img');
+      img.src = duoIcons[i % duoIcons.length];
+      img.alt = '';
+      img.setAttribute('aria-hidden', 'true');
+      btn.appendChild(img);
+      btn.addEventListener('click', () => onJump(i));
+      progressEl.appendChild(btn);
+      indicators.push(btn);
+    }
+    return indicators;
+  }
+
+  if (styleId === 'byuna-violet') {
+    for (let i = 0; i < totalSlides; i += 1) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'vip-nav-brand';
+      btn.dataset.active = String(i === 0);
+      btn.setAttribute('aria-label', i === totalSlides - 1 ? 'Ouvrir la carte' : `Chapitre ${i + 1}`);
+      const img = document.createElement('img');
+      img.src = '/assets/vip/emblem-mark.svg';
+      img.alt = '';
+      img.setAttribute('aria-hidden', 'true');
+      btn.appendChild(img);
+      btn.addEventListener('click', () => onJump(i));
+      progressEl.appendChild(btn);
+      indicators.push(btn);
+    }
+    return indicators;
+  }
+
+  if (styleId === 'mode-africaine') {
+    const waxIcons = ['/assets/vip/headwrap-red.webp', '/assets/vip/scissors-gold.webp', '/assets/vip/dress-form.webp'];
+    for (let i = 0; i < totalSlides; i += 1) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'vip-nav-bf';
+      btn.dataset.active = String(i === 0);
+      btn.setAttribute('aria-label', i === totalSlides - 1 ? 'Ouvrir la carte' : `Chapitre ${i + 1}`);
+      const img = document.createElement('img');
+      img.src = waxIcons[i % waxIcons.length];
+      img.alt = '';
+      img.setAttribute('aria-hidden', 'true');
+      btn.appendChild(img);
+      btn.addEventListener('click', () => onJump(i));
+      progressEl.appendChild(btn);
+      indicators.push(btn);
+    }
+    return indicators;
+  }
+
   const bfIcons = ['/assets/vip/bf-crystal.webp', '/assets/vip/bf-hearts.webp', '/assets/vip/bf-mini.webp'];
   for (let i = 0; i < totalSlides; i += 1) {
     const btn = document.createElement('button');

@@ -22,7 +22,14 @@ import { COLLECTOR_TEMPLATES } from '../public/js/card-templates.mjs';
 import { attachCardTilt } from '../public/js/card-render.mjs';
 
 const ROOT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const VIP_STYLES = ['papillon', 'rose-velours', 'minimal-atelier'];
+const VIP_STYLES = [
+  'papillon',
+  'rose-velours',
+  'minimal-atelier',
+  'mode-africaine',
+  'bleu-multivers',
+  'byuna-violet',
+];
 
 /**
  * @brief Collecte recursivement tous les fichiers reguliers d'un dossier.
@@ -148,7 +155,7 @@ test('3. BDD: Given VIP_TEMPLATES de card-templates-vip.mjs, Then il contient ex
     'VIP_TEMPLATES doit contenir exactement papillon, rose-velours et minimal-atelier'
   );
 
-  const forbiddenTerms = ['exau', 'mela', 'ade', 'cristina', 'edition', 'édition', '25', '2026', 'déc', 'dec'];
+  const forbiddenTerms = ['exau', 'mela', 'ade', 'cristina', 'leslie', 'cilies', 'berenice', 'byuna', 'edition', 'édition', '25', '2026', 'déc', 'dec'];
   for (const tpl of mod.VIP_TEMPLATES) {
     assert.equal(typeof tpl.label, 'string', `label manquant pour ${tpl.id}`);
     const label = tpl.label.trim();
@@ -260,7 +267,7 @@ test('7. BDD: Given public/assets/vip/, Then noms anonymises et tous les /assets
   const webpFiles = assetFiles.filter((file) => file.toLowerCase().endsWith('.webp'));
   assert.ok(webpFiles.length > 0, 'public/assets/vip/ doit contenir au moins un fichier .webp');
 
-  const forbiddenNameTokens = ['exau', 'mela', 'ade', 'cristina'];
+  const forbiddenNameTokens = ['exau', 'mela', 'ade', 'cristina', 'leslie', 'cilies', 'berenice', 'byuna'];
   for (const file of assetFiles) {
     const base = path.basename(file).toLowerCase();
     for (const token of forbiddenNameTokens) {
@@ -300,6 +307,12 @@ test('8. BDD: Given les palettes VIP (papillon, rose-velours, minimal-atelier), 
     { name: 'rose-velours rose clair', bg: '#FFF4F7', ink: '#360E1D' },
     { name: 'rose-velours rose soutenu', bg: '#F1C1D3', ink: '#360E1D' },
     { name: 'minimal-atelier coton', bg: '#FAF7F2', ink: '#222124' },
+    { name: 'mode-africaine rouge clair', bg: '#FFF5F2', ink: '#350B14' },
+    { name: 'mode-africaine rouge soutenu', bg: '#F3C9C0', ink: '#350B14' },
+    { name: 'bleu-multivers bleu clair', bg: '#F2F7FF', ink: '#102447' },
+    { name: 'bleu-multivers bleu soutenu', bg: '#BFD6F8', ink: '#102447' },
+    { name: 'byuna-violet lavande clair', bg: '#F7F2FD', ink: '#24113B' },
+    { name: 'byuna-violet lavande soutenu', bg: '#D6C3F2', ink: '#24113B' },
   ];
 
   for (const pair of vipPalettes) {
@@ -308,5 +321,32 @@ test('8. BDD: Given les palettes VIP (papillon, rose-velours, minimal-atelier), 
       ratio >= 7.0,
       `Contraste AAA insuffisant pour ${pair.name} (${pair.bg} / ${pair.ink}) : ${ratio.toFixed(2)}`
     );
+  }
+});
+
+test('9. BDD: Given public-styles.mjs, Then 3 styles publics, 3 messages et 8 stickers WebP existent sur disque', async () => {
+  const mod = await import('../public/js/public-styles.mjs');
+  assert.deepEqual(
+    mod.PUBLIC_EXTRA_TEMPLATES.map((t) => t.id),
+    ['soleil', 'azur', 'envolee']
+  );
+  assert.equal(mod.PUBLIC_MESSAGES.length, 3);
+  for (const msg of mod.PUBLIC_MESSAGES) {
+    assert.ok(msg.label.trim().length > 0);
+    assert.ok(msg.texte.trim().length > 40);
+  }
+  const src = fs.readFileSync(path.join(ROOT_DIR, 'public', 'js', 'public-styles.mjs'), 'utf8');
+  const refs = new Set(src.match(/[A-Za-z0-9_.-]+\.webp/g) ?? []);
+  assert.ok(refs.size >= 8, `Au moins 8 references WebP attendues dans public-styles.mjs (trouve: ${refs.size})`);
+  for (const name of refs) {
+    const diskPath = path.join(ROOT_DIR, 'public', 'assets', 'vip', name);
+    assert.equal(fs.existsSync(diskPath), true, `Sticker public introuvable : /assets/vip/${name}`);
+  }
+  const tplSrc = fs.readFileSync(path.join(ROOT_DIR, 'public', 'js', 'card-templates.mjs'), 'utf8');
+  const classicRefs = new Set(tplSrc.match(/[A-Za-z0-9_.-]+\.webp/g) ?? []);
+  assert.ok(classicRefs.size >= 8, `Au moins 8 stickers classiques attendus (trouve: ${classicRefs.size})`);
+  for (const name of classicRefs) {
+    const diskPath = path.join(ROOT_DIR, 'public', 'assets', 'vip', name);
+    assert.equal(fs.existsSync(diskPath), true, `Sticker classique introuvable : /assets/vip/${name}`);
   }
 });

@@ -8,6 +8,9 @@ export const VIP_TEMPLATES = [
   { id: 'papillon', label: 'Papillons Violets' },
   { id: 'rose-velours', label: 'Rose Velours' },
   { id: 'minimal-atelier', label: 'Atelier Minimal' },
+  { id: 'mode-africaine', label: 'Atelier Wax' },
+  { id: 'bleu-multivers', label: 'Bleu Multivers' },
+  { id: 'byuna-violet', label: 'Violet Royal' },
 ];
 
 const VIP_STYLE_IDS = new Set(VIP_TEMPLATES.map((t) => t.id));
@@ -280,10 +283,121 @@ function buildMinimalAtelierCard(card) {
   return { root, qrCanvas };
 }
 
+/**
+ * @brief Construit la carte mode-africaine (rouge & or, couture africaine & coiffure).
+ * @param {{ prenom: string, texte: string, signature?: string }} card Donnees validees.
+ * @return {{ root: HTMLElement, qrCanvas: HTMLCanvasElement }}
+ */
+function buildModeAfricaineCard(card) {
+  const root = el('div', 'sc-card vip-card vip-card--mode-africaine');
+  const slab = el('span', 'vip-slab');
+  slab.setAttribute('aria-hidden', 'true');
+
+  const surface = el('div', 'vip-surface');
+  const inner = el('div', 'vip-inner vip-inner--wax');
+  const title = el('h2', 'vip-title vip-title--wax', card.prenom);
+  title.id = 'card-name';
+
+  const msg = el('div', 'vip-msg vip-msg--wax');
+  appendBodyText(msg, card.texte);
+
+  const { foot, qrCanvas } = buildVipFooter(card);
+  inner.append(title, msg, foot);
+  surface.appendChild(inner);
+
+  const ornaments = el('div', 'vip-ornaments');
+  ornaments.setAttribute('aria-hidden', 'true');
+  ornaments.append(
+    stickerImg('bow-crimson.webp', 'vip-sticker vip-pos-wax-bow'),
+    stickerImg('dress-form.webp', 'vip-sticker vip-pos-wax-form'),
+    stickerImg('scissors-gold.webp', 'vip-sticker vip-pos-wax-scissors'),
+    stickerImg('headwrap-red.webp', 'vip-sticker vip-pos-wax-wrap'),
+    stickerImg('hoops-comb.webp', 'vip-sticker vip-pos-wax-hoops'),
+    stickerImg('spool-tape.webp', 'vip-sticker vip-pos-wax-spool')
+  );
+
+  root.append(slab, surface, ornaments);
+  return { root, qrCanvas };
+}
+
+/**
+ * @brief Construit la carte bleu-multivers (bleu doux, duo anime cozy & etoiles).
+ * @param {{ prenom: string, texte: string, signature?: string }} card Donnees validees.
+ * @return {{ root: HTMLElement, qrCanvas: HTMLCanvasElement }}
+ */
+function buildBleuMultiversCard(card) {
+  const root = el('div', 'sc-card vip-card vip-card--bleu-multivers');
+  const slab = el('span', 'vip-slab');
+  slab.setAttribute('aria-hidden', 'true');
+
+  const surface = el('div', 'vip-surface');
+  const inner = el('div', 'vip-inner vip-inner--bleu');
+  const title = el('h2', 'vip-title vip-title--bleu', card.prenom);
+  title.id = 'card-name';
+
+  const msg = el('div', 'vip-msg vip-msg--bleu');
+  appendBodyText(msg, card.texte);
+
+  const { foot, qrCanvas } = buildVipFooter(card);
+  inner.append(title, msg, foot);
+  surface.appendChild(inner);
+
+  const ornaments = el('div', 'vip-ornaments');
+  ornaments.setAttribute('aria-hidden', 'true');
+  ornaments.append(
+    stickerImg('bow-sky.webp', 'vip-sticker vip-pos-bleu-bow'),
+    buildFoldedButterfly('bf-sapphire', 'vip-pos-bleu-bf'),
+    stickerImg('duo-cozy.webp', 'vip-sticker vip-pos-bleu-duo'),
+    stickerImg('heart-galaxy.webp', 'vip-sticker vip-pos-bleu-heart')
+  );
+
+  root.append(slab, surface, ornaments);
+  return { root, qrCanvas };
+}
+
+/**
+ * @brief Construit la carte byuna-violet (violet royal & or champagne, papillon 3D, couronne, cadeau, chaton).
+ * @param {{ prenom: string, texte: string, signature?: string }} card Donnees validees.
+ * @return {{ root: HTMLElement, qrCanvas: HTMLCanvasElement }}
+ */
+function buildByunaVioletCard(card) {
+  const root = el('div', 'sc-card vip-card vip-card--byuna-violet');
+  const slab = el('span', 'vip-slab');
+  slab.setAttribute('aria-hidden', 'true');
+
+  const surface = el('div', 'vip-surface');
+  const inner = el('div', 'vip-inner vip-inner--royal');
+  const title = el('h2', 'vip-title vip-title--royal', card.prenom);
+  title.id = 'card-name';
+
+  const msg = el('div', 'vip-msg vip-msg--royal');
+  appendBodyText(msg, card.texte);
+
+  const { foot, qrCanvas } = buildVipFooter(card);
+  inner.append(title, msg, foot);
+  surface.appendChild(inner);
+
+  const ornaments = el('div', 'vip-ornaments');
+  ornaments.setAttribute('aria-hidden', 'true');
+  ornaments.append(
+    stickerImg('bow-amethyst.webp', 'vip-sticker vip-pos-royal-bow'),
+    buildFoldedButterfly('bf-amethyst', 'vip-pos-royal-bf'),
+    stickerImg('crown-cushion.webp', 'vip-sticker vip-pos-royal-crown'),
+    stickerImg('gift-lavender.webp', 'vip-sticker vip-pos-royal-gift'),
+    stickerImg('kitten-lavender.webp', 'vip-sticker vip-pos-royal-kitten')
+  );
+
+  root.append(slab, surface, ornaments);
+  return { root, qrCanvas };
+}
+
 const VIP_BUILDERS = {
   papillon: buildPapillonCard,
   'rose-velours': buildRoseVeloursCard,
   'minimal-atelier': buildMinimalAtelierCard,
+  'mode-africaine': buildModeAfricaineCard,
+  'bleu-multivers': buildBleuMultiversCard,
+  'byuna-violet': buildByunaVioletCard,
 };
 
 /**

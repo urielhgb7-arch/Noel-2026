@@ -4,10 +4,12 @@
  * envolee de papillons violets, ballons coeurs/noeuds roses ou papillons aquarelle.
  */
 
+import { PUBLIC_BURST_SETS } from './public-styles.mjs';
+
 const BURST_LIFETIME_MS = 1850;
 const PARTICLE_COUNT = 10;
 
-const BURST_SETS = {
+const VIP_BURST_SETS = {
   papillon: [
     { src: '/assets/vip/bf-crystal.webp', size: 36 },
     { src: '/assets/vip/bf-hearts.webp', size: 38 },
@@ -25,6 +27,57 @@ const BURST_SETS = {
     { color: '#6B8471', size: 11 },
     { color: '#C89F62', size: 11 },
   ],
+  'mode-africaine': [
+    { src: '/assets/vip/bow-crimson.webp', size: 34 },
+    { src: '/assets/vip/scissors-gold.webp', size: 30 },
+    { src: '/assets/vip/headwrap-red.webp', size: 30 },
+    { color: '#C4923A', size: 12 },
+    { color: '#8F1627', size: 11 },
+  ],
+  'bleu-multivers': [
+    { src: '/assets/vip/heart-galaxy.webp', size: 34 },
+    { src: '/assets/vip/bf-sapphire.webp', size: 36 },
+    { src: '/assets/vip/bow-sky.webp', size: 30 },
+    { color: '#6FA8EE', size: 11 },
+    { color: '#E8F2FF', size: 10 },
+  ],
+  'byuna-violet': [
+    { src: '/assets/vip/bf-amethyst.webp', size: 36 },
+    { src: '/assets/vip/bow-amethyst.webp', size: 32 },
+    { src: '/assets/vip/crown-cushion.webp', size: 30 },
+    { color: '#C89B4B', size: 11 },
+    { color: '#8E62C4', size: 12 },
+  ],
+};
+
+const CLASSIC_BURST_SETS = {
+  rouge: [
+    { src: '/assets/vip/bow-crimson.webp', size: 34 },
+    { src: '/assets/vip/pine-gold.webp', size: 30 },
+    { src: '/assets/vip/rose.webp', size: 28 },
+    { color: '#E8BE6A', size: 12 },
+    { color: '#C92434', size: 10 },
+  ],
+  neige: [
+    { src: '/assets/vip/bow-sky.webp', size: 34 },
+    { src: '/assets/vip/cocoa-mug.webp', size: 30 },
+    { color: '#B7DCF8', size: 12 },
+    { color: '#FFFFFF', size: 10 },
+    { color: '#9E1B24', size: 9 },
+  ],
+  nuit: [
+    { src: '/assets/vip/heart-galaxy.webp', size: 34 },
+    { src: '/assets/vip/bf-sapphire.webp', size: 36 },
+    { src: '/assets/vip/compass-gold.webp', size: 28 },
+    { color: '#F3CE7B', size: 11 },
+    { color: '#7FB2E8', size: 10 },
+  ],
+};
+
+const BURST_SETS = {
+  ...VIP_BURST_SETS,
+  ...PUBLIC_BURST_SETS,
+  ...CLASSIC_BURST_SETS,
 };
 
 /**

@@ -9,9 +9,11 @@ import { createAmbienceEngine } from './audio.mjs';
 import { createSoundPlaylistUi, createVinylJukeboxUi } from './audio-playlist.mjs';
 import { attachCardBurstEffect } from './card-effects.mjs';
 import { attachCardTilt, renderCardDom, renderCardToPngBlob } from './card-render.mjs';
+import { isVipStyle } from './card-templates-vip.mjs';
 import { decryptCardPayload, parseFragmentLink } from './crypto.mjs';
 import { initImmersionLayer } from './immersion-ui.mjs';
 import { runGarlandLoader } from './loader.mjs';
+import { PUBLIC_MESSAGES } from './public-styles.mjs';
 import { mountHybridScenes, preloadSceneAssets, shouldUseWebGL } from './scene-3d.mjs';
 import { createSkyEngine } from './sky.mjs';
 import { createWrappedController } from './wrapped.mjs';
@@ -22,11 +24,24 @@ const PUBLIC_CARD = {
   prenom: '',
   couleur: '#1D4237',
   type: /** @type {'public'} */ ('public'),
-  texte:
-    'Joyeux Noël 2026.\n\nQue cette nuit d\'harmattan (absent) soit douce, éclairée et entourée de celles et ceux qui comptent vraiment. Profite de ce moment à l\'abri.',
-  signature: '25 décembre 2026',
-  bandeau: 'Joyeux Noël 2026 · Minuit à l\'Abri · Paix, chaleur et lumière pour 2027',
+  texte: PUBLIC_MESSAGES[0].texte,
+  signature: 'Bon matin de Noël',
+  bandeau: 'Joyeux Noël 2026 · Minuit à l\'Abri · Après cette nuit d\'harmattan (absent), place au soleil',
 };
+
+/**
+ * @brief Determine la periode visuelle (matin ensoleille 06h-17h59 ou nuit).
+ * Accepte ?time=day ou ?time=night pour les tests visuels.
+ * @param {URLSearchParams} params Parametres d'URL courants.
+ * @return {'morning'|'night'} Ambiance temporelle active.
+ */
+function resolveTimeOfDay(params) {
+  const override = params.get('time');
+  if (override === 'day' || override === 'morning') return 'morning';
+  if (override === 'night') return 'night';
+  const hour = new Date().getHours();
+  return hour >= 6 && hour < 18 ? 'morning' : 'night';
+}
 
 /**
  * @brief Formate un entier sur deux chiffres pour l'horloge tabulaire.
@@ -80,6 +95,7 @@ async function bootstrap() {
   const params = new URLSearchParams(window.location.search);
   const previewParam = params.get('preview');
   const previewRequested = previewParam !== null && previewParam !== '0' && previewParam !== 'false';
+  document.body.dataset.timeOfDay = resolveTimeOfDay(params);
 
   const stageEl = document.getElementById('stage');
   const countdownScreen = document.getElementById('screen-countdown');
@@ -181,6 +197,7 @@ async function bootstrap() {
   const chaletEntryButtons = Array.from(document.querySelectorAll('[data-entry]'));
   const entryFlashEl = document.getElementById('entry-flash');
   let isEnteringCabin = false;
+  let entryContext = /** @type {'outdoor'|'midnight'} */ ('outdoor');
   const jukeboxPanel = document.getElementById('vinyl-jukebox');
   const jukeboxList = document.getElementById('vinyl-jukebox-list');
   const btnJukeboxToggle = document.getElementById('btn-jukebox-toggle');
@@ -190,6 +207,7 @@ async function bootstrap() {
   const giftButtons = Array.from(document.querySelectorAll('.gift-box'));
   const btnBackScene = document.getElementById('btn-back-scene');
   const btnDownload = document.getElementById('btn-download');
+  const btnSwapMessage = document.getElementById('btn-swap-message');
   const btnCopy = document.getElementById('btn-copy');
   const btnGyro = document.getElementById('btn-gyro');
   const feedbackEl = document.getElementById('card-feedback');
@@ -343,11 +361,15 @@ async function bootstrap() {
   function exitToSnow() {
     clearSequenceTimers();
     isEnteringCabin = false;
+    entryContext = 'outdoor';
     document.body.classList.remove('is-entering-cabin');
     isOutdoorPlay = true;
     countdownScreen.dataset.outdoorPlay = 'true';
     if (outdoorReturnBar) outdoorReturnBar.hidden = false;
-    if (chaletEntryBar) chaletEntryBar.hidden = false;
+    if (chaletEntryBar) {
+      chaletEntryBar.dataset.context = 'outdoor';
+      chaletEntryBar.hidden = false;
+    }
     if (entryFlashEl) entryFlashEl.dataset.active = 'false';
     setInteriorFocus('tree');
     sky.setSnowIntensity(1.1);
@@ -361,6 +383,8 @@ async function bootstrap() {
    * @return {void}
    */
   function finishEnterCabin(entry) {
+    const fromMidnight = entryContext === 'midnight';
+    entryContext = 'outdoor';
     isEnteringCabin = false;
     document.body.classList.remove('is-entering-cabin');
     isOutdoorPlay = false;
@@ -370,8 +394,14 @@ async function bootstrap() {
     midnightScreen.classList.remove('is-opening-gift');
     for (const btn of giftButtons) btn.classList.remove('is-open');
     setActiveScreen('midnight');
-    setMidnightPhase('ready');
     setInteriorFocus('tree');
+    if (fromMidnight && !reducedMotion) {
+      setMidnightPhase('tree');
+      sequenceTimers.push(window.setTimeout(() => setMidnightPhase('gifts'), 480));
+      sequenceTimers.push(window.setTimeout(() => setMidnightPhase('ready'), 1100));
+    } else {
+      setMidnightPhase('ready');
+    }
     if (entryFlashEl) {
       window.setTimeout(() => {
         entryFlashEl.dataset.active = 'false';
@@ -450,6 +480,11 @@ async function bootstrap() {
    */
   function playMidnightSequence(isPreview) {
     clearSequenceTimers();
+    isEnteringCabin = false;
+    entryContext = 'midnight';
+    document.body.classList.remove('is-entering-cabin');
+    if (chaletEntryBar) chaletEntryBar.hidden = true;
+    if (entryFlashEl) entryFlashEl.dataset.active = 'false';
     sky.setSnowIntensity(1.3);
     midnightScreen.classList.remove('is-opening-gift');
     for (const btn of giftButtons) btn.classList.remove('is-open');
@@ -458,8 +493,8 @@ async function bootstrap() {
     setActiveScreen('midnight');
     announce(
       isPreview
-        ? 'Aperçu de minuit lancé : le traîneau passe, les cadeaux tombent dans la cheminée et le chalet s\'ouvre.'
-        : 'Minuit ! Joyeux Noël. Un cadeau t\'attend.'
+        ? 'Aperçu de minuit lancé : le traîneau passe et les cadeaux tombent dans la cheminée.'
+        : 'Minuit ! Joyeux Noël. Regarde le traîneau du Père Noël.'
     );
 
     if (reducedMotion) {
@@ -487,23 +522,13 @@ async function bootstrap() {
     );
     sequenceTimers.push(
       window.setTimeout(() => {
-        setMidnightPhase('door');
+        setMidnightPhase('choose-entry');
+        if (chaletEntryBar) {
+          chaletEntryBar.dataset.context = 'midnight';
+          chaletEntryBar.hidden = false;
+        }
+        announce('Choisis comment entrer dans le chalet : porte, fenêtre ou cheminée.');
       }, 6000)
-    );
-    sequenceTimers.push(
-      window.setTimeout(() => {
-        setMidnightPhase('tree');
-      }, 6700)
-    );
-    sequenceTimers.push(
-      window.setTimeout(() => {
-        setMidnightPhase('gifts');
-      }, 7400)
-    );
-    sequenceTimers.push(
-      window.setTimeout(() => {
-        setMidnightPhase('ready');
-      }, 8000)
     );
   }
 
@@ -564,6 +589,21 @@ async function bootstrap() {
   const resolved = await resolveCardFromHash();
   currentCard = resolved.card;
   currentShareUrl = resolved.shareUrl;
+  const isVipCard = resolved.status === 'ok' && isVipStyle(currentCard.style);
+  document.body.dataset.isVip = String(isVipCard);
+  let publicMsgIndex = 0;
+
+  if (btnSwapMessage) {
+    btnSwapMessage.hidden = resolved.status === 'ok' || isVipCard;
+    btnSwapMessage.addEventListener('click', () => {
+      publicMsgIndex = (publicMsgIndex + 1) % PUBLIC_MESSAGES.length;
+      const next = PUBLIC_MESSAGES[publicMsgIndex];
+      currentCard = { ...currentCard, texte: next.texte };
+      renderCardDom({ cardEl }, currentCard, currentShareUrl, immersion.getTemplate());
+      showFeedback(`Mot affiché : ${next.label}.`);
+      announce(`Nouveau message affiché : ${next.label}.`);
+    });
+  }
 
   if (errorBanner) {
     errorBanner.hidden = resolved.status !== 'error';

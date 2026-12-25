@@ -1920,17 +1920,104 @@ body[data-screen="countdown"] .gesture-guide--snow[data-used="false"] {
   top: clamp(7.2rem, 15vh, 8.6rem);
   left: 50%;
   transform: translateX(-50%);
-  z-index: 16;
+  z-index: 26;
   display: inline-flex;
   align-items: center;
   gap: 0.34rem;
   padding: 0.28rem;
   border-radius: var(--radius-pill);
   border: 1px solid rgba(232, 190, 106, 0.5);
-  background: rgba(9, 16, 29, 0.82);
+  background: rgba(9, 16, 29, 0.84);
   backdrop-filter: blur(14px);
-  box-shadow: 0 12px 30px rgba(4, 9, 18, 0.48);
+  box-shadow: 0 12px 30px rgba(4, 9, 18, 0.5);
   pointer-events: auto;
+}
+
+.chalet-entry-bar[data-context="midnight"] {
+  top: clamp(8.4rem, 18vh, 10rem);
+  border-color: rgba(232, 190, 106, 0.72);
+  box-shadow: 0 16px 38px rgba(4, 9, 18, 0.62), 0 0 28px rgba(232, 190, 106, 0.16);
+}
+
+.chalet-entry-bar[data-context="midnight"]::before {
+  content: "Choisis ton entrée";
+  position: absolute;
+  top: -1.6rem;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-gold-soft);
+  text-shadow: 0 2px 10px rgba(4, 9, 18, 0.9);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* Zones cliquables sur le portail chalet 2.5D en phase choose-entry */
+.screen--midnight[data-phase="choose-entry"] .midnight-chalet-portal {
+  pointer-events: auto;
+}
+
+.screen--midnight[data-phase="choose-entry"] .portal-chimney,
+.screen--midnight[data-phase="choose-entry"] .portal-win,
+.screen--midnight[data-phase="choose-entry"] .portal-doorway {
+  cursor: pointer;
+  pointer-events: auto;
+  transition: transform 200ms ease, box-shadow 200ms ease;
+}
+
+.screen--midnight[data-phase="choose-entry"] .portal-door-leaf {
+  transform: rotateY(-28deg);
+}
+
+.screen--midnight[data-phase="choose-entry"] .door-amber-flood {
+  opacity: 0.85;
+}
+
+.screen--midnight[data-phase="choose-entry"] .chimney-smoke span:nth-child(1) {
+  animation: chimneySmokeRise 1.6s ease-out 0ms infinite;
+}
+
+.screen--midnight[data-phase="choose-entry"] .chimney-smoke span:nth-child(2) {
+  animation: chimneySmokeRise 1.6s ease-out 500ms infinite;
+}
+
+.screen--midnight[data-phase="choose-entry"] .chimney-smoke span:nth-child(3) {
+  animation: chimneySmokeRise 1.6s ease-out 1000ms infinite;
+}
+
+.midnight-chalet-portal.is-entering-door {
+  transform-origin: 50% 78%;
+  transform: scale(4.2) translate3d(0, -10px, 0);
+  transition: transform 680ms cubic-bezier(0.32, 0.04, 0.2, 1);
+}
+
+.midnight-chalet-portal.is-entering-window {
+  transform-origin: 82% 70%;
+  transform: scale(4.6) translate3d(-12px, -6px, 0);
+  transition: transform 680ms cubic-bezier(0.32, 0.04, 0.2, 1);
+}
+
+.midnight-chalet-portal.is-entering-window-left {
+  transform-origin: 18% 70%;
+  transform: scale(4.6) translate3d(12px, -6px, 0);
+  transition: transform 680ms cubic-bezier(0.32, 0.04, 0.2, 1);
+}
+
+.midnight-chalet-portal.is-entering-chimney {
+  transform-origin: 74% 22%;
+  transform: scale(4.6) translate3d(-8px, 28px, 0);
+  transition: transform 720ms cubic-bezier(0.32, 0.04, 0.2, 1);
+}
+
+@media (hover: hover) {
+  .screen--midnight[data-phase="choose-entry"] .portal-chimney:hover,
+  .screen--midnight[data-phase="choose-entry"] .portal-win:hover,
+  .screen--midnight[data-phase="choose-entry"] .portal-doorway:hover {
+    box-shadow: 0 0 26px rgba(255, 224, 138, 0.9);
+  }
 }
 
 .chalet-entry-bar[hidden] {

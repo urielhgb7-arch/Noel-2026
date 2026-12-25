@@ -836,6 +836,15 @@ function mountFullscreenWebGL(opts) {
       drag.hitTarget = 'none';
 
       if (opts.isMidnightActive()) {
+        if (midnightPhase === 'choose-entry') {
+          const chaletHit = hitTestChaletEntry(ev.clientX, ev.clientY);
+          if (chaletHit) {
+            drag.hitTarget = 'chalet';
+            drag.entryChoice = { mode: chaletHit.mode, winSide: chaletHit.winSide };
+            canvas.style.cursor = 'pointer';
+          }
+          return;
+        }
         drag.hitTarget = hitTestInterior(ev.clientX, ev.clientY);
         drag.mode = 'look';
         canvas.style.cursor = drag.hitTarget === 'none' ? 'grabbing' : 'pointer';
@@ -871,6 +880,18 @@ function mountFullscreenWebGL(opts) {
       }
 
       if (opts.isMidnightActive()) {
+        if (midnightPhase === 'choose-entry' && !entryDive.active) {
+          const hoverHit = hitTestChaletEntry(ev.clientX, ev.clientY);
+          if (hoverHit) {
+            canvas.style.cursor = 'pointer';
+            entryHoverLight.position.copy(hoverHit.point).add(new THREE.Vector3(0, 0.12, 0.45));
+            hoverEntryIntensity = hoverHit.mode === 'chimney' ? 4.2 : 3.2;
+          } else {
+            hoverEntryIntensity = 0;
+            canvas.style.cursor = '';
+          }
+          return;
+        }
         if (drag.mode === 'look') {
           const dx = ev.clientX - drag.lastX;
           const dy = ev.clientY - drag.lastY;
@@ -980,7 +1001,7 @@ function mountFullscreenWebGL(opts) {
       drag.mode = 'none';
       drag.hitTarget = 'none';
 
-      if (wasClick && hit === 'chalet' && opts.isOutdoorPlay?.()) {
+      if (wasClick && hit === 'chalet' && (opts.isOutdoorPlay?.() || midnightPhase === 'choose-entry')) {
         previewBall.visible = false;
         opts.onReturnCabin?.(drag.entryChoice.mode, drag.entryChoice.winSide);
         return;
@@ -1149,6 +1170,45 @@ function mountFullscreenWebGL(opts) {
       }
     };
 
+    const stepEntryDive = (dt, realDt) => {
+      entryDive.t = Math.min(1, entryDive.t + realDt / 1.02);
+      const u = entryDive.t;
+      const ease = u * u * (3 - 2 * u);
+      const inv = 1 - ease;
+      // Courbe quadratique de Bezier : fluidite naturelle vers porte, fenetre ou haut de cheminee
+      camera.position.set(
+        inv * inv * entryDive.startCam.x + 2 * inv * ease * entryDive.apexCam.x + ease * ease * entryDive.targetCam.x,
+        inv * inv * entryDive.startCam.y + 2 * inv * ease * entryDive.apexCam.y + ease * ease * entryDive.targetCam.y,
+        inv * inv * entryDive.startCam.z + 2 * inv * ease * entryDive.apexCam.z + ease * ease * entryDive.targetCam.z
+      );
+      tmpVec.lerpVectors(entryDive.startLook, entryDive.targetLook, ease);
+      camera.lookAt(tmpVec);
+      if (entryDive.mode === 'chimney') {
+        for (const sp of smokePuffs) {
+          sp.life = (sp.life + dt * 0.72) % 1.0;
+          sp.mesh.visible = true;
+          sp.mesh.position.set(0.72 - sp.life * 0.42, 3.16 + sp.life * 1.9, -0.92 + Math.cos(sp.life * 4) * 0.1);
+          sp.mesh.scale.setScalar(0.38 + sp.life * 0.85);
+          sp.mesh.material.opacity = Math.sin(sp.life * Math.PI) * 0.28;
+        }
+      } else {
+        for (const sp of smokePuffs) sp.mesh.visible = false;
+      }
+      if (u >= 0.68 && !entryDive.flashed) {
+        entryDive.flashed = true;
+        emitSleighSparks3D(entryDive.targetCam, 14);
+        opts.onEntryFlash?.(true, entryDive.mode);
+      }
+      if (u >= 1) {
+        entryDive.active = false;
+        interiorEntry.active = true;
+        interiorEntry.t = 0;
+        opts.onEntryComplete?.(entryDive.mode);
+      }
+      stepSleighSparks(dt);
+      renderer.render(scene, camera);
+    };
+
     const renderLoop = () => {
       if (disposed) return;
       rafId = window.requestAnimationFrame(renderLoop);
@@ -1177,42 +1237,7 @@ function mountFullscreenWebGL(opts) {
         entryHoverLight.intensity += (hoverEntryIntensity - entryHoverLight.intensity) * 0.16;
 
         if (entryDive.active) {
-          entryDive.t = Math.min(1, entryDive.t + realDt / 1.02);
-          const u = entryDive.t;
-          const ease = u * u * (3 - 2 * u);
-          const inv = 1 - ease;
-          // Courbe quadratique de Bezier : fluidite naturelle vers porte, fenetre ou haut de cheminee
-          camera.position.set(
-            inv * inv * entryDive.startCam.x + 2 * inv * ease * entryDive.apexCam.x + ease * ease * entryDive.targetCam.x,
-            inv * inv * entryDive.startCam.y + 2 * inv * ease * entryDive.apexCam.y + ease * ease * entryDive.targetCam.y,
-            inv * inv * entryDive.startCam.z + 2 * inv * ease * entryDive.apexCam.z + ease * ease * entryDive.targetCam.z
-          );
-          tmpVec.lerpVectors(entryDive.startLook, entryDive.targetLook, ease);
-          camera.lookAt(tmpVec);
-          if (entryDive.mode === 'chimney') {
-            for (const sp of smokePuffs) {
-              sp.life = (sp.life + dt * 0.72) % 1.0;
-              sp.mesh.visible = true;
-              sp.mesh.position.set(0.72 - sp.life * 0.42, 3.16 + sp.life * 1.9, -0.92 + Math.cos(sp.life * 4) * 0.1);
-              sp.mesh.scale.setScalar(0.38 + sp.life * 0.85);
-              sp.mesh.material.opacity = Math.sin(sp.life * Math.PI) * 0.28;
-            }
-          } else {
-            for (const sp of smokePuffs) sp.mesh.visible = false;
-          }
-          if (u >= 0.68 && !entryDive.flashed) {
-            entryDive.flashed = true;
-            emitSleighSparks3D(entryDive.targetCam, 14);
-            opts.onEntryFlash?.(true, entryDive.mode);
-          }
-          if (u >= 1) {
-            entryDive.active = false;
-            interiorEntry.active = true;
-            interiorEntry.t = 0;
-            opts.onEntryComplete?.(entryDive.mode);
-          }
-          stepSleighSparks(dt);
-          renderer.render(scene, camera);
+          stepEntryDive(dt, realDt);
           return;
         }
 
@@ -1292,12 +1317,31 @@ function mountFullscreenWebGL(opts) {
             } else {
               santaHeroLight.intensity = 0;
             }
-          } else if (midnightPhase === 'chimney' || midnightPhase === 'door') {
+          } else if (midnightPhase === 'chimney' || midnightPhase === 'door' || midnightPhase === 'choose-entry') {
             if (!santaChimneyCurve) {
               santaChimneyCurve = buildSantaChimneyCurve(THREE);
             }
+            entryHoverLight.intensity += (hoverEntryIntensity - entryHoverLight.intensity) * 0.16;
 
-            if (midnightPhase === 'chimney') {
+            if (midnightPhase === 'choose-entry') {
+              if (entryDive.active) {
+                stepEntryDive(dt, realDt);
+                return;
+              }
+              const dtExit = Math.min(1, phaseElapsed / 1.4);
+              santaPivot.visible = dtExit < 0.92;
+              if (santaPivot.visible) {
+                santaPivot.position.set(4.8 + dtExit * 3.8, 6.95 + dtExit * 2.5, -5.2 - dtExit * 3.2);
+                santaPivot.scale.setScalar(0.24 * (1 - dtExit * 0.48));
+                santaHeroLight.intensity = 2.0 * (1 - dtExit);
+              } else {
+                santaHeroLight.intensity = 0;
+              }
+              for (const cg of chimneyGifts) cg.visible = false;
+              const heroPos = tmpVec.set(0, 2.35, 9.2);
+              camera.position.lerp(heroPos, Math.min(1, realDt * 2.6));
+              camera.lookAt(0, 1.98, -0.85);
+            } else if (midnightPhase === 'chimney') {
               const ct = Math.min(1, phaseElapsed / 2.1);
               const su = Math.min(1, 0.42 * ct + 0.58 * Math.pow(ct, 2.2));
               santaChimneyCurve.getPointAt(su, tmpVec);
@@ -1727,7 +1771,7 @@ function buildVinyl25DSvg() {
  * @param {HTMLElement} midnightScreen Section #screen-midnight.
  * @return {() => void} Fonction de nettoyage.
  */
-function mountMidnight25D(midnightScreen) {
+function mountMidnight25D(midnightScreen, opts) {
   const sapinContainer = /** @type {HTMLElement|null} */ (midnightScreen.querySelector('.pine-wrap'));
   if (sapinContainer) {
     const stage = document.createElement('div');
@@ -1791,6 +1835,28 @@ function mountMidnight25D(midnightScreen) {
     interiorEl.style.setProperty('--look-x', `${(-nx * 14).toFixed(1)}px`);
     interiorEl.style.setProperty('--look-y', `${(-ny * 8).toFixed(1)}px`);
   };
+  const portalEl = document.getElementById('midnight-chalet-portal');
+  const portalCleanups = [];
+  if (portalEl) {
+    const portalTargets = [
+      { sel: '.portal-chimney', mode: 'chimney', winSide: 'right' },
+      { sel: '.portal-win--right', mode: 'window', winSide: 'right' },
+      { sel: '.portal-win--left', mode: 'window', winSide: 'left' },
+      { sel: '.portal-doorway', mode: 'door', winSide: 'right' },
+    ];
+    for (const item of portalTargets) {
+      const node = portalEl.querySelector(item.sel);
+      if (!node) continue;
+      const handler = (ev) => {
+        if (midnightScreen.dataset.phase !== 'choose-entry') return;
+        ev.stopPropagation();
+        opts?.onReturnCabin?.(item.mode, item.winSide);
+      };
+      node.addEventListener('click', handler);
+      portalCleanups.push(() => node.removeEventListener('click', handler));
+    }
+  }
+
   midnightScreen.addEventListener('pointerdown', onDown25D, { passive: true });
   window.addEventListener('pointerup', onUp25D, { passive: true });
   window.addEventListener('pointercancel', onUp25D, { passive: true });
@@ -1800,6 +1866,7 @@ function mountMidnight25D(midnightScreen) {
     window.removeEventListener('pointerup', onUp25D);
     window.removeEventListener('pointercancel', onUp25D);
     window.removeEventListener('pointermove', onMove);
+    for (const off of portalCleanups) off();
   };
 }
 
@@ -1845,7 +1912,7 @@ function mountMode25D(opts) {
     startChaletEntry = chaletCtrl.startEntry;
     cleanups.push(chaletCtrl.destroy);
   }
-  cleanups.push(mountMidnight25D(opts.midnightScreen));
+  cleanups.push(mountMidnight25D(opts.midnightScreen, opts));
 
   const apply25DParallax = (nx, ny) => {
     opts.onParallax?.(nx, ny);
@@ -1909,7 +1976,31 @@ function mountMode25D(opts) {
       opts.midnightScreen.dataset.musicPlaying = String(Boolean(playing));
     },
     triggerGiftOpen: () => {},
-    startCabinEntry: (mode = 'door', winSide = 'right') => startChaletEntry(mode, winSide),
+    startCabinEntry: (mode = 'door', winSide = 'right') => {
+      if (opts.isMidnightActive()) {
+        const portal = document.getElementById('midnight-chalet-portal');
+        if (!portal) return false;
+        const cls =
+          mode === 'window' && winSide === 'left'
+            ? 'is-entering-window-left'
+            : `is-entering-${mode}`;
+        portal.classList.remove(
+          'is-entering-door',
+          'is-entering-window',
+          'is-entering-window-left',
+          'is-entering-chimney'
+        );
+        void portal.offsetWidth;
+        portal.classList.add(cls);
+        window.setTimeout(() => opts.onEntryFlash?.(true, mode), 420);
+        window.setTimeout(() => {
+          portal.classList.remove(cls);
+          opts.onEntryComplete?.(mode);
+        }, 720);
+        return true;
+      }
+      return startChaletEntry(mode, winSide);
+    },
     destroy() {
       document.body.classList.remove('mode-25d');
       for (const off of cleanups) off();

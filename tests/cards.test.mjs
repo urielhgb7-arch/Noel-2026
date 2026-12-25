@@ -424,8 +424,9 @@ test('9. Palette cartes Noel (WCAG AA >= 4.5:1), pistes MP3 et libelles', () => 
   }
 
   const anon = resolveCardHeadings({ prenom: '', type: 'public' });
+  assert.equal(anon.badge, '');
   assert.equal(anon.title, 'Joyeux Noël 2026');
   const special = resolveCardHeadings({ prenom: 'Amandine', type: 'special' });
-  assert.equal(special.badge, 'Carte spéciale');
+  assert.equal(special.badge, 'Pour toi');
   assert.equal(special.title, 'Amandine');
 });

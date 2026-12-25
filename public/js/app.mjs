@@ -23,7 +23,7 @@ const PUBLIC_CARD = {
   type: /** @type {'public'} */ ('public'),
   texte:
     'Joyeux Noël 2026.\n\nQue cette nuit d\'harmattan (absent) soit douce, éclairée et entourée de celles et ceux qui comptent vraiment. Profite de ce moment à l\'abri.',
-  signature: 'Édition 2026 · 25 décembre 2026',
+  signature: '25 décembre 2026',
   bandeau: 'Joyeux Noël 2026 · Minuit à l\'Abri · Paix, chaleur et lumière pour 2027',
 };
 

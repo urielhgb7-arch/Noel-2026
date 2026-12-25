@@ -8,28 +8,24 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 0.5rem;
+  gap: 0.65rem;
   width: 100%;
   max-width: 640px;
 }
 
 .template-btn {
-  min-height: 44px;
-  padding: 0.44rem 0.88rem;
-  border-radius: var(--radius-pill);
-  border: 1px solid rgba(232, 190, 106, 0.3);
-  background: rgba(9, 16, 29, 0.72);
+  width: 48px;
+  height: 48px;
+  min-width: 48px;
+  min-height: 48px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(232, 190, 106, 0.34);
+  background: rgba(9, 16, 29, 0.76);
   color: var(--color-ivory-muted);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.48rem;
-  font-family: var(--font-mono);
-  font-size: 0.69rem;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  box-shadow: inset 0 1px 0 rgba(246, 239, 226, 0.08);
+  display: inline-grid;
+  place-items: center;
+  box-shadow: 0 6px 16px rgba(4, 9, 18, 0.38), inset 0 1px 0 rgba(246, 239, 226, 0.1);
   transition:
     transform 180ms var(--ease-out-expo),
     background-color 180ms ease,
@@ -39,8 +35,8 @@
 }
 
 .template-btn-icon {
-  width: 18px;
-  height: 18px;
+  width: 22px;
+  height: 22px;
   flex-shrink: 0;
 }
 
@@ -226,6 +222,7 @@
 }
 
 .sc-date-tag {
+  margin-left: auto;
   font-family: var(--font-mono);
   font-size: 0.68rem;
   font-weight: 700;

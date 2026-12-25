@@ -208,9 +208,11 @@ function drawPngRouge(ctx, data) {
   const iw = W - 192;
   ctx.fillStyle = '#F6DFAA';
   ctx.font = '700 20px "JetBrains Mono", monospace';
-  ctx.textAlign = 'left';
   ctx.textBaseline = 'top';
-  ctx.fillText(h.badge.toUpperCase(), ix, 92);
+  if (h.badge) {
+    ctx.textAlign = 'left';
+    ctx.fillText(h.badge.toUpperCase(), ix, 92);
+  }
   ctx.textAlign = 'right';
   ctx.fillText('25 DÉC', ix + iw, 92);
 
@@ -292,17 +294,19 @@ function drawPngNeige(ctx, data) {
   const iw = W - 192;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'top';
-  ctx.fillStyle = '#9E1B24';
-  ctx.font = '700 20px "JetBrains Mono", monospace';
-  ctx.fillText(h.badge.toUpperCase(), ix, 96);
+  if (h.badge) {
+    ctx.fillStyle = '#9E1B24';
+    ctx.font = '700 20px "JetBrains Mono", monospace';
+    ctx.fillText(h.badge.toUpperCase(), ix, 96);
+  }
 
   ctx.fillStyle = '#164234';
   ctx.font = 'italic 600 38px "Cormorant Garamond", Georgia, serif';
-  ctx.fillText(h.greeting, ix, 134);
+  ctx.fillText(h.greeting, ix, h.badge ? 134 : 114);
 
   ctx.fillStyle = '#162033';
   ctx.font = '700 66px "Cormorant Garamond", Georgia, serif';
-  ctx.fillText(h.title.slice(0, 18), ix, 184);
+  ctx.fillText(h.title.slice(0, 18), ix, h.badge ? 184 : 166);
 
   // Timbre Pole Nord
   fillRoundRect(
@@ -382,9 +386,11 @@ function drawPngNuit(ctx, data) {
   const iw = W - 192;
   ctx.fillStyle = '#E8BE6A';
   ctx.font = '700 20px "JetBrains Mono", monospace';
-  ctx.textAlign = 'left';
   ctx.textBaseline = 'top';
-  ctx.fillText(h.badge.toUpperCase(), ix, 92);
+  if (h.badge) {
+    ctx.textAlign = 'left';
+    ctx.fillText(h.badge.toUpperCase(), ix, 92);
+  }
   ctx.textAlign = 'right';
   ctx.fillText('MINUIT', ix + iw, 92);
 
@@ -446,9 +452,11 @@ function drawPngSignature(ctx, data) {
 
   ctx.fillStyle = p.accentInk;
   ctx.font = '700 20px "JetBrains Mono", monospace';
-  ctx.textAlign = 'left';
   ctx.textBaseline = 'top';
-  ctx.fillText(h.badge.toUpperCase(), ix, 84);
+  if (h.badge) {
+    ctx.textAlign = 'left';
+    ctx.fillText(h.badge.toUpperCase(), ix, 84);
+  }
   ctx.textAlign = 'right';
   ctx.fillText(p.accent, ix + iw, 84);
 

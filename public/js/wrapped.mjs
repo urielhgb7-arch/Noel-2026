@@ -22,7 +22,7 @@ export function buildWrappedSlides(card) {
   if (card.type === 'special' && name.length > 0) {
     return [
       {
-        etiquette: 'Édition Spéciale · 24 décembre 2026',
+        etiquette: 'Pour toi · 24 décembre 2026',
         titre: `${name}, minuit t'attend`,
         texte:
           'Une année de souvenirs partagés s\'achève ce soir. Prends un instant à l\'abri avant d\'ouvrir ta carte.',

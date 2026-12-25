@@ -38,14 +38,14 @@ export function resolveCardHeadings(card) {
   const isAnonymousPublic = card.type === 'public' && cleanName.length === 0;
   if (isAnonymousPublic) {
     return {
-      badge: 'Édition publique',
+      badge: '',
       greeting: 'Veillée de Noël',
       title: 'Joyeux Noël 2026',
       isAnonymousPublic: true,
     };
   }
   return {
-    badge: card.type === 'special' ? 'Carte spéciale' : 'Pour toi',
+    badge: card.type === 'special' ? 'Pour toi' : '',
     greeting: 'Joyeux Noël',
     title: cleanName,
     isAnonymousPublic: false,
@@ -228,7 +228,10 @@ function buildRougeCard(ctx) {
 
   const head = el('div', 'sc-rouge-head');
   const topRow = el('div', 'sc-top-row');
-  topRow.append(el('span', 'sc-badge-gold', ctx.headings.badge), el('span', 'sc-date-tag', '25 DÉC'));
+  if (ctx.headings.badge) {
+    topRow.appendChild(el('span', 'sc-badge-gold', ctx.headings.badge));
+  }
+  topRow.appendChild(el('span', 'sc-date-tag', '25 DÉC'));
 
   const emblem = el('div', 'sc-emblem-gold');
   emblem.appendChild(createStarEmblemSvg('sc-emblem-svg'));
@@ -264,10 +267,10 @@ function buildNeigeCard(ctx) {
 
   const head = el('div', 'sc-neige-head');
   const left = el('div', 'sc-neige-head-left');
-  left.append(
-    el('span', 'sc-neige-kicker', ctx.headings.badge),
-    el('p', 'sc-greeting sc-greeting--pine', ctx.headings.greeting)
-  );
+  if (ctx.headings.badge) {
+    left.appendChild(el('span', 'sc-neige-kicker', ctx.headings.badge));
+  }
+  left.appendChild(el('p', 'sc-greeting sc-greeting--pine', ctx.headings.greeting));
   const title = el('h2', 'sc-title-hero sc-title-hero--ink', ctx.headings.title);
   title.id = 'card-name';
   left.appendChild(title);
@@ -313,7 +316,10 @@ function buildNuitCard(ctx) {
 
   const head = el('div', 'sc-nuit-head');
   const topRow = el('div', 'sc-top-row');
-  topRow.append(el('span', 'sc-badge-pine', ctx.headings.badge), el('span', 'sc-date-tag', 'MINUIT'));
+  if (ctx.headings.badge) {
+    topRow.appendChild(el('span', 'sc-badge-pine', ctx.headings.badge));
+  }
+  topRow.appendChild(el('span', 'sc-date-tag', 'MINUIT'));
 
   const emblem = el('div', 'sc-emblem-gold');
   emblem.appendChild(createStarEmblemSvg('sc-emblem-svg'));
@@ -349,7 +355,10 @@ function buildSignatureCard(ctx) {
 
   const banner = el('div', 'sc-sig-banner');
   const topRow = el('div', 'sc-top-row');
-  topRow.append(el('span', 'sc-sig-pill', ctx.headings.badge), el('span', 'sc-sig-hex', ctx.sigPalette.accent));
+  if (ctx.headings.badge) {
+    topRow.appendChild(el('span', 'sc-sig-pill', ctx.headings.badge));
+  }
+  topRow.appendChild(el('span', 'sc-sig-hex', ctx.sigPalette.accent));
 
   const title = el('h2', 'sc-title-hero sc-sig-title', ctx.headings.title);
   title.id = 'card-name';

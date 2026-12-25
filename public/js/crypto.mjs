@@ -14,6 +14,15 @@ const CARD_ID_PATTERN = /^[A-Za-z0-9_-]{22,64}$/;
 const KEY_B64_PATTERN = /^[A-Za-z0-9_-]{43}$/;
 const HEX_COLOR_PATTERN = /^#[0-9a-fA-F]{6}$/;
 const ALLOWED_TYPES = new Set(['public', 'special']);
+export const ALLOWED_STYLES = new Set([
+  'rouge',
+  'neige',
+  'nuit',
+  'signature',
+  'papillon',
+  'rose-velours',
+  'minimal-atelier',
+]);
 const MAX_SLIDES = 4;
 const MAX_BANDEAU_LENGTH = 160;
 const encoder = new TextEncoder();
@@ -115,7 +124,7 @@ function validateSlides(rawSlides) {
 /**
  * @brief Valide et normalise le contenu metier d'une carte avant chiffrement ou affichage.
  * @param {unknown} raw Donnees brutes de carte.
- * @return {{ v: number, prenom: string, couleur: string, type: 'public'|'special', texte: string, signature?: string, bandeau?: string, slides?: Array<{ etiquette: string, titre: string, texte: string }> }}
+ * @return {{ v: number, prenom: string, couleur: string, type: 'public'|'special', texte: string, style?: string, signature?: string, bandeau?: string, slides?: Array<{ etiquette: string, titre: string, texte: string }> }}
  * @throws {Error} Si un champ est manquant ou hors bornes.
  */
 export function validateCardPayload(raw) {
@@ -142,7 +151,7 @@ export function validateCardPayload(raw) {
     throw new Error('Texte de carte invalide');
   }
 
-  /** @type {{ v: number, prenom: string, couleur: string, type: 'public'|'special', texte: string, signature?: string, bandeau?: string, slides?: Array<{ etiquette: string, titre: string, texte: string }> }} */
+  /** @type {{ v: number, prenom: string, couleur: string, type: 'public'|'special', texte: string, style?: string, signature?: string, bandeau?: string, slides?: Array<{ etiquette: string, titre: string, texte: string }> }} */
   const clean = {
     v: ENVELOPE_VERSION,
     prenom,
@@ -150,6 +159,19 @@ export function validateCardPayload(raw) {
     type: /** @type {'public'|'special'} */ (type),
     texte,
   };
+
+  if (source.style !== undefined && source.style !== null) {
+    if (typeof source.style !== 'string') {
+      throw new Error('Style de carte invalide');
+    }
+    const normalizedStyle = source.style.trim().toLowerCase();
+    if (normalizedStyle.length > 0) {
+      if (!ALLOWED_STYLES.has(normalizedStyle)) {
+        throw new Error('Style de carte invalide');
+      }
+      clean.style = normalizedStyle;
+    }
+  }
 
   if (typeof source.signature === 'string') {
     const sig = source.signature.trim();
@@ -228,7 +250,7 @@ export async function encryptCardPayload(payload, cardId, keyBytes) {
  * @param {ArrayBuffer|Uint8Array} input Octets bruts lus depuis /cards/<cardId>.enc.
  * @param {string} cardId Identifiant extrait du fragment URL.
  * @param {Uint8Array} keyBytes Cle brute extraite du fragment URL.
- * @return {Promise<{ v: number, prenom: string, couleur: string, type: 'public'|'special', texte: string, signature?: string, bandeau?: string, slides?: Array<{ etiquette: string, titre: string, texte: string }> }>}
+ * @return {Promise<{ v: number, prenom: string, couleur: string, type: 'public'|'special', texte: string, style?: string, signature?: string, bandeau?: string, slides?: Array<{ etiquette: string, titre: string, texte: string }> }>}
  * @throws {Error} Message neutre si la cle, l'identifiant ou le fichier sont invalides.
  */
 export async function decryptCardPayload(input, cardId, keyBytes) {

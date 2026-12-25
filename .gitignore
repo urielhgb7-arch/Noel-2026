@@ -3,6 +3,7 @@ cartes.json
 LIENS.md
 liens.csv
 .cards-keys.json
+docs/previews/
 
 # Dependances et deploiement
 node_modules/

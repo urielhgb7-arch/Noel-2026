@@ -5,7 +5,9 @@
  */
 
 import { renderTemplateToPngBlob } from './card-png.mjs';
+import { renderVipTemplateToPngBlob } from './card-png-vip.mjs';
 import { renderCollectorTemplate, resolveMarqueeText } from './card-templates.mjs';
+import { isVipStyle, renderVipTemplate } from './card-templates-vip.mjs';
 import { computeWrappedTheme } from './crypto.mjs';
 import qrcode from './vendor/qrcode.mjs';
 
@@ -48,11 +50,11 @@ export function drawQrToCanvas(canvas, url, targetSize = 160) {
 }
 
 /**
- * @brief Peuple la carte DOM selon le modele de Noel et applique le theme Wrapped.
+ * @brief Peuple la carte DOM selon le modele de Noel ou VIP et applique le theme Wrapped.
  * @param {{ cardEl: HTMLElement }} els References DOM de la carte.
- * @param {{ prenom: string, couleur: string, type: 'public'|'special', texte: string, signature?: string, bandeau?: string }} card Donnees validees.
+ * @param {{ prenom: string, couleur: string, type: 'public'|'special', texte: string, style?: string, signature?: string, bandeau?: string }} card Donnees validees.
  * @param {string} shareUrl Lien personnel complet ou public.
- * @param {'rouge'|'neige'|'nuit'|'signature'} [templateId] Modele de Noel actif.
+ * @param {string} [templateId] Modele actif.
  * @return {void}
  */
 export function renderCardDom(els, card, shareUrl, templateId = 'rouge') {
@@ -66,7 +68,14 @@ export function renderCardDom(els, card, shareUrl, templateId = 'rouge') {
   rootStyle.setProperty('--wrapped-accent', theme.accentOnDark);
   rootStyle.setProperty('--wrapped-glow-rgb', theme.glowRgb);
 
-  const qrCanvas = renderCollectorTemplate(els.cardEl, card, templateId);
+  let qrCanvas;
+  if (isVipStyle(templateId)) {
+    qrCanvas = renderVipTemplate(els.cardEl, card, /** @type {'papillon'|'rose-velours'|'minimal-atelier'} */ (templateId));
+  } else {
+    delete els.cardEl.dataset.vip;
+    els.cardEl.closest('.tilt-stage')?.classList.remove('tilt-stage--vip');
+    qrCanvas = renderCollectorTemplate(els.cardEl, card, /** @type {'rouge'|'neige'|'nuit'} */ (templateId));
+  }
   drawQrToCanvas(qrCanvas, shareUrl, 168);
 }
 
@@ -90,8 +99,8 @@ export function attachCardTilt(cardEl) {
     const clamp = (v) => Math.max(-1, Math.min(1, v));
     const cx = clamp(nx);
     const cy = clamp(ny);
-    const rx = (-cy * 8).toFixed(2);
-    const ry = (cx * 8).toFixed(2);
+    const rx = (-cy * 4.5).toFixed(2);
+    const ry = (cx * 4.5).toFixed(2);
     const target = stageEl ?? cardEl;
     target.style.setProperty('--rx', `${rx}deg`);
     target.style.setProperty('--ry', `${ry}deg`);
@@ -173,5 +182,8 @@ export function attachCardTilt(cardEl) {
 export async function renderCardToPngBlob(card, shareUrl, templateId = 'rouge') {
   const qrTemp = document.createElement('canvas');
   drawQrToCanvas(qrTemp, shareUrl, 196);
+  if (isVipStyle(templateId)) {
+    return renderVipTemplateToPngBlob(card, qrTemp, /** @type {'papillon'|'rose-velours'|'minimal-atelier'} */ (templateId));
+  }
   return renderTemplateToPngBlob(card, qrTemp, templateId);
 }

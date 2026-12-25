@@ -1,0 +1,661 @@
+/**
+ * @file vip-cards.css
+ * @brief Styles des 3 cartes sur-mesure en relief 3D doux (inclinaison <= 4.5 deg au pointeur,
+ * respiration <= 2.4 deg au repos), ailes de papillons pliees 3D, effet magique au clic
+ * et indicateurs de chapitres Wrapped personnalises.
+ */
+
+/* Inclinaison douce au repos (<= 2.4 deg) avec epaisseur physique preservee */
+@keyframes vip-card-breathe {
+  0%, 100% {
+    transform: rotateX(1.2deg) rotateY(-2.4deg) translateZ(0);
+  }
+  50% {
+    transform: rotateX(-1.2deg) rotateY(2.4deg) translateZ(0);
+  }
+}
+
+.tilt-stage--vip {
+  perspective: 1100px;
+  width: 100%;
+  max-width: 420px;
+  padding: 14px 4px 18px;
+}
+
+.tilt-stage--vip::before {
+  display: none;
+}
+
+.tilt-stage--vip:not(.is-user-active) .tilt-card {
+  animation: vip-card-breathe 7.2s ease-in-out infinite;
+  box-shadow: none;
+}
+
+.tilt-stage--vip .tilt-card.is-tilting {
+  box-shadow: none;
+}
+
+/* Base commune des cartes VIP (preserve-3d sans overflow:hidden qui aplatit) */
+.collector-card[data-vip="true"] {
+  width: 100%;
+  max-width: 396px;
+}
+
+.collector-card[data-vip="true"] .vip-card {
+  position: relative;
+  overflow: visible;
+  transform-style: preserve-3d;
+  border-radius: 22px;
+  cursor: pointer;
+  background: transparent;
+  box-shadow: none;
+  border: 0;
+  min-height: 458px;
+  width: 100%;
+  max-width: 396px;
+}
+
+.vip-slab {
+  position: absolute;
+  inset: 0;
+  border-radius: 22px;
+  transform: translate3d(0, 6px, -6px);
+  pointer-events: none;
+  box-shadow: 0 24px 46px -14px rgba(5, 10, 20, 0.52), 0 8px 18px -6px rgba(5, 10, 20, 0.28);
+}
+
+.vip-surface {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  border-radius: 22px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.vip-inner {
+  position: relative;
+  z-index: 2;
+  flex: 1;
+  margin: 10px;
+  padding: 18px 18px 14px;
+  border-radius: 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.72rem;
+}
+
+.vip-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(1.85rem, 1.55rem + 1vw, 2.3rem);
+  line-height: 1.04;
+  overflow-wrap: anywhere;
+}
+
+.vip-msg {
+  flex: 1 1 auto;
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: 1.08rem;
+  line-height: 1.52;
+  overflow-wrap: anywhere;
+}
+
+.vip-msg p {
+  margin: 0 0 0.72rem;
+}
+
+.vip-msg p:last-child {
+  margin-bottom: 0;
+}
+
+.vip-foot {
+  margin-top: auto;
+  padding-top: 0.7rem;
+  border-top: 1px solid rgba(38, 18, 59, 0.18);
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.vip-sig {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 600;
+  font-size: 1.24rem;
+}
+
+.vip-qr-wrap {
+  margin: 0;
+  padding: 5px;
+  border-radius: 10px;
+  background: #fffdf9;
+  border: 1px solid rgba(22, 32, 51, 0.14);
+  flex-shrink: 0;
+}
+
+.vip-qr {
+  display: block;
+  width: 56px;
+  height: 56px;
+  image-rendering: pixelated;
+}
+
+/* Couche d'ornements reels en relief 3D */
+.vip-ornaments {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transform-style: preserve-3d;
+  z-index: 4;
+}
+
+.vip-sticker {
+  position: absolute;
+  height: auto;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* Papillon 3D plie (ailes gauche & droite WebP independantes) */
+.vip-bf3d {
+  position: absolute;
+  display: block;
+  transform-style: preserve-3d;
+  pointer-events: none;
+}
+
+.vip-bf3d-shadow,
+.vip-bf3d-wings {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform-style: preserve-3d;
+}
+
+.vip-bf3d-shadow {
+  transform: translate3d(4px, 8px, 2px);
+  filter: blur(4px) brightness(0.22);
+  opacity: 0.28;
+}
+
+.vip-bf3d-half {
+  width: 50%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.vip-bf3d-half--l {
+  transform-origin: 100% 50%;
+  object-position: right center;
+}
+
+.vip-bf3d-half--r {
+  transform-origin: 0% 50%;
+  object-position: left center;
+}
+
+.vip-bf3d-wing--l {
+  transform: translateZ(14px) rotateY(26deg);
+  animation: vip-wing-l 4.4s ease-in-out infinite;
+}
+
+.vip-bf3d-wing--r {
+  transform: translateZ(14px) rotateY(-26deg);
+  animation: vip-wing-r 4.4s ease-in-out infinite;
+}
+
+@keyframes vip-wing-l {
+  0%, 100% { transform: translateZ(14px) rotateY(23deg); }
+  50% { transform: translateZ(14px) rotateY(31deg); }
+}
+
+@keyframes vip-wing-r {
+  0%, 100% { transform: translateZ(14px) rotateY(-23deg); }
+  50% { transform: translateZ(14px) rotateY(-31deg); }
+}
+
+/* 1. Style papillon (lavande multi-teintes) */
+.vip-card--papillon .vip-slab {
+  background: linear-gradient(160deg, #b597db, #8d66bd);
+}
+
+.vip-card--papillon .vip-surface {
+  background: linear-gradient(158deg, #f8f3ff 0%, #ecdcfb 52%, #dfc8f7 100%);
+  border: 1px solid #b595de;
+}
+
+.vip-card--papillon .vip-inner {
+  background: rgba(253, 250, 255, 0.78);
+  border: 1px solid rgba(130, 88, 180, 0.42);
+  box-shadow: inset 0 2px 10px rgba(58, 25, 95, 0.10);
+  padding-bottom: 18px;
+}
+
+.vip-branches-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.vip-title--papillon {
+  color: #26123b;
+  padding-top: 6px;
+  padding-right: 92px;
+}
+
+.vip-msg--papillon {
+  color: #26123b;
+  padding-top: 22px;
+  padding-bottom: 48px;
+}
+
+.vip-pos-royal {
+  top: -10px;
+  right: 4px;
+  width: 88px;
+  height: 68px;
+  transform: translateZ(18px) rotate(8deg);
+}
+
+.vip-pos-bow-lilac {
+  top: 46px;
+  right: 16px;
+  width: 46px;
+  transform: translateZ(20px) rotate(-6deg);
+  filter: drop-shadow(0 6px 8px rgba(38, 18, 59, 0.22));
+}
+
+.vip-pos-hearts {
+  bottom: 84px;
+  left: 16px;
+  width: 68px;
+  height: 52px;
+  transform: translateZ(16px) rotate(-9deg);
+}
+
+.vip-pos-crystal {
+  bottom: 82px;
+  right: 84px;
+  width: 66px;
+  height: 52px;
+  transform: translateZ(16px) rotate(8deg);
+}
+
+/* 2. Style rose-velours (rose adouci, noeud satin, epingles, fleurs, chauve-souris) */
+.vip-card--rose-velours .vip-slab {
+  background: linear-gradient(160deg, #b84a6b, #8b203f);
+}
+
+.vip-card--rose-velours .vip-surface {
+  background: linear-gradient(160deg, #fff4f7 0%, #fadce6 50%, #f1c1d3 100%);
+  border: 1.5px solid #9e2a4b;
+}
+
+.vip-inner--rose {
+  background: rgba(255, 250, 252, 0.86);
+  border: 1px solid rgba(158, 42, 75, 0.42);
+  padding-top: 28px;
+}
+
+.vip-title--rose {
+  color: #360e1d;
+  padding-right: 78px;
+}
+
+.vip-msg--rose {
+  color: #360e1d;
+  padding-bottom: 58px;
+}
+
+.vip-card--rose-velours .vip-foot {
+  border-top-color: rgba(158, 42, 75, 0.24);
+}
+
+.vip-card--rose-velours .vip-sig {
+  color: #360e1d;
+}
+
+.vip-pos-bow-satin {
+  top: -16px;
+  left: 50%;
+  width: 78px;
+  transform: translateX(-50%) translateZ(24px);
+  filter: drop-shadow(0 8px 10px rgba(54, 14, 29, 0.28));
+}
+
+.vip-pos-ribbon {
+  top: -6px;
+  right: 4px;
+  width: 78px;
+  height: 76px;
+  transform: translateZ(18px) rotate(10deg);
+}
+
+.vip-pos-bat {
+  bottom: 84px;
+  left: 16px;
+  width: 68px;
+  transform: translateZ(20px) rotate(-5deg);
+  filter: drop-shadow(0 7px 8px rgba(54, 14, 29, 0.22));
+}
+
+.vip-pos-roses {
+  bottom: 82px;
+  right: 84px;
+  width: 58px;
+  transform: translateZ(18px) rotate(6deg);
+  filter: drop-shadow(0 7px 8px rgba(54, 14, 29, 0.20));
+}
+
+.vip-pos-rose-single {
+  bottom: 88px;
+  right: 146px;
+  width: 38px;
+  transform: translateZ(16px) rotate(-14deg);
+  filter: drop-shadow(0 5px 6px rgba(54, 14, 29, 0.18));
+}
+
+.vip-pin {
+  position: absolute;
+  width: 28px;
+  height: 28px;
+  transform-style: preserve-3d;
+}
+
+.vip-pin--1 {
+  top: 12px;
+  left: 16px;
+  transform: translateZ(22px) rotate(-28deg);
+}
+
+.vip-pin--2 {
+  top: 18px;
+  left: 34px;
+  transform: translateZ(22px) rotate(-42deg);
+}
+
+.vip-pin-shaft {
+  position: absolute;
+  top: 10px;
+  left: 11px;
+  width: 2px;
+  height: 22px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #a7a9b4, #f4f4f8, #7b7d88);
+  box-shadow: 2px 3px 3px rgba(54, 14, 29, 0.26);
+}
+
+.vip-pin-head {
+  position: absolute;
+  top: 2px;
+  left: 6px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 30%, #ffffff, #f6c4d4 58%, #b9627f 100%);
+  box-shadow: 1px 4px 5px rgba(54, 14, 29, 0.30);
+}
+
+/* 3. Style minimal-atelier (coton chaud, fusain, chien, calin, papillons, fleurs) */
+.vip-card--minimal-atelier .vip-slab {
+  background: linear-gradient(160deg, #ded7ca, #c7bfb0);
+}
+
+.vip-card--minimal-atelier .vip-surface {
+  background: #faf7f2;
+  border: 1px solid #2a292c;
+}
+
+.vip-inner--atelier {
+  border: 1px solid rgba(42, 41, 44, 0.28);
+}
+
+.vip-title--atelier {
+  color: #222124;
+  padding-top: 12px;
+  padding-right: 82px;
+}
+
+.vip-msg--atelier {
+  color: #222124;
+  padding-top: 22px;
+  padding-bottom: 62px;
+}
+
+.vip-card--minimal-atelier .vip-foot {
+  border-top-color: rgba(42, 41, 44, 0.2);
+}
+
+.vip-card--minimal-atelier .vip-sig {
+  color: #222124;
+}
+
+.vip-pos-hug {
+  top: 6px;
+  right: 16px;
+  width: 62px;
+  transform: translateZ(18px);
+  filter: drop-shadow(0 6px 8px rgba(34, 33, 36, 0.16));
+}
+
+.vip-pos-puppy {
+  bottom: 84px;
+  left: 16px;
+  width: 68px;
+  transform: translateZ(18px);
+  filter: drop-shadow(0 6px 8px rgba(34, 33, 36, 0.16));
+}
+
+.vip-pos-bf-water {
+  bottom: 88px;
+  left: 50%;
+  width: 62px;
+  transform: translateX(-50%) translateZ(16px);
+  filter: drop-shadow(0 5px 6px rgba(34, 33, 36, 0.12));
+}
+
+.vip-pos-flowers {
+  bottom: 80px;
+  right: 82px;
+  width: 52px;
+  transform: translateZ(14px);
+  filter: drop-shadow(0 5px 6px rgba(34, 33, 36, 0.12));
+}
+
+/* Effet magique au clic (particules envolees 60 fps) */
+.vip-burst-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 90;
+  overflow: hidden;
+}
+
+.vip-burst-item {
+  position: fixed;
+  transform: translate(-50%, -50%) scale(0.45);
+  opacity: 0;
+  animation: vip-burst-fly 1.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.vip-burst-dot {
+  border-radius: 50%;
+}
+
+@keyframes vip-burst-fly {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.4) rotate(0deg);
+  }
+  18% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(1.05) rotate(var(--rot));
+  }
+}
+
+.vip-effect-hint {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--color-ivory-muted);
+  text-align: center;
+}
+
+/* Bouton VIP dans .template-picker */
+.template-btn[data-vip-template="true"][aria-pressed="true"] {
+  border-color: var(--color-gold);
+  background: rgba(232, 190, 106, 0.22);
+}
+
+/* Indicateurs de chapitres Wrapped sur-mesure */
+.wrapped-progress[data-wrapped-style="papillon"],
+.wrapped-progress[data-wrapped-style="rose-velours"],
+.wrapped-progress[data-wrapped-style="minimal-atelier"] {
+  justify-content: center;
+  gap: 0.75rem;
+}
+
+.vip-nav-bf,
+.vip-nav-circle,
+.vip-coin-btn {
+  min-width: 44px;
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.vip-nav-bf img {
+  width: 38px;
+  height: 32px;
+  object-fit: contain;
+  opacity: 0.45;
+  transition: transform 240ms ease, opacity 240ms ease;
+}
+
+.vip-nav-bf[data-active="true"] img {
+  opacity: 1;
+  transform: scale(1.12);
+}
+
+.vip-nav-circle {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(246, 239, 226, 0.42);
+  box-shadow: inset 0 0 0 3px transparent, inset 0 0 0 4px rgba(246, 239, 226, 0.22);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.15rem;
+  color: var(--color-ivory-muted);
+  transition: border-color 220ms ease, color 220ms ease, background 220ms ease;
+}
+
+.vip-nav-circle[data-active="true"] {
+  border-color: #f6efe2;
+  background: rgba(246, 239, 226, 0.14);
+  color: #fffdf9;
+}
+
+.vip-coin-btn {
+  perspective: 360px;
+}
+
+.vip-coin {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  transform-style: preserve-3d;
+  transition: transform 560ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.vip-coin[data-flipped="true"] {
+  transform: rotateY(180deg);
+}
+
+.vip-coin-face {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  backface-visibility: hidden;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  border: 2px solid #e4d5c7;
+}
+
+.vip-coin-face--front {
+  background: linear-gradient(145deg, #c25573, #8b203f);
+  color: #fff9fb;
+}
+
+.vip-coin-face--back {
+  background: linear-gradient(145deg, #27375d, #111b33);
+  color: #faf3ec;
+  transform: rotateY(180deg);
+}
+
+@media (max-width: 360px) {
+  .tilt-stage--vip {
+    padding: 12px 2px 16px;
+  }
+  .vip-inner {
+    margin: 7px;
+    padding: 14px 12px 12px;
+  }
+  .vip-msg {
+    font-size: 0.96rem;
+    line-height: 1.48;
+  }
+  .vip-msg--papillon {
+    padding-top: 26px;
+  }
+  .vip-msg--atelier {
+    padding-top: 24px;
+  }
+  .vip-pos-royal { width: 72px; height: 56px; }
+  .vip-pos-bow-lilac { top: 40px; right: 12px; width: 40px; }
+  .vip-pos-hug { top: 8px; right: 12px; width: 52px; }
+  .vip-pos-puppy { width: 54px; }
+  .vip-pos-bf-water { width: 48px; }
+  .vip-pos-flowers { width: 42px; }
+  .vip-pos-bat { width: 54px; }
+  .vip-pos-roses { width: 46px; }
+  .vip-pos-rose-single { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tilt-stage--vip:not(.is-user-active) .tilt-card,
+  .vip-bf3d-wing--l,
+  .vip-bf3d-wing--r {
+    animation: none !important;
+    transform: none !important;
+  }
+  .vip-burst-layer {
+    display: none !important;
+  }
+  .vip-coin {
+    transition: none !important;
+  }
+}

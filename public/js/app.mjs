@@ -193,11 +193,71 @@ async function bootstrap() {
   const btnGoVinyl = document.getElementById('btn-go-vinyl');
   const btnVinylBack = document.getElementById('btn-vinyl-back');
   const outdoorReturnBar = document.getElementById('outdoor-return-bar');
-  const chaletEntryBar = document.getElementById('chalet-entry-bar');
-  const chaletEntryButtons = Array.from(document.querySelectorAll('[data-entry]'));
   const entryFlashEl = document.getElementById('entry-flash');
+  const entryAnnouncePill = document.getElementById('entry-announce-pill');
+  const btnThemeDay = document.getElementById('btn-theme-day');
+  const btnThemeNight = document.getElementById('btn-theme-night');
   let isEnteringCabin = false;
   let entryContext = /** @type {'outdoor'|'midnight'} */ ('outdoor');
+  let lastEntryKey = '';
+  let entryPillTimer = 0;
+  let dayNightTheme = /** @type {'day'|'night'} */ ('night');
+
+  /**
+   * @brief Bascule l'ambiance globale entre nuit etoilee et jour d'hiver lumineux.
+   * @param {'day'|'night'} theme Mode choisi.
+   * @return {void}
+   */
+  function setTheme(theme) {
+    dayNightTheme = theme === 'day' ? 'day' : 'night';
+    document.body.dataset.theme = dayNightTheme;
+    btnThemeDay?.setAttribute('aria-pressed', String(dayNightTheme === 'day'));
+    btnThemeNight?.setAttribute('aria-pressed', String(dayNightTheme === 'night'));
+    sky.setTheme?.(dayNightTheme);
+    hybridScenes?.setTheme?.(dayNightTheme);
+  }
+
+  /**
+   * @brief Choisit aleatoirement une entree (porte, fenetre gauche/droite ou cheminee) sans repeter la precedente.
+   * @return {{ mode: 'door'|'window'|'chimney', winSide: 'left'|'right' }}
+   */
+  function pickRandomEntry() {
+    const options = [
+      { key: 'door', mode: /** @type {'door'} */ ('door'), winSide: /** @type {'right'} */ ('right') },
+      { key: 'window-right', mode: /** @type {'window'} */ ('window'), winSide: /** @type {'right'} */ ('right') },
+      { key: 'window-left', mode: /** @type {'window'} */ ('window'), winSide: /** @type {'left'} */ ('left') },
+      { key: 'chimney', mode: /** @type {'chimney'} */ ('chimney'), winSide: /** @type {'right'} */ ('right') },
+    ].filter((item) => item.key !== lastEntryKey);
+    const randArr = new Uint32Array(1);
+    let idx = Math.floor(Math.random() * options.length);
+    if (window.crypto?.getRandomValues) {
+      window.crypto.getRandomValues(randArr);
+      idx = randArr[0] % options.length;
+    }
+    const chosen = options[idx] ?? options[0];
+    lastEntryKey = chosen.key;
+    return { mode: chosen.mode, winSide: chosen.winSide };
+  }
+
+  /**
+   * @brief Affiche brievement une pastille indiquant le passage choisi automatiquement.
+   * @param {'door'|'window'|'chimney'} mode Passage retenu.
+   * @return {void}
+   */
+  function showEntryPill(mode) {
+    if (!entryAnnouncePill) return;
+    const labels = {
+      door: 'Entrée par la porte',
+      window: 'Entrée par la fenêtre',
+      chimney: 'Descente par la cheminée',
+    };
+    entryAnnouncePill.textContent = labels[mode] ?? 'Entrée dans le chalet';
+    entryAnnouncePill.dataset.visible = 'true';
+    window.clearTimeout(entryPillTimer);
+    entryPillTimer = window.setTimeout(() => {
+      entryAnnouncePill.dataset.visible = 'false';
+    }, 1500);
+  }
   const jukeboxPanel = document.getElementById('vinyl-jukebox');
   const jukeboxList = document.getElementById('vinyl-jukebox-list');
   const btnJukeboxToggle = document.getElementById('btn-jukebox-toggle');
@@ -366,15 +426,12 @@ async function bootstrap() {
     isOutdoorPlay = true;
     countdownScreen.dataset.outdoorPlay = 'true';
     if (outdoorReturnBar) outdoorReturnBar.hidden = false;
-    if (chaletEntryBar) {
-      chaletEntryBar.dataset.context = 'outdoor';
-      chaletEntryBar.hidden = false;
-    }
     if (entryFlashEl) entryFlashEl.dataset.active = 'false';
+    setTheme('day');
     setInteriorFocus('tree');
     sky.setSnowIntensity(1.1);
     setActiveScreen('countdown');
-    announce('Sortie dans la neige. Glisse en bas pour lancer une boule, ou choisis porte, fenêtre ou cheminée.');
+    announce('Sortie au grand jour dans la neige. Glisse en bas pour lancer une boule.');
   }
 
   /**
@@ -390,7 +447,6 @@ async function bootstrap() {
     isOutdoorPlay = false;
     countdownScreen.dataset.outdoorPlay = 'false';
     if (outdoorReturnBar) outdoorReturnBar.hidden = true;
-    if (chaletEntryBar) chaletEntryBar.hidden = true;
     midnightScreen.classList.remove('is-opening-gift');
     for (const btn of giftButtons) btn.classList.remove('is-open');
     setActiveScreen('midnight');
@@ -426,7 +482,6 @@ async function bootstrap() {
     isOutdoorPlay = false;
     countdownScreen.dataset.outdoorPlay = 'false';
     if (outdoorReturnBar) outdoorReturnBar.hidden = true;
-    if (chaletEntryBar) chaletEntryBar.hidden = true;
     if (entryFlashEl) entryFlashEl.dataset.active = 'false';
     midnightScreen.classList.remove('is-opening-gift');
     for (const btn of giftButtons) btn.classList.remove('is-open');
@@ -451,8 +506,8 @@ async function bootstrap() {
     }
     isEnteringCabin = true;
     document.body.classList.add('is-entering-cabin');
+    showEntryPill(mode);
     if (outdoorReturnBar) outdoorReturnBar.hidden = true;
-    if (chaletEntryBar) chaletEntryBar.hidden = true;
     if (entryFlashEl) {
       entryFlashEl.dataset.mode = mode;
       entryFlashEl.dataset.active = 'false';
@@ -483,8 +538,8 @@ async function bootstrap() {
     isEnteringCabin = false;
     entryContext = 'midnight';
     document.body.classList.remove('is-entering-cabin');
-    if (chaletEntryBar) chaletEntryBar.hidden = true;
     if (entryFlashEl) entryFlashEl.dataset.active = 'false';
+    setTheme('night');
     sky.setSnowIntensity(1.3);
     midnightScreen.classList.remove('is-opening-gift');
     for (const btn of giftButtons) btn.classList.remove('is-open');
@@ -523,11 +578,12 @@ async function bootstrap() {
     sequenceTimers.push(
       window.setTimeout(() => {
         setMidnightPhase('choose-entry');
-        if (chaletEntryBar) {
-          chaletEntryBar.dataset.context = 'midnight';
-          chaletEntryBar.hidden = false;
-        }
-        announce('Choisis comment entrer dans le chalet : porte, fenêtre ou cheminée.');
+        const picked = pickRandomEntry();
+        sequenceTimers.push(
+          window.setTimeout(() => {
+            enterCabin(picked.mode, picked.winSide);
+          }, 360)
+        );
       }, 6000)
     );
   }
@@ -794,13 +850,18 @@ async function bootstrap() {
     announce('Retour devant le sapin.');
   });
   btnExitSnow?.addEventListener('click', () => exitToSnow());
-  btnReturnChalet?.addEventListener('click', () => enterCabin('door'));
-  for (const btn of chaletEntryButtons) {
-    btn.addEventListener('click', () => {
-      const mode = /** @type {'door'|'window'|'chimney'} */ (btn.getAttribute('data-entry') || 'door');
-      enterCabin(mode, 'right');
-    });
-  }
+  btnReturnChalet?.addEventListener('click', () => {
+    const picked = pickRandomEntry();
+    enterCabin(picked.mode, picked.winSide);
+  });
+  btnThemeDay?.addEventListener('click', () => {
+    setTheme('day');
+    announce('Mode jour activé.');
+  });
+  btnThemeNight?.addEventListener('click', () => {
+    setTheme('night');
+    announce('Mode nuit activé.');
+  });
   btnGoVinyl?.addEventListener('click', async () => {
     setInteriorFocus('vinyl');
     if (ambience.getMode() === 'coupe') {

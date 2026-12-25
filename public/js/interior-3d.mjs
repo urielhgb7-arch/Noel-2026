@@ -830,6 +830,77 @@ function updateNightWindowCanvas(win, t) {
 }
 
 /**
+ * @brief Redessine la fenetre du salon en mode jour : ciel matinal d'hiver, soleil rayonnant et nuages doux.
+ * @param {object} win Etat issu de createNightSkyWindowState.
+ * @param {number} t Temps ecoule en secondes.
+ * @return {void}
+ */
+function updateDayWindowCanvas(win, t) {
+  const { ctx, size, moonX, moonY, clouds } = win;
+  if (!ctx) return;
+
+  const sky = ctx.createLinearGradient(0, 0, 0, size);
+  sky.addColorStop(0, '#4f93d4');
+  sky.addColorStop(0.55, '#a8d5f5');
+  sky.addColorStop(1, '#f4f9ff');
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, size, size);
+
+  // Halo + rayons doux du petit soleil d'hiver
+  const sunR = 42;
+  const halo = ctx.createRadialGradient(moonX, moonY, sunR * 0.45, moonX, moonY, 152);
+  halo.addColorStop(0, 'rgba(255, 244, 196, 0.95)');
+  halo.addColorStop(0.35, 'rgba(255, 224, 138, 0.45)');
+  halo.addColorStop(1, 'rgba(255, 224, 138, 0)');
+  ctx.fillStyle = halo;
+  ctx.fillRect(moonX - 160, 0, 320, 260);
+
+  ctx.save();
+  ctx.translate(moonX, moonY);
+  ctx.rotate(t * 0.14);
+  ctx.strokeStyle = 'rgba(255, 242, 188, 0.58)';
+  ctx.lineWidth = 3;
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 12; i += 1) {
+    const a = (i * Math.PI) / 6;
+    ctx.beginPath();
+    ctx.moveTo(Math.cos(a) * (sunR + 8), Math.sin(a) * (sunR + 8));
+    ctx.lineTo(Math.cos(a) * (sunR + 22), Math.sin(a) * (sunR + 22));
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  const sunGrad = ctx.createRadialGradient(moonX - 8, moonY - 8, 6, moonX, moonY, sunR);
+  sunGrad.addColorStop(0, '#fffef7');
+  sunGrad.addColorStop(0.65, '#ffe794');
+  sunGrad.addColorStop(1, '#f5c056');
+  ctx.fillStyle = sunGrad;
+  ctx.beginPath();
+  ctx.arc(moonX, moonY, sunR, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Petits nuages blancs qui glissent calmement
+  for (const cl of clouds) {
+    const cx = ((cl.x + t * cl.speed * 0.7) % (size + cl.w) + (size + cl.w)) % (size + cl.w) - cl.w * 0.5;
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.62)';
+    ctx.beginPath();
+    ctx.ellipse(cx, Math.max(125, cl.y), cl.w * 0.42, cl.h * 0.72, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Horizon enneige doux en bas de la fenetre
+  ctx.fillStyle = 'rgba(244, 249, 255, 0.92)';
+  ctx.beginPath();
+  ctx.moveTo(0, size - 48);
+  ctx.quadraticCurveTo(size * 0.3, size - 78, size * 0.62, size - 54);
+  ctx.quadraticCurveTo(size * 0.85, size - 38, size, size - 60);
+  ctx.lineTo(size, size);
+  ctx.lineTo(0, size);
+  ctx.closePath();
+  ctx.fill();
+}
+
+/**
  * @brief Genere une texture radiale doree douce pour le halo respirant sous les cadeaux.
  * @param {any} THREE Module Three.js.
  * @return {any} CanvasTexture.
@@ -1113,6 +1184,7 @@ function createNightWindow3D(THREE, group) {
   moonFill.position.set(1.65, 2.3, -3.55);
   group.add(moonFill);
 
+  windowAnim.fillLight = moonFill;
   return windowAnim;
 }
 
@@ -1529,7 +1601,7 @@ export function setInteriorGiftsDropMode(interior, mode) {
  * @return {void}
  */
 export function stepCabinInterior(interior, state) {
-  const { dt, elapsed, musicPlaying, giftOpenAnim, giftOpenT, hornWorldVec, isDoorHovered = false } = state;
+  const { dt, elapsed, musicPlaying, giftOpenAnim, giftOpenT, hornWorldVec, isDoorHovered = false, isDay = false } = state;
 
   interior.fireLight.intensity = 6.4 + Math.sin(elapsed * 7.5) * 0.8 + Math.cos(elapsed * 13) * 0.4;
   interior.embers.forEach((em, idx) => {
@@ -1540,12 +1612,17 @@ export function stepCabinInterior(interior, state) {
   });
   interior.treeAnchor.rotation.y += dt * 0.16;
 
-  // Rafraichissement a ~26 fps du ciel nocturne + silhouette du Pere Noel devant la Pleine Lune
+  // Rafraichissement a ~26 fps du ciel (lune nocturne ou soleil matinal) dans la fenetre
   if (interior.windowAnim) {
+    if (interior.windowAnim.fillLight) {
+      interior.windowAnim.fillLight.color.setHex(isDay ? 0xfff1c9 : 0x88b4ff);
+      interior.windowAnim.fillLight.intensity = isDay ? 3.2 : 1.35;
+    }
     interior.windowAnim.accum += dt;
     if (interior.windowAnim.accum >= 0.038) {
       interior.windowAnim.accum %= 0.038;
-      updateNightWindowCanvas(interior.windowAnim, elapsed);
+      if (isDay) updateDayWindowCanvas(interior.windowAnim, elapsed);
+      else updateNightWindowCanvas(interior.windowAnim, elapsed);
       interior.windowAnim.skyTex.needsUpdate = true;
     }
   }

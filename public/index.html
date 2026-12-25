@@ -29,7 +29,7 @@
     <link rel="stylesheet" href="/css/morning-public.css" />
     <link rel="stylesheet" href="/css/loader.css" />
   </head>
-  <body>
+  <body data-theme="night">
     <canvas id="sky-canvas" aria-hidden="true"></canvas>
     <div class="moon-sky-layer" aria-hidden="true">
       <div class="night-moon">
@@ -54,34 +54,122 @@
     </div>
     <div id="live-status" class="sr-only" aria-live="polite" aria-atomic="true"></div>
 
-    <!-- Ecran de chargement Sapin spirale 16 ampoules + Etoile finale -->
+    <!-- Ecran de chargement Sapin realiste + guirlandes 18 ampoules + Etoile 8 branches -->
     <div id="garland-loader" class="garland-loader" role="status" aria-live="polite" aria-label="Chargement de la veillée">
       <div class="garland-loader-card">
-        <svg id="garland-svg" class="garland-svg" viewBox="0 0 260 280" aria-hidden="true">
-          <defs>
-            <radialGradient id="starHaloGrad" cx="50%" cy="50%" r="50%">
-              <stop offset="0%" stop-color="#FFE694" stop-opacity="0.95" />
-              <stop offset="55%" stop-color="#E8BE6A" stop-opacity="0.4" />
-              <stop offset="100%" stop-color="#E8BE6A" stop-opacity="0" />
-            </radialGradient>
-          </defs>
-          <ellipse class="loader-tree-snow" cx="130" cy="252" rx="82" ry="12" />
-          <rect class="loader-tree-trunk" x="118" y="220" width="24" height="32" rx="4" />
-          <path class="loader-tree-tier" d="M 130 144 L 46 226 Q 130 236 214 226 Z" />
-          <path class="loader-tree-tier loader-tree-tier--mid" d="M 130 98 L 62 178 Q 130 188 198 178 Z" />
-          <path class="loader-tree-tier loader-tree-tier--top" d="M 130 52 L 80 130 Q 130 138 180 130 Z" />
-          <path
-            class="garland-cord"
-            d="M 58 218 Q 130 238 196 178 M 68 172 Q 130 190 182 128 M 86 124 Q 130 138 162 78"
-          />
-          <g id="garland-bulbs"></g>
-          <g id="garland-star" class="loader-star" data-lit="false" transform="translate(130, 38)">
-            <circle class="loader-star-halo" cx="0" cy="0" r="34" fill="url(#starHaloGrad)" />
-            <polygon class="loader-star-shape" points="0,-18 5,-6 18,-6 7,3 11,16 0,8 -11,16 -7,3 -18,-6 -5,-6" />
-          </g>
-        </svg>
-        <p id="garland-percent" class="garland-percent">0%</p>
-        <p class="garland-caption">Le chalet s'illumine...</p>
+        <div class="garland-stage">
+          <svg id="garland-svg" class="garland-svg" viewBox="0 0 280 310" aria-hidden="true">
+            <defs>
+              <radialGradient id="starHaloGrad" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#FFF4C4" stop-opacity="0.98" />
+                <stop offset="40%" stop-color="#E8BE6A" stop-opacity="0.52" />
+                <stop offset="100%" stop-color="#E8BE6A" stop-opacity="0" />
+              </radialGradient>
+              <linearGradient id="trunkGrad" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#2E1A11" />
+                <stop offset="45%" stop-color="#583422" />
+                <stop offset="100%" stop-color="#2B170F" />
+              </linearGradient>
+              <linearGradient id="pineDeepGrad" x1="0.2" y1="0" x2="0.8" y2="1">
+                <stop offset="0%" stop-color="#1E5240" />
+                <stop offset="55%" stop-color="#13382C" />
+                <stop offset="100%" stop-color="#0B241C" />
+              </linearGradient>
+              <linearGradient id="pineMidGrad" x1="0.15" y1="0" x2="0.85" y2="1">
+                <stop offset="0%" stop-color="#2A6B53" />
+                <stop offset="55%" stop-color="#194838" />
+                <stop offset="100%" stop-color="#0F2E24" />
+              </linearGradient>
+              <linearGradient id="pineLightGrad" x1="0.2" y1="0" x2="0.8" y2="1">
+                <stop offset="0%" stop-color="#367E62" />
+                <stop offset="60%" stop-color="#1F5642" />
+                <stop offset="100%" stop-color="#143A2C" />
+              </linearGradient>
+              <radialGradient id="baubleGold" cx="35%" cy="30%" r="70%">
+                <stop offset="0%" stop-color="#FFF0B8" />
+                <stop offset="55%" stop-color="#D9A64A" />
+                <stop offset="100%" stop-color="#7B541A" />
+              </radialGradient>
+              <radialGradient id="baubleRed" cx="35%" cy="30%" r="70%">
+                <stop offset="0%" stop-color="#F27E86" />
+                <stop offset="50%" stop-color="#AE1E2B" />
+                <stop offset="100%" stop-color="#5B0C14" />
+              </radialGradient>
+              <radialGradient id="treeBaseGlow" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#E8BE6A" stop-opacity="0.28" />
+                <stop offset="100%" stop-color="#E8BE6A" stop-opacity="0" />
+              </radialGradient>
+              <linearGradient id="snowEdgeGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.95" />
+                <stop offset="100%" stop-color="#C8DCF0" stop-opacity="0.8" />
+              </linearGradient>
+            </defs>
+
+            <!-- Halo sol + banc de neige + ombre portee -->
+            <ellipse cx="140" cy="284" rx="108" ry="20" fill="url(#treeBaseGlow)" />
+            <ellipse class="loader-tree-snow" cx="140" cy="282" rx="88" ry="11" fill="url(#snowEdgeGrad)" />
+            <ellipse cx="140" cy="281" rx="46" ry="5.5" fill="rgba(7, 14, 24, 0.34)" />
+
+            <!-- Tronc texture -->
+            <path d="M128 242 C128 256 125 270 122 280 Q140 284 158 280 C155 270 152 256 152 242 Z" fill="url(#trunkGrad)" />
+            <path d="M136 250 V277 M145 253 V278" stroke="rgba(18,10,6,0.45)" stroke-width="1.2" stroke-linecap="round" />
+
+            <!-- Branches basses (couche arriere dense) -->
+            <path d="M140 184 C112 206 72 232 36 242 C58 249 78 247 94 242 C108 250 124 252 140 248 C156 252 172 250 186 242 C202 247 222 249 244 242 C208 232 168 206 140 184 Z" fill="url(#pineDeepGrad)" />
+            <path d="M40 240 C58 236 74 233 92 235 C78 243 58 245 40 240 Z M240 240 C222 236 206 233 188 235 C202 243 222 245 240 240 Z" fill="rgba(232,244,255,0.68)" />
+
+            <!-- Etage 2 -->
+            <path d="M140 144 C114 166 78 192 48 206 C68 214 88 212 106 206 C118 216 130 218 140 214 C150 218 162 216 174 206 C192 212 212 214 232 206 C202 192 166 166 140 144 Z" fill="url(#pineMidGrad)" />
+            <path d="M52 205 C69 200 84 198 100 201 C85 208 67 210 52 205 Z M228 205 C211 200 196 198 180 201 C195 208 213 210 228 205 Z" fill="rgba(238,247,255,0.72)" />
+
+            <!-- Etage 3 -->
+            <path d="M140 108 C118 130 88 152 64 168 C82 176 99 173 114 168 C124 176 132 178 140 175 C148 178 156 176 166 168 C181 173 198 176 216 168 C192 152 162 130 140 108 Z" fill="url(#pineDeepGrad)" />
+            <path d="M68 167 C82 162 96 161 110 163 C96 170 81 171 68 167 Z M212 167 C198 162 184 161 170 163 C184 170 199 171 212 167 Z" fill="rgba(240,248,255,0.76)" />
+
+            <!-- Etage 4 -->
+            <path d="M140 74 C122 95 99 116 80 130 C95 137 110 134 122 130 C129 136 135 138 140 135 C145 138 151 136 158 130 C170 134 185 137 200 130 C181 116 158 95 140 74 Z" fill="url(#pineMidGrad)" />
+            <path d="M84 129 C96 125 108 124 119 126 C108 131 95 133 84 129 Z M196 129 C184 125 172 124 161 126 C172 131 185 133 196 129 Z" fill="rgba(245,250,255,0.82)" />
+
+            <!-- Cime du sapin -->
+            <path d="M140 44 C127 66 112 82 99 95 C112 101 125 99 140 96 C155 99 168 101 181 95 C168 82 153 66 140 44 Z" fill="url(#pineLightGrad)" />
+            <path d="M104 94 C115 90 126 89 136 91 C124 96 114 97 104 94 Z M176 94 C165 90 154 89 144 91 C156 96 166 97 176 94 Z" fill="rgba(248,252,255,0.86)" />
+
+            <!-- Petits traits d'aiguilles eclairees pour le relief -->
+            <path d="M132 198 L122 222 M148 198 L160 224 M126 160 L114 182 M154 160 L166 184 M134 118 L122 138 M148 118 L158 140" stroke="rgba(128,196,162,0.22)" stroke-width="1.4" stroke-linecap="round" />
+
+            <!-- Boules en verre souffle (rouge & or) -->
+            <circle cx="88" cy="233" r="6" fill="url(#baubleRed)" />
+            <circle cx="176" cy="226" r="5.5" fill="url(#baubleGold)" />
+            <circle cx="116" cy="194" r="5.5" fill="url(#baubleGold)" />
+            <circle cx="164" cy="186" r="5.5" fill="url(#baubleRed)" />
+            <circle cx="102" cy="156" r="4.8" fill="url(#baubleRed)" />
+            <circle cx="176" cy="152" r="4.8" fill="url(#baubleGold)" />
+            <circle cx="128" cy="122" r="4.4" fill="url(#baubleGold)" />
+            <circle cx="154" cy="116" r="4.2" fill="url(#baubleRed)" />
+
+            <!-- Guirlande fine doree en spirale -->
+            <path
+              class="garland-cord"
+              d="M 56 236 Q 140 264 218 206 M 72 194 Q 140 218 204 164 M 88 152 Q 140 172 190 124 M 106 112 Q 140 126 172 86"
+            />
+            <g id="garland-bulbs"></g>
+
+            <!-- Etoile de Noel 8 branches facettee -->
+            <g id="garland-star" class="loader-star" data-lit="false" transform="translate(140, 36)">
+              <circle class="loader-star-halo" cx="0" cy="0" r="38" fill="url(#starHaloGrad)" />
+              <polygon class="loader-star-shape" points="0,-20 4.5,-6.5 18,-6.5 7,2.5 10.5,16 0,8 -10.5,16 -7,2.5 -18,-6.5 -4.5,-6.5" />
+              <polygon class="loader-star-core" points="0,-13 2,-2 13,0 2,2 0,13 -2,2 -13,0 -2,-2" />
+            </g>
+          </svg>
+        </div>
+
+        <div class="garland-meta">
+          <p id="garland-percent" class="garland-percent">0%</p>
+          <div class="garland-progress-track" aria-hidden="true">
+            <span id="garland-progress-fill" class="garland-progress-fill"></span>
+          </div>
+          <p id="garland-caption" class="garland-caption">Préparation du refuge</p>
+        </div>
       </div>
     </div>
 
@@ -115,33 +203,7 @@
     </div>
 
     <div id="entry-flash" class="entry-flash" data-mode="door" data-active="false" aria-hidden="true"></div>
-
-    <!-- Choix d'entree dans le chalet (partage sortie neige et fin du passage du Pere Noel) -->
-    <div id="chalet-entry-bar" class="chalet-entry-bar" data-context="outdoor" role="group" aria-label="Choisir comment entrer dans le chalet" hidden>
-      <button type="button" class="chalet-entry-btn" data-entry="door" aria-label="Entrer par la porte">
-        <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M5 18V8.5C5 5.2 7.2 3 10 3s5 2.2 5 5.5V18" />
-          <path d="M3 18h14" />
-          <circle cx="12.2" cy="11.2" r="0.9" fill="currentColor" />
-        </svg>
-        <span>Porte</span>
-      </button>
-      <button type="button" class="chalet-entry-btn" data-entry="window" aria-label="Entrer par la fenêtre">
-        <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <rect x="3.5" y="4" width="13" height="12" rx="1.5" />
-          <path d="M10 4v12M3.5 10h13" />
-        </svg>
-        <span>Fenêtre</span>
-      </button>
-      <button type="button" class="chalet-entry-btn" data-entry="chimney" aria-label="Entrer par la cheminée">
-        <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M6.5 17V9h7v8" />
-          <path d="M5 9h10V6.5H5z" />
-          <path d="M9 4.5c0-1 .8-1.4.8-2.2M12 4.5c0-.8.6-1.1.6-1.8" />
-        </svg>
-        <span>Cheminée</span>
-      </button>
-    </div>
+    <p id="entry-announce-pill" class="entry-announce-pill" data-visible="false" aria-hidden="true"></p>
 
     <main id="stage" class="stage" data-screen="countdown">
       <!-- ECRAN 1 : LUNE + DECOMPTE PARTICULES 2.5D + CHALET 3D PLEIN ECRAN / 2.5D + BOULE DE NEIGE -->
@@ -703,6 +765,37 @@
             <i></i><i></i><i></i>
           </span>
           <span id="sound-current-label" class="sound-current-label">Playlist</span>
+        </button>
+      </div>
+
+      <!-- Bascule Jour (Soleil) / Nuit (Lune) -->
+      <div id="theme-dock" class="theme-dock" role="group" aria-label="Ambiance jour ou nuit">
+        <button
+          id="btn-theme-day"
+          type="button"
+          class="theme-btn"
+          data-theme-choice="day"
+          aria-pressed="false"
+          aria-label="Mode jour (soleil)"
+          title="Mode jour"
+        >
+          <svg viewBox="0 0 22 22" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="4.2" fill="currentColor" fill-opacity="0.22" />
+            <path d="M11 2.5v2.2M11 17.3v2.2M2.5 11h2.2M17.3 11h2.2M5 5l1.6 1.6M15.4 15.4L17 17M17 5l-1.6 1.6M6.6 15.4L5 17" />
+          </svg>
+        </button>
+        <button
+          id="btn-theme-night"
+          type="button"
+          class="theme-btn"
+          data-theme-choice="night"
+          aria-pressed="true"
+          aria-label="Mode nuit (lune)"
+          title="Mode nuit"
+        >
+          <svg viewBox="0 0 22 22" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18.2 13.4A7.6 7.6 0 0 1 8.6 3.8a7.8 7.8 0 1 0 9.6 9.6Z" fill="currentColor" fill-opacity="0.22" />
+          </svg>
         </button>
       </div>
 

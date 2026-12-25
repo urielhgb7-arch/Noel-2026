@@ -383,6 +383,7 @@ function mountFullscreenWebGL(opts) {
   let interiorFocus = /** @type {'tree'|'vinyl'} */ ('tree');
   let focusBlend = 0;
   let musicPlaying = false;
+  let isDayTheme = false;
   let pendingDropMode = /** @type {'reset'|'start'|'settle'|null} */ (null);
   /** @type {any} */
   let interiorRef = null;
@@ -433,8 +434,9 @@ function mountFullscreenWebGL(opts) {
     camera.position.set(0, 2.8, 11.4);
     camera.lookAt(0, 3.05, -0.4);
 
-    // Eclairage lumineux, feerique et chaleureux
-    scene.add(new THREE.HemisphereLight(0xdbeafe, 0x7c93b8, 1.85));
+    // Eclairage lumineux, feerique et chaleureux (adapte dynamiquement jour / nuit)
+    const hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x7c93b8, 1.85);
+    scene.add(hemiLight);
     const moonDir = new THREE.DirectionalLight(0xeef6ff, 1.65);
     moonDir.position.set(-5.5, 9.0, 6.0);
     scene.add(moonDir);
@@ -1224,7 +1226,14 @@ function mountFullscreenWebGL(opts) {
       const realDt = Math.min(0.25, Math.max(0.001, (nowWallMs - lastWallMs) / 1000));
       lastWallMs = nowWallMs;
       const elapsed = clock.elapsedTime;
-      windowGlow.intensity = 4.2 + currentZoom * 1.4 + Math.sin(elapsed * 2.5) * 0.3;
+      const targetHemi = isDayTheme ? 2.55 : 1.85;
+      const targetDir = isDayTheme ? 2.35 : 1.65;
+      const targetRim = isDayTheme ? 0.9 : 1.25;
+      hemiLight.intensity += (targetHemi - hemiLight.intensity) * 0.08;
+      moonDir.intensity += (targetDir - moonDir.intensity) * 0.08;
+      moonDir.color.setHex(isDayTheme ? 0xfff4d4 : 0xeef6ff);
+      warmRim.intensity += (targetRim - warmRim.intensity) * 0.08;
+      windowGlow.intensity = (isDayTheme ? 2.4 : 4.2) + currentZoom * 1.4 + Math.sin(elapsed * 2.5) * 0.3;
 
       if (opts.isCountdownActive()) {
         exteriorGroup.visible = true;
@@ -1505,6 +1514,7 @@ function mountFullscreenWebGL(opts) {
             giftOpenT,
             hornWorldVec,
             isDoorHovered,
+            isDay: isDayTheme,
           });
         }
         renderer.render(scene, camera);
@@ -1577,6 +1587,9 @@ function mountFullscreenWebGL(opts) {
     },
     setMusicPlaying(playing) {
       musicPlaying = Boolean(playing);
+    },
+    setTheme(theme) {
+      isDayTheme = theme === 'day';
     },
     triggerGiftOpen() {
       giftOpenAnim = true;
@@ -1975,6 +1988,7 @@ function mountMode25D(opts) {
     setMusicPlaying: (playing) => {
       opts.midnightScreen.dataset.musicPlaying = String(Boolean(playing));
     },
+    setTheme: () => {},
     triggerGiftOpen: () => {},
     startCabinEntry: (mode = 'door', winSide = 'right') => {
       if (opts.isMidnightActive()) {
@@ -2013,6 +2027,7 @@ export function mountHybridScenes(opts) {
   let lastFocus = /** @type {'tree'|'vinyl'} */ ('tree');
   let lastPlaying = false;
   let lastZoom = 0;
+  let lastTheme = /** @type {'day'|'night'} */ ('night');
 
   if (shouldUseWebGL()) {
     const ctrl = mountFullscreenWebGL({
@@ -2024,6 +2039,7 @@ export function mountHybridScenes(opts) {
         fb.setChaletZoom(lastZoom);
         fb.setInteriorFocus(lastFocus);
         fb.setMusicPlaying(lastPlaying);
+        fb.setTheme(lastTheme);
         active = fb;
       },
     });
@@ -2048,6 +2064,11 @@ export function mountHybridScenes(opts) {
         opts.midnightScreen.dataset.musicPlaying = String(lastPlaying);
         if (active) active.setMusicPlaying(lastPlaying);
         else ctrl.setMusicPlaying(lastPlaying);
+      },
+      setTheme: (theme) => {
+        lastTheme = theme === 'day' ? 'day' : 'night';
+        if (active) active.setTheme(lastTheme);
+        else ctrl.setTheme(lastTheme);
       },
       triggerGiftOpen: () => {
         if (!active) ctrl.triggerGiftOpen();

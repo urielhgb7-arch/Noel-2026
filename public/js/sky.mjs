@@ -31,6 +31,7 @@ export function createSkyEngine(canvas) {
   let height = 0;
   let dpr = 1;
   let snowIntensity = 1;
+  let isDayMode = false;
   let targetParallaxX = 0;
   let targetParallaxY = 0;
   let parallaxX = 0;
@@ -120,21 +121,23 @@ export function createSkyEngine(canvas) {
       }
     }
 
-    for (let i = 0; i < stars.length; i += 1) {
-      const s = stars[i];
-      const twinkle = reducedMotion ? 0.85 : 0.6 + 0.4 * Math.sin(timeSec * s.speed + s.phase);
-      const depthShift = 5 + s.r * 5.5;
-      const sx = ((s.x - parallaxX * depthShift) % width + width) % width;
-      const sy = Math.max(2, s.y - parallaxY * depthShift * 0.7);
-      ctx.globalAlpha = s.a * twinkle;
-      ctx.fillStyle = s.gold ? '#E8BE6A' : '#F6EFE2';
-      ctx.beginPath();
-      ctx.arc(sx, sy, s.r, 0, Math.PI * 2);
-      ctx.fill();
+    if (!isDayMode) {
+      for (let i = 0; i < stars.length; i += 1) {
+        const s = stars[i];
+        const twinkle = reducedMotion ? 0.85 : 0.6 + 0.4 * Math.sin(timeSec * s.speed + s.phase);
+        const depthShift = 5 + s.r * 5.5;
+        const sx = ((s.x - parallaxX * depthShift) % width + width) % width;
+        const sy = Math.max(2, s.y - parallaxY * depthShift * 0.7);
+        ctx.globalAlpha = s.a * twinkle;
+        ctx.fillStyle = s.gold ? '#E8BE6A' : '#F6EFE2';
+        ctx.beginPath();
+        ctx.arc(sx, sy, s.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
 
     if (!reducedMotion && snowIntensity > 0) {
-      ctx.fillStyle = '#F6EFE2';
+      ctx.fillStyle = isDayMode ? '#FFFFFF' : '#F6EFE2';
       for (let i = 0; i < flakes.length; i += 1) {
         const f = flakes[i];
         f.wobble += dt * 0.9;
@@ -147,7 +150,7 @@ export function createSkyEngine(canvas) {
         if (f.x < -8) f.x = width + 8;
         if (f.x > width + 8) f.x = -8;
 
-        ctx.globalAlpha = f.a;
+        ctx.globalAlpha = isDayMode ? Math.min(0.85, f.a * 1.45) : f.a;
         ctx.beginPath();
         ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
         ctx.fill();
@@ -276,10 +279,20 @@ export function createSkyEngine(canvas) {
     document.removeEventListener('visibilitychange', onVisibilityChange);
   }
 
+  /**
+   * @brief Bascule l'atmosphere canvas entre nuit etoilee et jour d'hiver lumineux.
+   * @param {'day'|'night'} theme Mode desire.
+   * @return {void}
+   */
+  function setTheme(theme) {
+    isDayMode = theme === 'day';
+    drawFrame(0, performance.now() / 1000);
+  }
+
   resize();
   window.addEventListener('resize', resize, { passive: true });
   document.addEventListener('visibilitychange', onVisibilityChange);
   startLoop();
 
-  return { emitGoldTrail, setSnowIntensity, setParallax, destroy };
+  return { emitGoldTrail, setSnowIntensity, setParallax, setTheme, destroy };
 }

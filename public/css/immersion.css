@@ -323,8 +323,8 @@ body[data-screen="countdown"]::after {
 .night-moon,
 .midnight-moon {
   position: absolute;
-  top: clamp(4.15rem, 8.5vh, 5.2rem);
-  right: clamp(0.85rem, 6vw, 4.2rem);
+  top: clamp(6.6rem, 13vh, 7.6rem);
+  right: clamp(1.1rem, 6vw, 4.2rem);
   width: clamp(78px, 16vw, 136px);
   aspect-ratio: 1;
   border-radius: 50%;
@@ -355,8 +355,8 @@ body[data-screen="countdown"]::after {
   .night-moon,
   .midnight-moon {
     width: 58px;
-    top: 4.1rem;
-    right: 0.65rem;
+    top: 6.75rem;
+    right: 0.7rem;
   }
 }
 
@@ -2022,6 +2022,169 @@ body[data-screen="countdown"] .gesture-guide--snow[data-used="false"] {
 
 .chalet-entry-bar[hidden] {
   display: none;
+}
+
+/* ==============================
+   Pastille Entree Automatique Surprise & Bascule Jour / Nuit
+   ============================== */
+.entry-announce-pill {
+  position: fixed;
+  top: clamp(4.6rem, 11vh, 6rem);
+  left: 50%;
+  transform: translateX(-50%) translateY(-6px);
+  z-index: 28;
+  margin: 0;
+  padding: 0.44rem 1.05rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(232, 190, 106, 0.62);
+  background: rgba(9, 16, 29, 0.84);
+  backdrop-filter: blur(12px);
+  color: var(--color-gold-soft);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 260ms var(--ease-out-expo), transform 260ms var(--ease-out-expo), visibility 0s linear 260ms;
+}
+
+.entry-announce-pill[data-visible="true"] {
+  opacity: 1;
+  visibility: visible;
+  transform: translateX(-50%) translateY(0);
+  transition: opacity 260ms var(--ease-out-expo), transform 260ms var(--ease-out-expo), visibility 0s;
+}
+
+.theme-dock {
+  pointer-events: auto;
+  margin-top: 0.36rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.22rem;
+  padding: 0.2rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(246, 239, 226, 0.22);
+  background: rgba(9, 16, 29, 0.82);
+  backdrop-filter: blur(14px);
+  box-shadow: var(--shadow-soft);
+}
+
+.theme-btn {
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--color-ivory-muted);
+  display: inline-grid;
+  place-items: center;
+  transition: background 180ms ease, color 180ms ease, border-color 180ms ease, transform 150ms ease;
+}
+
+.theme-btn[data-theme-choice="day"][aria-pressed="true"] {
+  background: linear-gradient(135deg, #ffe794 0%, #f5b94c 100%);
+  border-color: rgba(255, 248, 220, 0.9);
+  color: #3d2406;
+  box-shadow: 0 0 16px rgba(255, 214, 112, 0.52);
+}
+
+.theme-btn[data-theme-choice="night"][aria-pressed="true"] {
+  background: rgba(29, 66, 55, 0.94);
+  border-color: rgba(232, 190, 106, 0.58);
+  color: var(--color-gold-soft);
+}
+
+@media (hover: hover) {
+  .theme-btn:hover {
+    transform: scale(1.06);
+  }
+}
+
+/* ==============================
+   Mode Jour d'Hiver (Soleil rayonnant + ciel bleu clair)
+   ============================== */
+body[data-theme="day"] {
+  background: linear-gradient(180deg, #5d9fd6 0%, #99c7ea 42%, #e6f1fa 78%, #f5f9fd 100%);
+}
+
+body[data-theme="day"] .screen--countdown,
+body[data-theme="day"] .screen--midnight {
+  background: linear-gradient(180deg, #5d9fd6 0%, #99c7ea 42%, #e6f1fa 78%, #f5f9fd 100%);
+}
+
+body[data-theme="day"].mode-webgl .screen--countdown,
+body[data-theme="day"].mode-webgl .screen--midnight {
+  background: transparent;
+}
+
+body[data-theme="day"] .night-moon,
+body[data-theme="day"] .midnight-moon {
+  background: radial-gradient(circle at 38% 36%, #fffef6 0%, #ffea9c 56%, #f6bc4d 100%);
+  box-shadow:
+    0 0 44px rgba(255, 232, 148, 0.85),
+    0 0 98px rgba(255, 214, 108, 0.55),
+    0 0 0 12px rgba(255, 240, 184, 0.22);
+}
+
+body[data-theme="day"] .moon-crater,
+body[data-theme="day"] .moon-santa-glide {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 280ms ease;
+}
+
+body[data-theme="day"]:not(.mode-webgl) .screen--midnight .midnight-title {
+  color: #162a42;
+  text-shadow: 0 2px 14px rgba(255, 255, 255, 0.65);
+}
+
+body[data-theme="day"]:not(.mode-webgl) .screen--midnight .eyebrow--gold {
+  color: #7c4d0f;
+}
+
+@media (max-width: 560px) {
+  .gesture-guide--salon {
+    top: max(7.05rem, calc(env(safe-area-inset-top) + 6.55rem));
+  }
+  .entry-announce-pill {
+    top: auto;
+    bottom: max(5.6rem, calc(env(safe-area-inset-bottom) + 5.2rem));
+  }
+  body[data-theme="day"] .night-moon,
+  body[data-theme="day"] .midnight-moon {
+    top: 6.9rem;
+    right: 0.65rem;
+  }
+}
+
+body[data-theme="day"] .snow-horizon {
+  background: linear-gradient(180deg, #ffffff 0%, #e4effa 100%);
+}
+
+body[data-theme="day"] .theme-dock {
+  background: rgba(255, 253, 247, 0.86);
+  border-color: rgba(20, 48, 78, 0.16);
+}
+
+body[data-theme="day"] .theme-btn {
+  color: #24405c;
+}
+
+body[data-theme="day"] .snow-guide-band {
+  border-top-color: rgba(22, 46, 74, 0.42);
+  background: linear-gradient(180deg, rgba(255, 240, 184, 0.16) 0%, transparent 45%);
+}
+
+body[data-theme="day"] .gesture-guide--orbit,
+body[data-theme="day"] .gesture-guide--salon {
+  background: rgba(15, 34, 56, 0.82);
+}
+
+body[data-theme="day"] .btn-return-chalet {
+  background: rgba(15, 34, 56, 0.86);
 }
 
 body.is-entering-cabin .gesture-guide--orbit,

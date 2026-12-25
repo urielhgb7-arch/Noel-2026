@@ -5,20 +5,21 @@
  */
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
-const BULB_COUNT = 16;
+const BULB_COUNT = 18;
 const BULB_COLORS = [
-  { hex: '#E8BE6A', glow: 'rgba(232, 190, 106, 0.68)' },
-  { hex: '#C84B31', glow: 'rgba(200, 75, 49, 0.62)' },
-  { hex: '#F6EFE2', glow: 'rgba(246, 239, 226, 0.62)' },
+  { hex: '#F4CE7A', glow: 'rgba(244, 206, 122, 0.72)' },
+  { hex: '#C83B45', glow: 'rgba(200, 59, 69, 0.62)' },
+  { hex: '#FFF8EA', glow: 'rgba(255, 248, 234, 0.64)' },
 ];
 
 /**
- * Trois arcs quadratiques montant en spirale sur la face avant du sapin (260x280).
+ * Quatre arcs quadratiques montant en spirale sur la face avant du sapin (280x310).
  */
 const SPIRAL_ARCS = [
-  { x0: 58, y0: 218, cx: 130, cy: 238, x1: 196, y1: 178, count: 6 },
-  { x0: 68, y0: 172, cx: 130, cy: 190, x1: 182, y1: 128, count: 5 },
-  { x0: 86, y0: 124, cx: 130, cy: 138, x1: 162, y1: 78, count: 5 },
+  { x0: 56, y0: 236, cx: 140, cy: 264, x1: 218, y1: 206, count: 6 },
+  { x0: 72, y0: 194, cx: 140, cy: 218, x1: 204, y1: 164, count: 5 },
+  { x0: 88, y0: 152, cx: 140, cy: 172, x1: 190, y1: 124, count: 4 },
+  { x0: 106, y0: 112, cx: 140, cy: 126, x1: 172, y1: 86, count: 3 },
 ];
 
 /**
@@ -202,6 +203,8 @@ export function runGarlandLoader(opts) {
   const svgEl = /** @type {SVGSVGElement|null} */ (document.getElementById('garland-svg'));
   const starEl = document.getElementById('garland-star');
   const percentEl = document.getElementById('garland-percent');
+  const progressFillEl = document.getElementById('garland-progress-fill');
+  const captionEl = document.getElementById('garland-caption');
   const modalEl = document.getElementById('sound-prompt-modal');
   const btnYes = document.getElementById('btn-sound-prompt-yes');
   const btnNo = document.getElementById('btn-sound-prompt-no');
@@ -245,8 +248,19 @@ export function runGarlandLoader(opts) {
     const clamped = Math.max(0, Math.min(1, ratio));
     const pct = Math.round(clamped * 100);
     if (percentEl) percentEl.textContent = `${pct}%`;
+    if (progressFillEl) progressFillEl.style.transform = `scaleX(${clamped.toFixed(4)})`;
+    if (captionEl) {
+      captionEl.textContent =
+        pct >= 100
+          ? "Bienvenue à l'Abri"
+          : pct >= 75
+            ? 'Dernières étoiles'
+            : pct >= 35
+              ? 'Illumination du sapin'
+              : 'Préparation du refuge';
+    }
 
-    // 0% -> 95% : les 16 ampoules s'allument une par une de la base au sommet
+    // 0% -> 95% : les 18 ampoules s'allument une par une de la base au sommet
     const bulbRatio = Math.min(1, clamped / 0.95);
     const litCount = Math.round(bulbRatio * BULB_COUNT);
     for (let i = 0; i < bulbs.length; i += 1) {

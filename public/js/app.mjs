@@ -52,16 +52,72 @@ function pad2(value) {
   return String(Math.max(0, Math.floor(value))).padStart(2, '0');
 }
 
+const RARE_DROP_ODDS = 5;
+const RARE_DROP_STORAGE_KEY = 'noel26_rare_slot_v1';
+const RARE_DROP_HASH = '#c=181_J_aMoKYKjEFo5aKxYJNa.sySnTPE4MixrW1nbdvrIntZYMJAaix6jdgw7rRzQPA0';
+
 /**
- * @brief Charge et dechiffre une carte chiffree depuis le fragment d'URL.
- * Ne divulgue jamais si l'identifiant existe ou pourquoi le dechiffrement echoue.
- * @return {Promise<{ status: 'public'|'ok'|'error', card: typeof PUBLIC_CARD, shareUrl: string }>}
+ * @brief Decide de maniere unique et persistante si un visiteur public obtient la carte rare (1/5).
+ * @param {URLSearchParams} params Parametres d'URL (?rare=1 ou ?rare=0 pour tester).
+ * @return {boolean} True si ce visiteur debloque la carte rare nuit-enneigee.
  */
-async function resolveCardFromHash() {
+function rollRareDropForVisitor(params) {
+  const override = params.get('rare');
+  if (override === '1') return true;
+  if (override === '0') return false;
+  try {
+    const saved = window.localStorage.getItem(RARE_DROP_STORAGE_KEY);
+    if (saved === 'rare') return true;
+    if (saved === 'standard') return false;
+  } catch {
+    // Stockage prive indisponible : tirage volatile.
+  }
+  let roll = Math.floor(Math.random() * RARE_DROP_ODDS);
+  if (window.crypto?.getRandomValues) {
+    const buf = new Uint32Array(1);
+    window.crypto.getRandomValues(buf);
+    roll = buf[0] % RARE_DROP_ODDS;
+  }
+  const won = roll === 0;
+  try {
+    window.localStorage.setItem(RARE_DROP_STORAGE_KEY, won ? 'rare' : 'standard');
+  } catch {
+    // Stockage prive indisponible : pas de persistance locale.
+  }
+  return won;
+}
+
+/**
+ * @brief Charge et dechiffre une carte chiffree depuis le fragment d'URL (ou tirage rare 1/5).
+ * Ne divulgue jamais si l'identifiant existe ou pourquoi le dechiffrement echoue.
+ * @param {URLSearchParams} params Parametres d'URL courants.
+ * @return {Promise<{ status: 'public'|'ok'|'error', card: typeof PUBLIC_CARD, shareUrl: string, isRareDrop?: boolean }>}
+ */
+async function resolveCardFromHash(params) {
   const baseUrl = `${window.location.origin}${window.location.pathname}`;
   const parsed = parseFragmentLink(window.location.hash);
 
   if (!parsed) {
+    if (rollRareDropForVisitor(params)) {
+      const rareParsed = parseFragmentLink(RARE_DROP_HASH);
+      if (rareParsed && !rareParsed.invalid) {
+        try {
+          const resp = await fetch(`/cards/${rareParsed.cardId}.enc`, {
+            cache: 'no-store',
+            credentials: 'omit',
+            referrerPolicy: 'no-referrer',
+          });
+          if (resp.ok) {
+            const bytes = await resp.arrayBuffer();
+            const card = await decryptCardPayload(bytes, rareParsed.cardId, rareParsed.keyBytes);
+            // Garde l'URL publique pour le partage afin que chaque ami ait son propre tirage 1/5.
+            return { status: 'ok', card, shareUrl: baseUrl, isRareDrop: true };
+          }
+        } catch {
+          // Repli silencieux sur la carte publique standard.
+        }
+      }
+    }
     return { status: 'public', card: PUBLIC_CARD, shareUrl: baseUrl };
   }
   if (parsed.invalid) {
@@ -686,10 +742,12 @@ async function bootstrap() {
     return chosen;
   };
 
-  const resolved = await resolveCardFromHash();
+  const resolved = await resolveCardFromHash(params);
   currentCard = resolved.card;
   currentShareUrl = resolved.shareUrl;
   const isVipCard = resolved.status === 'ok' && isVipStyle(currentCard.style);
+  const rareBadge = document.getElementById('rare-drop-badge');
+  if (rareBadge) rareBadge.hidden = !resolved.isRareDrop;
   document.body.dataset.isVip = String(isVipCard);
   const initialTemplate = currentCard.style ? currentCard.style : pickRandomPublicStyle();
   let publicMsgIndex = 0;

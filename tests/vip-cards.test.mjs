@@ -353,3 +353,10 @@ test('9. BDD: Given public-styles.mjs, Then 3 styles publics, 3 messages et 8 st
     assert.equal(fs.existsSync(diskPath), true, `Sticker classique introuvable : /assets/vip/${name}`);
   }
 });
+
+test('10. BDD: Given app.mjs, Then rare drop 1/5 persiste en localStorage sans fuite Ghis.H', () => {
+  const appSrc = fs.readFileSync(path.join(ROOT_DIR, 'public', 'js', 'app.mjs'), 'utf8');
+  assert.match(appSrc, /const RARE_DROP_ODDS = 5;/);
+  assert.match(appSrc, /noel26_rare_slot_v1/);
+  assert.equal(/ghis\.h/i.test(appSrc), false, 'Aucune mention Ghis.H autorisee');
+});

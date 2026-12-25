@@ -666,6 +666,25 @@
   .vip-snow-flake { animation: none !important; opacity: 0.45; transform: translateY(80px); }
 }
 
+.rare-drop-badge {
+  margin: 0 auto 0.25rem;
+  padding: 0.3rem 0.9rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 232, 158, 0.85);
+  background: linear-gradient(135deg, rgba(242, 198, 106, 0.28), rgba(29, 58, 104, 0.82));
+  color: #fff3c4;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  box-shadow: 0 6px 18px rgba(8, 18, 38, 0.42), 0 0 18px rgba(242, 198, 106, 0.24);
+}
+
+.rare-drop-badge[hidden] {
+  display: none !important;
+}
+
 .vip-effect-hint {
   margin: 0;
   font-family: var(--font-mono);

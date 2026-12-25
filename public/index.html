@@ -25,6 +25,7 @@
     <link rel="stylesheet" href="/css/styles.css" />
     <link rel="stylesheet" href="/css/immersion.css" />
     <link rel="stylesheet" href="/css/collectors.css" />
+    <link rel="stylesheet" href="/css/vip-cards.css" />
     <link rel="stylesheet" href="/css/loader.css" />
   </head>
   <body>
@@ -114,7 +115,20 @@
 
     <main id="stage" class="stage" data-screen="countdown">
       <!-- ECRAN 1 : LUNE + DECOMPTE PARTICULES 2.5D + CHALET 3D PLEIN ECRAN / 2.5D + BOULE DE NEIGE -->
-      <section id="screen-countdown" class="screen screen--countdown" aria-label="Décompte vers minuit">
+      <section id="screen-countdown" class="screen screen--countdown" data-outdoor-play="false" aria-label="Décompte vers minuit">
+        <div id="outdoor-return-bar" class="outdoor-return-bar" hidden>
+          <button id="btn-return-chalet" type="button" class="btn-return-chalet">
+            <svg viewBox="0 0 18 18" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M11 4L6 9L11 14" />
+            </svg>
+            <svg viewBox="0 0 22 22" width="20" height="20" aria-hidden="true">
+              <path d="M3 10.5L11 3.5L19 10.5" fill="none" stroke="#F6EFE2" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+              <path d="M5.5 9.8V18.5H16.5V9.8" fill="#9E1B24" stroke="#E8BE6A" stroke-width="1" />
+              <rect x="9.2" y="13.2" width="3.6" height="5.3" rx="0.5" fill="#F3CE7B" />
+            </svg>
+            <span>Rentrer au chalet</span>
+          </button>
+        </div>
         <div class="screen-inner countdown-layout">
           <div class="countdown-top-wrap">
             <header class="brand-lockup brand-lockup--compact">
@@ -280,9 +294,70 @@
             <div class="snow-horizon" aria-hidden="true"></div>
           </div>
 
+          <!-- Panneau Jukebox Vinyle (visible uniquement en focus vinyl) -->
+          <aside id="vinyl-jukebox" class="vinyl-jukebox" data-playing="false" aria-label="Choisir un disque" hidden>
+            <div class="jukebox-head">
+              <svg class="jukebox-disc-icon" viewBox="0 0 28 28" width="26" height="26" aria-hidden="true">
+                <circle cx="14" cy="14" r="12.5" fill="#13161E" stroke="#E8BE6A" stroke-width="1.2" />
+                <circle cx="14" cy="14" r="9.4" fill="none" stroke="rgba(246,239,226,0.16)" stroke-width="0.9" />
+                <circle cx="14" cy="14" r="6.8" fill="none" stroke="rgba(246,239,226,0.16)" stroke-width="0.8" />
+                <circle cx="14" cy="14" r="4.2" fill="#B91C2C" stroke="#F3CE7B" stroke-width="0.9" />
+                <circle cx="14" cy="14" r="1.3" fill="#FFFDF9" />
+              </svg>
+              <span class="jukebox-title">Choisir un disque</span>
+              <div class="jukebox-controls">
+                <button id="btn-jukebox-toggle" type="button" class="jukebox-ctrl-btn" aria-pressed="false" aria-label="Lire la musique">
+                  <svg class="jukebox-icon-play" viewBox="0 0 18 18" width="16" height="16" aria-hidden="true">
+                    <path d="M5 3.5L14.5 9L5 14.5V3.5Z" fill="currentColor" />
+                  </svg>
+                  <svg class="jukebox-icon-pause" viewBox="0 0 18 18" width="16" height="16" aria-hidden="true">
+                    <rect x="4" y="3.5" width="3.5" height="11" rx="0.8" fill="currentColor" />
+                    <rect x="10.5" y="3.5" width="3.5" height="11" rx="0.8" fill="currentColor" />
+                  </svg>
+                </button>
+                <button id="btn-jukebox-next" type="button" class="jukebox-ctrl-btn" aria-label="Piste suivante">
+                  <svg viewBox="0 0 18 18" width="16" height="16" aria-hidden="true">
+                    <path d="M3.5 3.8L11.2 9L3.5 14.2V3.8Z" fill="currentColor" />
+                    <rect x="12.2" y="3.8" width="2.3" height="10.4" rx="0.6" fill="currentColor" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+            <div id="vinyl-jukebox-list" class="vinyl-jukebox-list" role="group" aria-label="Disques de Noël"></div>
+            <div class="jukebox-divider" aria-hidden="true"></div>
+            <div class="jukebox-ambiences" role="group" aria-label="Ambiances du chalet">
+              <button type="button" class="sound-btn jukebox-amb-btn" data-jukebox-sound="boite" aria-pressed="false">Carillon</button>
+              <button type="button" class="sound-btn jukebox-amb-btn" data-jukebox-sound="cheminee" aria-pressed="false">Cheminée</button>
+              <button type="button" class="sound-btn jukebox-amb-btn" data-jukebox-sound="coupe" aria-pressed="true">Couper</button>
+            </div>
+          </aside>
+
           <div class="midnight-cta-wrap">
+            <button id="btn-exit-snow" type="button" class="btn-secondary salon-action-btn" data-salon-only="tree">
+              <svg viewBox="0 0 22 22" width="19" height="19" aria-hidden="true">
+                <rect x="4" y="2.5" width="14" height="17" rx="1.8" fill="#6E3920" stroke="#E8BE6A" stroke-width="1.2" />
+                <rect x="7" y="5" width="8" height="6" rx="0.8" fill="#9EC5FF" />
+                <circle cx="15" cy="13.5" r="1.1" fill="#F3CE7B" />
+              </svg>
+              <span>Sortir dans la neige</span>
+            </button>
+            <button id="btn-vinyl-back" type="button" class="btn-secondary salon-action-btn" data-salon-only="vinyl" hidden>
+              <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M10.2 3.5L5.8 8L10.2 12.5" />
+              </svg>
+              <span>Retour</span>
+            </button>
             <button id="btn-open-gift" type="button" class="btn-primary">
               Ouvre ton cadeau
+            </button>
+            <button id="btn-go-vinyl" type="button" class="btn-secondary salon-action-btn" data-salon-only="tree">
+              <svg viewBox="0 0 22 22" width="19" height="19" aria-hidden="true">
+                <circle cx="11" cy="11" r="9" fill="#13161E" stroke="#E8BE6A" stroke-width="1.2" />
+                <circle cx="11" cy="11" r="5.6" fill="none" stroke="rgba(246,239,226,0.22)" stroke-width="0.9" />
+                <circle cx="11" cy="11" r="3" fill="#B91C2C" stroke="#F3CE7B" stroke-width="0.8" />
+                <circle cx="11" cy="11" r="0.9" fill="#FFFDF9" />
+              </svg>
+              <span>Boîte à musique</span>
             </button>
             <button
               id="btn-back-tree"
@@ -386,6 +461,7 @@
                 <div class="tilt-stage tilt-stage--interactive">
                   <article id="collector-card" class="tilt-card collector-card" tabindex="-1" aria-labelledby="card-name"></article>
                 </div>
+                <p id="vip-effect-hint" class="vip-effect-hint" hidden>Clique sur la carte pour déclencher son animation</p>
 
                 <div class="card-actions">
                   <button id="btn-download" type="button" class="btn-primary">

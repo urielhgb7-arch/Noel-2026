@@ -167,3 +167,90 @@ export function createSoundPlaylistUi(ui) {
 
   return { sync, syncDing, render };
 }
+
+/**
+ * @brief Cree le controleur UI du jukebox vinyle dans le salon (DOM pur, zero innerHTML).
+ * @param {{
+ *   panel: HTMLElement|null,
+ *   list: HTMLElement|null,
+ *   btnPlayPause: HTMLElement|null,
+ *   btnNext: HTMLElement|null,
+ *   ambienceButtons: HTMLElement[],
+ *   onSelectTrack: (index: number, title: string) => Promise<void>,
+ *   onTogglePlay: () => Promise<void>,
+ *   onNextTrack: () => Promise<void>,
+ *   onSelectAmbience: (mode: 'boite'|'cheminee'|'coupe') => Promise<void>
+ * }} ui References DOM et callbacks.
+ * @return {{ render: (playlist: Array<{ file: string, title: string }>) => void, sync: (state: { mode: string, track: { file: string, title: string }|null, index: number }) => void, setVisible: (visible: boolean) => void }}
+ */
+export function createVinylJukeboxUi(ui) {
+  /**
+   * @brief Met a jour l'etat actif des pistes, des ambiances et de la lecture du jukebox.
+   * @param {{ mode: string, track: { file: string, title: string }|null, index: number }} state Etat audio courant.
+   * @return {void}
+   */
+  function sync(state) {
+    const mode = state?.mode ?? 'coupe';
+    const isPlaying = mode !== 'coupe';
+    if (ui.panel) ui.panel.dataset.playing = String(isPlaying);
+    if (ui.list) {
+      for (const btn of ui.list.querySelectorAll('[data-jukebox-track]')) {
+        const active = mode === 'noel' && Number(btn.getAttribute('data-jukebox-track')) === state.index;
+        btn.setAttribute('aria-pressed', String(active));
+      }
+    }
+    for (const btn of ui.ambienceButtons) {
+      btn.setAttribute('aria-pressed', String(btn.getAttribute('data-jukebox-sound') === mode));
+    }
+    if (ui.btnPlayPause) {
+      ui.btnPlayPause.setAttribute('aria-pressed', String(isPlaying));
+      ui.btnPlayPause.setAttribute('aria-label', isPlaying ? 'Mettre en pause' : 'Lire la musique');
+    }
+  }
+
+  /**
+   * @brief Reconstruit la liste scrollable des disques disponibles via createElement + textContent.
+   * @param {Array<{ file: string, title: string }>} playlist Liste des pistes.
+   * @return {void}
+   */
+  function render(playlist) {
+    if (!ui.list) return;
+    ui.list.replaceChildren();
+    playlist.forEach((track, index) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'sound-btn sound-track-btn jukebox-track-btn';
+      btn.dataset.jukeboxTrack = String(index);
+      btn.setAttribute('aria-pressed', 'false');
+      btn.textContent = track.title;
+      btn.addEventListener('click', () => {
+        ui.onSelectTrack(index, track.title);
+      });
+      ui.list.appendChild(btn);
+    });
+  }
+
+  /**
+   * @brief Affiche ou masque le panneau jukebox vinyle.
+   * @param {boolean} visible Visibilite souhaitee.
+   * @return {void}
+   */
+  function setVisible(visible) {
+    if (ui.panel) ui.panel.hidden = !visible;
+  }
+
+  ui.btnPlayPause?.addEventListener('click', () => {
+    ui.onTogglePlay();
+  });
+  ui.btnNext?.addEventListener('click', () => {
+    ui.onNextTrack();
+  });
+  for (const btn of ui.ambienceButtons) {
+    btn.addEventListener('click', () => {
+      const mode = /** @type {'boite'|'cheminee'|'coupe'} */ (btn.getAttribute('data-jukebox-sound') ?? 'coupe');
+      ui.onSelectAmbience(mode);
+    });
+  }
+
+  return { render, sync, setVisible };
+}

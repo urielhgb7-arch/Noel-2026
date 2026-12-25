@@ -27,7 +27,7 @@ test('1. manifest.webmanifest valide et coherent', () => {
 
 test('2. sw.js pre-cache le shell complet sans three.js ni .glb', () => {
   const swText = fs.readFileSync(path.join(PUBLIC_DIR, 'sw.js'), 'utf8');
-  assert.ok(swText.includes('noel-2026-v8'), 'Version de cache noel-2026-v8 attendue');
+  assert.ok(swText.includes('noel-2026-v9'), 'Version de cache noel-2026-v9 attendue');
   const match = swText.match(/const SHELL_URLS = \[([\s\S]*?)\];/);
   assert.ok(match, 'SHELL_URLS doit etre declare');
   const urls = Array.from(match[1].matchAll(/'([^']+)'/g), (m) => m[1]);
@@ -75,14 +75,18 @@ test('4. scene-3d.mjs et interior-3d.mjs n importent jamais three.js en statique
     'public/css/loader.css',
     'public/css/immersion.css',
     'public/css/collectors.css',
+    'public/css/vip-cards.css',
     'public/js/loader.mjs',
     'public/js/scene-3d.mjs',
     'public/js/interior-3d.mjs',
     'public/js/immersion-ui.mjs',
     'public/js/sky.mjs',
     'public/js/countdown-particles.mjs',
+    'public/js/card-effects.mjs',
     'public/js/card-templates.mjs',
+    'public/js/card-templates-vip.mjs',
     'public/js/card-png.mjs',
+    'public/js/card-png-vip.mjs',
     'public/js/card-render.mjs',
     'public/js/app.mjs',
     'public/js/wrapped.mjs',

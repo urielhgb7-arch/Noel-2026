@@ -344,9 +344,12 @@ function buildSantaChimneyCurve(THREE) {
  *   isCountdownActive: () => boolean,
  *   isMidnightActive: () => boolean,
  *   isCardActive: () => boolean,
+ *   isOutdoorPlay?: () => boolean,
  *   onSnowHit: () => void,
  *   onOpenGift: () => void,
  *   onSelectVinyl?: () => void,
+ *   onExitSnow?: () => void,
+ *   onReturnCabin?: () => void,
  *   emitGoldTrail?: (x: number, y: number, count?: number) => void,
  *   onParallax?: (nx: number, ny: number) => void
  * }} opts Configuration et callbacks.
@@ -558,12 +561,19 @@ function mountFullscreenWebGL(opts) {
     renderer.compile(scene, camera);
 
     // Chargement des 4 GLB
+    const chaletMeshes = [];
     const loader = new GLTFLoader();
     loadGlbCached(loader, CHALET_GLB_URL, 'chalet').then((proto) => {
       if (disposed || !proto) return;
       const chalet = proto.clone(true);
       chalet.position.set(0, -0.02, -1.15);
       chalet.scale.setScalar(1.06);
+      chalet.traverse((node) => {
+        if (node.isMesh) {
+          node.userData.isChalet = true;
+          chaletMeshes.push(node);
+        }
+      });
       exteriorGroup.add(chalet);
     });
     loadGlbCached(loader, SAPIN_GLB_URL, 'sapin').then((proto) => {
@@ -650,6 +660,7 @@ function mountFullscreenWebGL(opts) {
     let interiorPitch = 0;
     let targetInteriorYaw = 0;
     let targetInteriorPitch = 0;
+    let isDoorHovered = false;
 
     const drag = {
       mode: /** @type {'none'|'snow'|'orbit'|'look'} */ ('none'),
@@ -660,6 +671,7 @@ function mountFullscreenWebGL(opts) {
       dist: 0,
       vx: 0,
       vy: 0,
+      hitTarget: /** @type {'none'|'gift'|'vinyl'|'door'|'chalet'} */ ('none'),
     };
 
     const projectScreenToSnow = (clientX, clientY, outVec) => {
@@ -674,36 +686,48 @@ function mountFullscreenWebGL(opts) {
       outVec.y = 0.22;
     };
 
+    const hitTestInterior = (clientX, clientY) => {
+      if (!interior.group.visible) return 'none';
+      ndc.set((clientX / window.innerWidth) * 2 - 1, -(clientY / window.innerHeight) * 2 + 1);
+      raycaster.setFromCamera(ndc, camera);
+      if (raycaster.intersectObjects(interior.giftMeshes, true).length > 0) return 'gift';
+      if (raycaster.intersectObjects(interior.vinylMeshes, true).length > 0) return 'vinyl';
+      if (interior.doorMeshes?.length && raycaster.intersectObjects(interior.doorMeshes, true).length > 0) return 'door';
+      return 'none';
+    };
+
+    const hitTestChalet = (clientX, clientY) => {
+      if (!chaletMeshes.length || !exteriorGroup.visible) return false;
+      ndc.set((clientX / window.innerWidth) * 2 - 1, -(clientY / window.innerHeight) * 2 + 1);
+      raycaster.setFromCamera(ndc, camera);
+      return raycaster.intersectObjects(chaletMeshes, true).length > 0;
+    };
+
     const onPointerDown = (ev) => {
       if (opts.isCardActive()) return;
+      drag.startX = ev.clientX;
+      drag.startY = ev.clientY;
+      drag.lastX = ev.clientX;
+      drag.lastY = ev.clientY;
+      drag.dist = 0;
+      drag.hitTarget = 'none';
+
       if (opts.isMidnightActive()) {
-        // Test clic sur un cadeau 3D ou le tourne-disque vinyle 3D dans l'interieur
-        if (interior.group.visible) {
-          ndc.set((ev.clientX / window.innerWidth) * 2 - 1, -(ev.clientY / window.innerHeight) * 2 + 1);
-          raycaster.setFromCamera(ndc, camera);
-          if (raycaster.intersectObjects(interior.giftMeshes, true).length > 0) {
-            opts.onOpenGift();
-            return;
-          }
-          if (raycaster.intersectObjects(interior.vinylMeshes, true).length > 0) {
-            opts.onSelectVinyl?.();
-            return;
-          }
-        }
+        drag.hitTarget = hitTestInterior(ev.clientX, ev.clientY);
         drag.mode = 'look';
-        drag.lastX = ev.clientX;
-        drag.lastY = ev.clientY;
+        canvas.style.cursor = drag.hitTarget === 'none' ? 'grabbing' : 'pointer';
         return;
       }
 
       if (!opts.isCountdownActive()) return;
+      if (opts.isOutdoorPlay?.() && hitTestChalet(ev.clientX, ev.clientY)) {
+        drag.hitTarget = 'chalet';
+        drag.mode = 'orbit';
+        canvas.style.cursor = 'pointer';
+        return;
+      }
       if (ev.clientY >= window.innerHeight * 0.52) {
         drag.mode = 'snow';
-        drag.startX = ev.clientX;
-        drag.startY = ev.clientY;
-        drag.lastX = ev.clientX;
-        drag.lastY = ev.clientY;
-        drag.dist = 0;
         drag.vx = 0;
         drag.vy = 0;
         projectScreenToSnow(ev.clientX, ev.clientY, hitPoint);
@@ -712,43 +736,41 @@ function mountFullscreenWebGL(opts) {
         previewBall.visible = true;
       } else {
         drag.mode = 'orbit';
-        drag.lastX = ev.clientX;
-        drag.lastY = ev.clientY;
+        canvas.style.cursor = 'grabbing';
       }
     };
 
     const onPointerMove = (ev) => {
-      if (opts.isCardActive()) return;
-      const vw = window.innerWidth || 1;
-      const vh = window.innerHeight || 1;
-      const nx = Math.max(-1, Math.min(1, (ev.clientX / vw) * 2 - 1));
-      const ny = Math.max(-1, Math.min(1, (ev.clientY / vh) * 2 - 1));
-      opts.onParallax?.(nx, ny);
+      if (opts.isCardActive()) {
+        canvas.style.cursor = '';
+        isDoorHovered = false;
+        return;
+      }
 
       if (opts.isMidnightActive()) {
         if (drag.mode === 'look') {
-          targetInteriorYaw = Math.max(-0.52, Math.min(0.52, targetInteriorYaw - (ev.clientX - drag.lastX) * 0.004));
-          targetInteriorPitch = Math.max(-0.22, Math.min(0.24, targetInteriorPitch - (ev.clientY - drag.lastY) * 0.003));
+          const dx = ev.clientX - drag.lastX;
+          const dy = ev.clientY - drag.lastY;
+          drag.dist += Math.hypot(dx, dy);
+          targetInteriorYaw = Math.max(-0.52, Math.min(0.52, targetInteriorYaw - dx * 0.004));
+          targetInteriorPitch = Math.max(-0.22, Math.min(0.24, targetInteriorPitch - dy * 0.003));
           drag.lastX = ev.clientX;
           drag.lastY = ev.clientY;
-        } else if (ev.pointerType === 'mouse') {
-          targetInteriorYaw = -nx * 0.36;
-          targetInteriorPitch = -ny * 0.16;
-          if (interior.group.visible) {
-            ndc.set(nx, -ny);
-            raycaster.setFromCamera(ndc, camera);
-            const hoverGift = raycaster.intersectObjects(interior.giftMeshes, true).length > 0;
-            const hoverVinyl = !hoverGift && raycaster.intersectObjects(interior.vinylMeshes, true).length > 0;
-            canvas.style.cursor = hoverGift || hoverVinyl ? 'pointer' : '';
-          } else {
-            canvas.style.cursor = '';
-          }
+          opts.onParallax?.(targetInteriorYaw / 0.52, -targetInteriorPitch / 0.24);
+          return;
         }
+        // Simple deplacement de la souris : curseur stable, uniquement hover sur objets 3D
+        const hovered = hitTestInterior(ev.clientX, ev.clientY);
+        isDoorHovered = hovered === 'door';
+        canvas.style.cursor = hovered === 'none' ? 'grab' : 'pointer';
         return;
       }
-      canvas.style.cursor = '';
 
-      if (!opts.isCountdownActive()) return;
+      isDoorHovered = false;
+      if (!opts.isCountdownActive()) {
+        canvas.style.cursor = '';
+        return;
+      }
       if (drag.mode === 'snow') {
         const step = Math.hypot(ev.clientX - drag.lastX, ev.clientY - drag.lastY);
         drag.vx = ev.clientX - drag.lastX;
@@ -760,14 +782,18 @@ function mountFullscreenWebGL(opts) {
         previewBall.position.copy(hitPoint);
         previewBall.scale.setScalar(Math.min(1.45, 0.75 + drag.dist * 0.006));
       } else if (drag.mode === 'orbit') {
-        targetOrbitYaw = Math.max(-0.45, Math.min(0.45, targetOrbitYaw + (ev.clientX - drag.lastX) * 0.0035));
-        targetOrbitPitch = Math.max(-0.14, Math.min(0.14, targetOrbitPitch + (ev.clientY - drag.lastY) * 0.002));
+        const dx = ev.clientX - drag.lastX;
+        const dy = ev.clientY - drag.lastY;
+        drag.dist += Math.hypot(dx, dy);
+        targetOrbitYaw = Math.max(-0.45, Math.min(0.45, targetOrbitYaw + dx * 0.0035));
+        targetOrbitPitch = Math.max(-0.14, Math.min(0.14, targetOrbitPitch + dy * 0.002));
         drag.lastX = ev.clientX;
         drag.lastY = ev.clientY;
         opts.onParallax?.(targetOrbitYaw / 0.45, -targetOrbitPitch / 0.14);
-      } else if (ev.pointerType === 'mouse') {
-        targetOrbitYaw = nx * 0.28;
-        targetOrbitPitch = -ny * 0.09;
+      } else if (opts.isOutdoorPlay?.() && hitTestChalet(ev.clientX, ev.clientY)) {
+        canvas.style.cursor = 'pointer';
+      } else {
+        canvas.style.cursor = ev.clientY >= window.innerHeight * 0.52 ? 'crosshair' : 'grab';
       }
     };
 
@@ -812,10 +838,23 @@ function mountFullscreenWebGL(opts) {
     };
 
     const onPointerUp = (ev) => {
-      if (drag.mode === 'snow') {
-        launch3DBall(ev.clientX);
-      }
+      const wasClick = drag.dist < 6;
+      const hit = drag.hitTarget;
+      const mode = drag.mode;
       drag.mode = 'none';
+      drag.hitTarget = 'none';
+
+      if (mode === 'snow') {
+        launch3DBall(ev.clientX);
+        return;
+      }
+      if (wasClick) {
+        if (hit === 'gift') opts.onOpenGift();
+        else if (hit === 'vinyl') opts.onSelectVinyl?.();
+        else if (hit === 'door') opts.onExitSnow?.();
+        else if (hit === 'chalet' && opts.isOutdoorPlay?.()) opts.onReturnCabin?.();
+      }
+      canvas.style.cursor = opts.isMidnightActive() || opts.isCountdownActive() ? 'grab' : '';
     };
 
     canvas.addEventListener('pointerdown', onPointerDown);
@@ -1219,6 +1258,7 @@ function mountFullscreenWebGL(opts) {
             giftOpenAnim,
             giftOpenT,
             hornWorldVec,
+            isDoorHovered,
           });
         }
         renderer.render(scene, camera);
@@ -1457,17 +1497,24 @@ function mountMidnight25D(midnightScreen) {
     sleighEl.replaceChildren(santaImg);
   }
 
-  // Look-around tactile/souris doux dans l'interieur 2.5D
+  // Look-around uniquement au glisser dans l'interieur 2.5D (curseur stable au survol)
   const interiorEl = /** @type {HTMLElement|null} */ (midnightScreen.querySelector('.midnight-interior'));
+  let dragActive25D = false;
+  const onDown25D = () => { dragActive25D = true; };
+  const onUp25D = () => { dragActive25D = false; };
   const onMove = (ev) => {
-    if (!interiorEl) return;
+    if (!interiorEl || !dragActive25D) return;
     const nx = Math.max(-1, Math.min(1, (ev.clientX / (window.innerWidth || 1)) * 2 - 1));
     const ny = Math.max(-1, Math.min(1, (ev.clientY / (window.innerHeight || 1)) * 2 - 1));
     interiorEl.style.setProperty('--look-x', `${(-nx * 14).toFixed(1)}px`);
     interiorEl.style.setProperty('--look-y', `${(-ny * 8).toFixed(1)}px`);
   };
+  midnightScreen.addEventListener('pointerdown', onDown25D, { passive: true });
+  window.addEventListener('pointerup', onUp25D, { passive: true });
   midnightScreen.addEventListener('pointermove', onMove, { passive: true });
   return () => {
+    midnightScreen.removeEventListener('pointerdown', onDown25D);
+    window.removeEventListener('pointerup', onUp25D);
     midnightScreen.removeEventListener('pointermove', onMove);
   };
 }
@@ -1480,9 +1527,12 @@ function mountMidnight25D(midnightScreen) {
  *   isCountdownActive: () => boolean,
  *   isMidnightActive: () => boolean,
  *   isCardActive: () => boolean,
+ *   isOutdoorPlay?: () => boolean,
  *   onSnowHit: () => void,
  *   onOpenGift: () => void,
  *   onSelectVinyl?: () => void,
+ *   onExitSnow?: () => void,
+ *   onReturnCabin?: () => void,
  *   emitGoldTrail?: (x: number, y: number, count?: number) => void,
  *   onParallax?: (nx: number, ny: number) => void
  * }} opts References et callbacks applicatifs.
@@ -1529,8 +1579,11 @@ export function mountHybridScenes(opts) {
       chaletContainer.style.setProperty('--chalet-rx', `${(-ny * 3.5).toFixed(2)}deg`);
     }
   };
+  let isDragging25D = false;
+  const onDownOuter25D = () => { isDragging25D = true; };
+  const onUpOuter25D = () => { isDragging25D = false; };
   const onMove25D = (ev) => {
-    if (opts.isCardActive()) return;
+    if (opts.isCardActive() || !isDragging25D) return;
     const nx = Math.max(-1, Math.min(1, (ev.clientX / (window.innerWidth || 1)) * 2 - 1));
     const ny = Math.max(-1, Math.min(1, (ev.clientY / (window.innerHeight || 1)) * 2 - 1));
     apply25DParallax(nx, ny);
@@ -1539,9 +1592,13 @@ export function mountHybridScenes(opts) {
     if (opts.isCardActive() || ev.gamma === null || ev.beta === null) return;
     apply25DParallax(Math.max(-1, Math.min(1, ev.gamma / 28)), Math.max(-1, Math.min(1, (ev.beta - 46) / 28)));
   };
+  window.addEventListener('pointerdown', onDownOuter25D, { passive: true });
+  window.addEventListener('pointerup', onUpOuter25D, { passive: true });
   window.addEventListener('pointermove', onMove25D, { passive: true });
   window.addEventListener('deviceorientation', onGyro25D, { passive: true });
   cleanups.push(() => {
+    window.removeEventListener('pointerdown', onDownOuter25D);
+    window.removeEventListener('pointerup', onUpOuter25D);
     window.removeEventListener('pointermove', onMove25D);
     window.removeEventListener('deviceorientation', onGyro25D);
   });

@@ -5,6 +5,8 @@
  * progression animees 60 fps, pause/lecture, zones tactiles et clavier.
  */
 
+import { isVipStyle } from './card-templates-vip.mjs';
+
 const SLIDE_DURATION_MS = 6500;
 
 /**
@@ -124,15 +126,79 @@ function createStorySlideElement(slide, index, onStep) {
 }
 
 /**
- * @brief Monte les chapitres d'intro et les segments de progression (avec losanges dores) dans le DOM.
+ * @brief Monte les indicateurs de chapitres Wrapped personnalises selon le style VIP.
+ * @param {HTMLElement} progressEl Conteneur #wrapped-progress.
+ * @param {string} styleId Style VIP actif (papillon, rose-velours, minimal-atelier).
+ * @param {number} totalSlides Nombre total de slides (chapitres + carte finale).
+ * @param {(idx: number) => void} onJump Navigation directe au chapitre.
+ * @return {HTMLElement[]} Boutons indicateurs synchronisables.
+ */
+function mountVipProgressIndicators(progressEl, styleId, totalSlides, onJump) {
+  progressEl.dataset.wrappedStyle = styleId;
+  progressEl.removeAttribute('aria-hidden');
+  const indicators = [];
+
+  if (styleId === 'rose-velours') {
+    const coinBtn = document.createElement('button');
+    coinBtn.type = 'button';
+    coinBtn.className = 'vip-coin-btn';
+    coinBtn.setAttribute('aria-label', 'Lancer la pièce Pile ou Face');
+    const coin = document.createElement('span');
+    coin.className = 'vip-coin';
+    coin.dataset.flipped = 'false';
+    const front = document.createElement('span');
+    front.className = 'vip-coin-face vip-coin-face--front';
+    front.textContent = 'PILE';
+    const back = document.createElement('span');
+    back.className = 'vip-coin-face vip-coin-face--back';
+    back.textContent = 'FACE';
+    coin.append(front, back);
+    coinBtn.appendChild(coin);
+    coinBtn.addEventListener('click', () => {
+      const next = coin.dataset.flipped === 'true' ? 0 : 1;
+      onJump(Math.min(next, Math.max(0, totalSlides - 2)));
+    });
+    progressEl.appendChild(coinBtn);
+    indicators.push(coin);
+    return indicators;
+  }
+
+  const bfIcons = ['/assets/vip/bf-crystal.webp', '/assets/vip/bf-hearts.webp', '/assets/vip/bf-mini.webp'];
+  for (let i = 0; i < totalSlides; i += 1) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.dataset.active = String(i === 0);
+    btn.setAttribute('aria-label', i === totalSlides - 1 ? 'Ouvrir la carte' : `Chapitre ${i + 1}`);
+    if (styleId === 'papillon') {
+      btn.className = 'vip-nav-bf';
+      const img = document.createElement('img');
+      img.src = bfIcons[i % bfIcons.length];
+      img.alt = '';
+      img.setAttribute('aria-hidden', 'true');
+      btn.appendChild(img);
+    } else {
+      btn.className = 'vip-nav-circle';
+      btn.textContent = i === totalSlides - 1 ? '✦' : String(i + 1);
+    }
+    btn.addEventListener('click', () => onJump(i));
+    progressEl.appendChild(btn);
+    indicators.push(btn);
+  }
+  return indicators;
+}
+
+/**
+ * @brief Monte les chapitres d'intro et les segments de progression (ou indicateurs VIP) dans le DOM.
  * @param {HTMLElement} stageEl Conteneur de la scene Wrapped.
  * @param {HTMLElement} cardSlideEl Slide finale contenant la carte 3D.
  * @param {HTMLElement} progressEl Conteneur des barres de progression.
  * @param {Array<{ etiquette: string, titre: string, texte: string }>} storyData Chapitres.
  * @param {(delta: number) => void} onStep Rappel navigation.
- * @return {{ slides: HTMLElement[], segments: HTMLElement[], fills: HTMLElement[], gems: HTMLElement[] }}
+ * @param {string|undefined} vipStyle Style VIP actif eventuel.
+ * @param {(idx: number) => void} onJump Navigation directe.
+ * @return {{ slides: HTMLElement[], segments: HTMLElement[], fills: HTMLElement[], gems: HTMLElement[], vipIndicators: HTMLElement[], vipStyle: string|null }}
  */
-function mountWrappedElements(stageEl, cardSlideEl, progressEl, storyData, onStep) {
+function mountWrappedElements(stageEl, cardSlideEl, progressEl, storyData, onStep, vipStyle, onJump) {
   const slides = [];
   const segments = [];
   const fills = [];
@@ -145,6 +211,11 @@ function mountWrappedElements(stageEl, cardSlideEl, progressEl, storyData, onSte
     slides.push(el);
   });
   slides.push(cardSlideEl);
+
+  if (vipStyle && isVipStyle(vipStyle)) {
+    const vipIndicators = mountVipProgressIndicators(progressEl, vipStyle, slides.length, onJump);
+    return { slides, segments, fills, gems, vipIndicators, vipStyle };
+  }
 
   for (let i = 0; i < slides.length; i += 1) {
     if (i > 0) {
@@ -165,7 +236,7 @@ function mountWrappedElements(stageEl, cardSlideEl, progressEl, storyData, onSte
     segments.push(seg);
     fills.push(fill);
   }
-  return { slides, segments, fills, gems };
+  return { slides, segments, fills, gems, vipIndicators: [], vipStyle: null };
 }
 
 /**
@@ -197,6 +268,13 @@ function applySlideState(ctx, nextIndex) {
   ctx.gems.forEach((gem, idx) => {
     gem.dataset.lit = String(clamped >= idx + 1);
   });
+  if (ctx.vipStyle === 'rose-velours' && ctx.vipIndicators[0]) {
+    ctx.vipIndicators[0].dataset.flipped = String(clamped >= 1);
+  } else if (ctx.vipIndicators.length > 0) {
+    ctx.vipIndicators.forEach((node, idx) => {
+      node.dataset.active = String(idx === clamped);
+    });
+  }
 
   if (ctx.counterEl) {
     const cur = String(clamped + 1).padStart(2, '0');
@@ -204,7 +282,7 @@ function applySlideState(ctx, nextIndex) {
     ctx.counterEl.textContent = `${cur} / ${tot}`;
   }
   if (ctx.btnPrev) {
-    if (clamped === 0) ctx.btnPrev.setAttribute('disabled', 'true');
+    if (!ctx.hasBackFromFirst && clamped === 0) ctx.btnPrev.setAttribute('disabled', 'true');
     else ctx.btnPrev.removeAttribute('disabled');
   }
   if (ctx.btnNext) {
@@ -254,7 +332,8 @@ function updateProgressFills(fills, activeIndex, total, activeRatio, reducedMoti
  *   reducedMotion: boolean,
  *   isScreenActive: () => boolean,
  *   onAnnounce?: (msg: string) => void,
- *   onEnterCard?: () => void
+ *   onEnterCard?: () => void,
+ *   onBackFromFirst?: () => void
  * }} opts Configuration et elements DOM.
  * @return {{ start: () => void, stop: () => void, goTo: (idx: number) => void, destroy: () => void }}
  */
@@ -267,17 +346,24 @@ export function createWrappedController(opts) {
   let lastTick = 0;
   let rafId = 0;
 
+  let goTo = (_idx) => {};
   const step = (delta) => {
+    if (delta < 0 && activeIndex === 0 && opts.onBackFromFirst) {
+      opts.onBackFromFirst();
+      return;
+    }
     if (delta > 0 && activeIndex === slides.length - 1) goTo(0);
     else goTo(activeIndex + delta);
   };
 
-  const { slides, segments, fills, gems } = mountWrappedElements(
+  const { slides, segments, fills, gems, vipIndicators, vipStyle } = mountWrappedElements(
     opts.stageEl,
     opts.cardSlideEl,
     opts.progressEl,
     storyData,
-    step
+    step,
+    opts.card.style,
+    (idx) => goTo(idx)
   );
   const nextLabelEl = opts.btnNext?.querySelector('#wrapped-next-label') ?? null;
 
@@ -290,16 +376,19 @@ export function createWrappedController(opts) {
     );
   };
 
-  const goTo = (nextIndex) => {
+  goTo = (nextIndex) => {
     activeIndex = applySlideState(
       {
         slides,
         segments,
         gems,
+        vipIndicators,
+        vipStyle,
         counterEl: opts.counterEl,
         btnPrev: opts.btnPrev,
         btnNext: opts.btnNext,
         nextLabelEl,
+        hasBackFromFirst: Boolean(opts.onBackFromFirst),
       },
       nextIndex
     );

@@ -853,6 +853,119 @@ function createGoldHaloTexture(THREE) {
 }
 
 /**
+ * @brief Construit la porte 3D du chalet sur le mur du fond a gauche du sapin
+ * (cadre moulure, battant articule sur gonds, lucarne givree, couronne, poignee laiton et lanterne).
+ * @param {any} THREE Module Three.js.
+ * @param {any} group Groupe parent interieur.
+ * @return {{ root: any, leafPivot: any, crackLight: any, crackGlowMat: any, meshes: any[] }}
+ */
+function createCabinDoor3D(THREE, group) {
+  const frameMat = new THREE.MeshStandardMaterial({ color: 0x3b1f12, roughness: 0.66 });
+  const leafMat = new THREE.MeshStandardMaterial({ color: 0x6e3920, roughness: 0.56 });
+  const panelMat = new THREE.MeshStandardMaterial({ color: 0x572a16, roughness: 0.62 });
+  const brassMat = new THREE.MeshStandardMaterial({ color: 0xd9ad52, roughness: 0.24, metalness: 0.8 });
+  const ironMat = new THREE.MeshStandardMaterial({ color: 0x241914, roughness: 0.5, metalness: 0.6 });
+  const wreathMat = new THREE.MeshStandardMaterial({ color: 0x1b5e3f, roughness: 0.78 });
+  const berryMat = new THREE.MeshStandardMaterial({ color: 0xc82333, roughness: 0.38 });
+  const frostMat = new THREE.MeshStandardMaterial({
+    color: 0x9ec5ff,
+    emissive: 0x7cb0f7,
+    emissiveIntensity: 0.72,
+    roughness: 0.32,
+  });
+
+  const meshes = [];
+  const markDoor = (obj) => {
+    obj.userData.isDoor = true;
+    meshes.push(obj);
+    return obj;
+  };
+
+  const doorGroup = new THREE.Group();
+  doorGroup.position.set(-1.78, 0, -4.22);
+
+  // Encadrement bois massif moulure + linteau + seuil
+  const leftJamb = markDoor(new THREE.Mesh(new THREE.BoxGeometry(0.11, 2.22, 0.14), frameMat));
+  leftJamb.position.set(-0.525, 1.11, 0);
+  const rightJamb = markDoor(new THREE.Mesh(new THREE.BoxGeometry(0.11, 2.22, 0.14), frameMat));
+  rightJamb.position.set(0.525, 1.11, 0);
+  const lintel = markDoor(new THREE.Mesh(new THREE.BoxGeometry(1.22, 0.14, 0.18), frameMat));
+  lintel.position.set(0, 2.26, 0.01);
+  const cornice = markDoor(new THREE.Mesh(new THREE.BoxGeometry(1.32, 0.06, 0.22), frameMat));
+  cornice.position.set(0, 2.35, 0.02);
+  const threshold = markDoor(new THREE.Mesh(new THREE.BoxGeometry(1.22, 0.06, 0.24), frameMat));
+  threshold.position.set(0, 0.03, 0.04);
+  doorGroup.add(leftJamb, rightJamb, lintel, cornice, threshold);
+
+  // Lueur bleutee de neige dehors visible dans l'entrebaillement
+  const crackGlowMat = new THREE.MeshBasicMaterial({ color: 0x9ec5ff, transparent: true, opacity: 0.1 });
+  const crackPlane = new THREE.Mesh(new THREE.PlaneGeometry(0.94, 2.12), crackGlowMat);
+  crackPlane.position.set(0, 1.12, -0.025);
+  const crackLight = new THREE.PointLight(0x9ec5ff, 0, 2.8);
+  crackLight.position.set(0.42, 1.15, 0.18);
+  doorGroup.add(crackPlane, crackLight);
+
+  // Battant articule sur ses gonds a gauche
+  const leafPivot = new THREE.Group();
+  leafPivot.position.set(-0.47, 0.06, 0.02);
+  const leaf = markDoor(new THREE.Mesh(new THREE.BoxGeometry(0.94, 2.12, 0.06), leafMat));
+  leaf.position.set(0.47, 1.06, 0);
+  const lowPanel = markDoor(new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.72, 0.025), panelMat));
+  lowPanel.position.set(0.47, 0.56, 0.032);
+  const midRail = markDoor(new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.09, 0.025), frameMat));
+  midRail.position.set(0.47, 1.04, 0.032);
+  const frostFrame = markDoor(new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.54, 0.028), frameMat));
+  frostFrame.position.set(0.47, 1.62, 0.028);
+  const frostPane = markDoor(new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.44), frostMat));
+  frostPane.position.set(0.47, 1.62, 0.044);
+  const frostCrossV = markDoor(new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.44, 0.015), frameMat));
+  frostCrossV.position.set(0.47, 1.62, 0.048);
+  const frostCrossH = markDoor(new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.03, 0.015), frameMat));
+  frostCrossH.position.set(0.47, 1.62, 0.048);
+  leafPivot.add(leaf, lowPanel, midRail, frostFrame, frostPane, frostCrossV, frostCrossH);
+
+  // Couronne de Noel verte a baies rouges + poignee laiton + gonds
+  const wreath = markDoor(new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.042, 8, 20), wreathMat));
+  wreath.position.set(0.47, 1.12, 0.068);
+  leafPivot.add(wreath);
+  for (let i = 0; i < 6; i += 1) {
+    const a = (i / 6) * Math.PI * 2 + 0.3;
+    const berry = markDoor(new THREE.Mesh(new THREE.SphereGeometry(0.022, 6, 5), berryMat));
+    berry.position.set(0.47 + Math.cos(a) * 0.15, 1.12 + Math.sin(a) * 0.15, 0.105);
+    leafPivot.add(berry);
+  }
+
+  const plate = markDoor(new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.17, 0.018), brassMat));
+  plate.position.set(0.84, 0.98, 0.038);
+  const handle = markDoor(new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.026, 0.045), brassMat));
+  handle.position.set(0.80, 1.0, 0.062);
+  for (const hy of [0.42, 1.72]) {
+    const hinge = markDoor(new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.1, 8), ironMat));
+    hinge.position.set(0.01, hy, 0.036);
+    leafPivot.add(hinge);
+  }
+  leafPivot.add(plate, handle);
+  doorGroup.add(leafPivot);
+
+  // Petite lanterne ambree chaude au-dessus du linteau
+  const bracket = markDoor(new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.04, 0.18), ironMat));
+  bracket.position.set(0, 2.58, 0.09);
+  const lanternCap = markDoor(new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.08, 4), ironMat));
+  lanternCap.rotation.y = Math.PI / 4;
+  lanternCap.position.set(0, 2.58, 0.17);
+  const lanternGlass = markDoor(
+    new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.048, 0.12, 6), new THREE.MeshBasicMaterial({ color: 0xffcf77 }))
+  );
+  lanternGlass.position.set(0, 2.49, 0.17);
+  const lanternLight = new THREE.PointLight(0xffcb6b, 1.35, 3.8);
+  lanternLight.position.set(0, 2.48, 0.28);
+  doorGroup.add(bracket, lanternCap, lanternGlass, lanternLight);
+
+  group.add(doorGroup);
+  return { root: doorGroup, leafPivot, crackLight, crackGlowMat, meshes };
+}
+
+/**
  * @brief Construit la cheminee en pierre/briques enrichie (buches, braises, chaussettes, bougies).
  * @param {any} THREE Module Three.js.
  * @param {any} group Groupe parent interieur.
@@ -1282,16 +1395,19 @@ export function buildCabinInterior(THREE) {
     group.add(beam);
   }
 
-  // Plinthes et poteaux d'angle pour marquer l'architecture du chalet
+  // Plinthes et poteaux d'angle pour marquer l'architecture du chalet (interrompus au seuil de la porte)
   const trimMat = new THREE.MeshStandardMaterial({ color: 0x33190d, roughness: 0.72 });
-  const backSkirting = new THREE.Mesh(new THREE.BoxGeometry(11.4, 0.16, 0.08), trimMat);
-  backSkirting.position.set(0, 0.08, -4.22);
+  const backSkirtingLeft = new THREE.Mesh(new THREE.BoxGeometry(3.34, 0.16, 0.08), trimMat);
+  backSkirtingLeft.position.set(-4.03, 0.08, -4.22);
+  const backSkirtingRight = new THREE.Mesh(new THREE.BoxGeometry(6.9, 0.16, 0.08), trimMat);
+  backSkirtingRight.position.set(2.25, 0.08, -4.22);
   const rightSkirting = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.16, 10), trimMat);
   rightSkirting.position.set(5.42, 0.08, 0.6);
   const cornerPostR = new THREE.Mesh(new THREE.BoxGeometry(0.24, 4.0, 0.24), woodBeam);
   cornerPostR.position.set(5.42, 2.0, -4.22);
-  group.add(backSkirting, rightSkirting, cornerPostR);
+  group.add(backSkirtingLeft, backSkirtingRight, rightSkirting, cornerPostR);
 
+  const door = createCabinDoor3D(THREE, group);
   const windowAnim = createNightWindow3D(THREE, group);
   createCeilingGarlands3D(THREE, group);
   const { fireLight, embers, candleFlames } = createHearth3D(THREE, group);
@@ -1354,6 +1470,8 @@ export function buildCabinInterior(THREE) {
     giftMeshes,
     giftStates,
     giftFloorHalo,
+    door,
+    doorMeshes: door.meshes,
     vinyl,
     vinylMeshes: vinyl.meshes,
     sparksPool,
@@ -1405,13 +1523,13 @@ export function setInteriorGiftsDropMode(interior, mode) {
 }
 
 /**
- * @brief Anime les braises, bougies, cadeaux rebondissants, halo et tourne-disque vinyle.
+ * @brief Anime les braises, bougies, porte 3D au survol, cadeaux rebondissants, halo et tourne-disque vinyle.
  * @param {object} interior Etat interieur issu de buildCabinInterior.
- * @param {{ dt: number, elapsed: number, musicPlaying: boolean, giftOpenAnim: boolean, giftOpenT: number, hornWorldVec: any }} state Etat frame.
+ * @param {{ dt: number, elapsed: number, musicPlaying: boolean, giftOpenAnim: boolean, giftOpenT: number, hornWorldVec: any, isDoorHovered?: boolean }} state Etat frame.
  * @return {void}
  */
 export function stepCabinInterior(interior, state) {
-  const { dt, elapsed, musicPlaying, giftOpenAnim, giftOpenT, hornWorldVec } = state;
+  const { dt, elapsed, musicPlaying, giftOpenAnim, giftOpenT, hornWorldVec, isDoorHovered = false } = state;
 
   interior.fireLight.intensity = 6.4 + Math.sin(elapsed * 7.5) * 0.8 + Math.cos(elapsed * 13) * 0.4;
   interior.embers.forEach((em, idx) => {
@@ -1500,7 +1618,15 @@ export function stepCabinInterior(interior, state) {
     interior.giftFloorHalo.scale.set(hs, hs, 1);
   }
 
-  // Animation du tourne-disque vinyle 3D
+  // Animation du tourne-disque vinyle 3D et de la porte du chalet au survol
+  if (interior.door) {
+    const targetDoorRot = isDoorHovered ? -0.18 : 0;
+    interior.door.leafPivot.rotation.y += (targetDoorRot - interior.door.leafPivot.rotation.y) * Math.min(1, dt * 8);
+    const openRatio = Math.min(1, Math.abs(interior.door.leafPivot.rotation.y) / 0.18);
+    interior.door.crackGlowMat.opacity = 0.08 + openRatio * 0.74;
+    interior.door.crackLight.intensity = openRatio * 1.45;
+  }
+
   const { vinylDisc, tonearmPivot, root, hornMouthOffset } = interior.vinyl;
   if (musicPlaying) {
     vinylDisc.rotation.y -= dt * 2.2;

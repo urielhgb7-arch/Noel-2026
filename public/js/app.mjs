@@ -6,7 +6,8 @@
  */
 
 import { createAmbienceEngine } from './audio.mjs';
-import { createSoundPlaylistUi } from './audio-playlist.mjs';
+import { createSoundPlaylistUi, createVinylJukeboxUi } from './audio-playlist.mjs';
+import { attachCardBurstEffect } from './card-effects.mjs';
 import { attachCardTilt, renderCardDom, renderCardToPngBlob } from './card-render.mjs';
 import { decryptCardPayload, parseFragmentLink } from './crypto.mjs';
 import { initImmersionLayer } from './immersion-ui.mjs';
@@ -112,7 +113,9 @@ async function bootstrap() {
 
   let lastActiveSound = /** @type {{ mode: 'noel'|'boite'|'cheminee', index: number }} */ ({ mode: 'noel', index: 0 });
   let soundUi = /** @type {ReturnType<typeof createSoundPlaylistUi>|null} */ (null);
+  let jukeboxUi = /** @type {ReturnType<typeof createVinylJukeboxUi>|null} */ (null);
   let hybridScenes = /** @type {ReturnType<typeof mountHybridScenes>|null} */ (null);
+  let isOutdoorPlay = false;
   let isLoaderUiReady = false;
   let pendingMidnightLaunch = false;
   let pendingPreviewFlag = false;
@@ -126,6 +129,7 @@ async function bootstrap() {
       }
       hybridScenes?.setMusicPlaying(state.mode === 'boite' || state.mode === 'noel');
       soundUi?.sync(state);
+      jukeboxUi?.sync(state);
     },
   });
   const cardEl = /** @type {HTMLElement} */ (document.getElementById('collector-card'));
@@ -168,6 +172,16 @@ async function bootstrap() {
   const btnBackCountdown = document.getElementById('btn-back-countdown');
   const btnOpenGift = document.getElementById('btn-open-gift');
   const btnBackTree = document.getElementById('btn-back-tree');
+  const btnExitSnow = document.getElementById('btn-exit-snow');
+  const btnReturnChalet = document.getElementById('btn-return-chalet');
+  const btnGoVinyl = document.getElementById('btn-go-vinyl');
+  const btnVinylBack = document.getElementById('btn-vinyl-back');
+  const outdoorReturnBar = document.getElementById('outdoor-return-bar');
+  const jukeboxPanel = document.getElementById('vinyl-jukebox');
+  const jukeboxList = document.getElementById('vinyl-jukebox-list');
+  const btnJukeboxToggle = document.getElementById('btn-jukebox-toggle');
+  const btnJukeboxNext = document.getElementById('btn-jukebox-next');
+  const jukeboxAmbButtons = Array.from(document.querySelectorAll('[data-jukebox-sound]'));
   const midnightChimney = document.getElementById('midnight-chimney');
   const giftButtons = Array.from(document.querySelectorAll('.gift-box'));
   const btnBackScene = document.getElementById('btn-back-scene');
@@ -309,8 +323,45 @@ async function bootstrap() {
    */
   function setInteriorFocus(focus) {
     interiorFocus = focus === 'vinyl' ? 'vinyl' : 'tree';
+    const isVinyl = interiorFocus === 'vinyl';
     hybridScenes?.setInteriorFocus(interiorFocus);
-    if (btnBackTree) btnBackTree.hidden = interiorFocus !== 'vinyl';
+    jukeboxUi?.setVisible(isVinyl);
+    if (btnBackTree) btnBackTree.hidden = !isVinyl;
+    if (btnVinylBack) btnVinylBack.hidden = !isVinyl;
+    if (btnExitSnow) btnExitSnow.hidden = isVinyl;
+    if (btnGoVinyl) btnGoVinyl.hidden = isVinyl;
+  }
+
+  /**
+   * @brief Sort du salon vers la neige exterieure pour jouer aux boules de neige.
+   * @return {void}
+   */
+  function exitToSnow() {
+    clearSequenceTimers();
+    isOutdoorPlay = true;
+    countdownScreen.dataset.outdoorPlay = 'true';
+    if (outdoorReturnBar) outdoorReturnBar.hidden = false;
+    setInteriorFocus('tree');
+    sky.setSnowIntensity(1.1);
+    setActiveScreen('countdown');
+    announce('Sortie dans la neige. Glisse sur la neige pour lancer une boule.');
+  }
+
+  /**
+   * @brief Ramene directement dans le salon devant le sapin sans rejouer l'intro.
+   * @return {void}
+   */
+  function returnToCabin() {
+    clearSequenceTimers();
+    isOutdoorPlay = false;
+    countdownScreen.dataset.outdoorPlay = 'false';
+    if (outdoorReturnBar) outdoorReturnBar.hidden = true;
+    midnightScreen.classList.remove('is-opening-gift');
+    for (const btn of giftButtons) btn.classList.remove('is-open');
+    setActiveScreen('midnight');
+    setMidnightPhase('ready');
+    setInteriorFocus('tree');
+    announce('De retour au chaud devant le sapin.');
   }
 
   /**
@@ -453,6 +504,7 @@ async function bootstrap() {
     targetDate: TARGET_MIDNIGHT,
     countdownScreen,
     useWebGL,
+    initialTemplate: currentCard.style ?? 'rouge',
     isCountdownActive: () => activeScreen === 'countdown',
     onChaletZoom: (progress) => applyChaletZoom(progress),
     onSnowHit: () => ambience.playSnowChime(),
@@ -461,6 +513,7 @@ async function bootstrap() {
       announce(`Style ${templateId} affiché.`);
     },
   });
+  const detachBurst = attachCardBurstEffect(cardEl, () => immersion.getTemplate());
 
   hybridScenes = mountHybridScenes({
     countdownScreen,
@@ -468,19 +521,27 @@ async function bootstrap() {
     isCountdownActive: () => activeScreen === 'countdown',
     isMidnightActive: () => activeScreen === 'midnight',
     isCardActive: () => activeScreen === 'card',
+    isOutdoorPlay: () => isOutdoorPlay,
     onSnowHit: () => ambience.playSnowChime(),
     onOpenGift: () => openGiftAndRevealCard(null),
+    onExitSnow: () => exitToSnow(),
+    onReturnCabin: () => returnToCabin(),
     onSelectVinyl: async () => {
-      if (interiorFocus === 'vinyl' && ambience.getMode() === 'boite') {
-        await ambience.setMode('coupe');
-        announce('Boîte à musique mise en pause.');
+      if (interiorFocus !== 'vinyl') {
+        setInteriorFocus('vinyl');
+        if (ambience.getMode() === 'coupe') {
+          await ambience.setMode('noel', lastActiveSound.index);
+        }
+        announce('Tourne-disque vinyle : choisis ton disque ou ton ambiance.');
         return;
       }
-      setInteriorFocus('vinyl');
-      if (ambience.getMode() !== 'boite') {
-        await ambience.setMode('boite');
+      if (ambience.getMode() !== 'coupe') {
+        await ambience.setMode('coupe');
+        announce('Musique mise en pause.');
+      } else {
+        await ambience.setMode(lastActiveSound.mode, lastActiveSound.index);
+        announce('Lecture reprise.');
       }
-      announce('Boîte à musique activée devant le tourne-disque vinyle.');
     },
     emitGoldTrail: (x, y, count) => sky.emitGoldTrail(x, y, count),
     onParallax: (nx, ny) => sky.setParallax(nx, ny),
@@ -536,6 +597,10 @@ async function bootstrap() {
       if (siteFinaleEl && cardScreen.scrollHeight <= cardScreen.clientHeight + 24) {
         siteFinaleEl.classList.add('is-end-pulse');
       }
+    },
+    onBackFromFirst: () => {
+      wrapped.stop();
+      returnToCabin();
     },
   });
 
@@ -603,15 +668,24 @@ async function bootstrap() {
   });
   btnBackScene?.addEventListener('click', () => {
     wrapped.stop();
-    setInteriorFocus('tree');
-    setMidnightPhase('ready');
-    midnightScreen.classList.remove('is-opening-gift');
-    for (const btn of giftButtons) btn.classList.remove('is-open');
-    setActiveScreen('midnight');
+    returnToCabin();
   });
   btnBackTree?.addEventListener('click', () => {
     setInteriorFocus('tree');
     announce('Retour devant le sapin.');
+  });
+  btnVinylBack?.addEventListener('click', () => {
+    setInteriorFocus('tree');
+    announce('Retour devant le sapin.');
+  });
+  btnExitSnow?.addEventListener('click', () => exitToSnow());
+  btnReturnChalet?.addEventListener('click', () => returnToCabin());
+  btnGoVinyl?.addEventListener('click', async () => {
+    setInteriorFocus('vinyl');
+    if (ambience.getMode() === 'coupe') {
+      await ambience.setMode('noel', lastActiveSound.index);
+    }
+    announce('Choisis un disque ou une ambiance devant le tourne-disque.');
   });
   btnOpenGift?.addEventListener('click', () => openGiftAndRevealCard(null));
   for (const btn of giftButtons) {
@@ -693,9 +767,57 @@ async function bootstrap() {
       announce(next ? 'Clochette chaque seconde activée.' : 'Clochette chaque seconde coupée.');
     },
   });
+  jukeboxUi = createVinylJukeboxUi({
+    panel: jukeboxPanel,
+    list: jukeboxList,
+    btnPlayPause: btnJukeboxToggle,
+    btnNext: btnJukeboxNext,
+    ambienceButtons: jukeboxAmbButtons,
+    onSelectTrack: async (index, title) => {
+      ambience.setExplicitMute(false);
+      if ((await ambience.setMode('noel', index)) === 'noel') {
+        announce(`Disque sélectionné : ${title}.`);
+      }
+    },
+    onTogglePlay: async () => {
+      if (ambience.getMode() !== 'coupe') {
+        ambience.setExplicitMute(true);
+        await ambience.setMode('coupe');
+        announce('Musique en pause.');
+        return;
+      }
+      ambience.setExplicitMute(false);
+      await ambience.setMode(lastActiveSound.mode, lastActiveSound.index);
+      announce('Lecture reprise.');
+    },
+    onNextTrack: async () => {
+      ambience.setExplicitMute(false);
+      const mode = await ambience.nextTrack();
+      const current = ambience.getCurrentTrack();
+      if (mode === 'noel' && current) announce(`Piste suivante : ${current.title}.`);
+    },
+    onSelectAmbience: async (mode) => {
+      ambience.setExplicitMute(mode === 'coupe');
+      await ambience.setMode(mode);
+      const labels = {
+        boite: 'Carillon boîte à musique activé.',
+        cheminee: 'Feu de cheminée activé.',
+        coupe: 'Son coupé.',
+      };
+      announce(labels[mode] ?? '');
+    },
+  });
   soundUi.render(ambience.getPlaylist());
   soundUi.syncDing(ambience.isDingEnabled());
-  ambience.loadPlaylist().then((list) => soundUi?.render(list)).catch(() => {}); // Enrichissement manifeste optionnel.
+  jukeboxUi.render(ambience.getPlaylist());
+  jukeboxUi.sync({ mode: ambience.getMode(), track: ambience.getCurrentTrack(), index: 0 });
+  ambience
+    .loadPlaylist()
+    .then((list) => {
+      soundUi?.render(list);
+      jukeboxUi?.render(list);
+    })
+    .catch(() => {}); // Enrichissement manifeste optionnel.
 
   /**
    * @brief Ouvre ou ferme le menu d'ambiance sonore.
@@ -794,6 +916,7 @@ async function bootstrap() {
     hybridScenes.destroy();
     immersion.destroy();
     wrapped.destroy();
+    detachBurst();
     tilt.destroy();
     sky.destroy();
     ambience.destroy();

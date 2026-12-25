@@ -1331,6 +1331,256 @@ body.mode-25d .screen--midnight[data-music-playing="true"] .vinyl-note--2 {
 }
 
 /* ==============================
+   Mode Sortie Neige & Retour au Chalet
+   ============================== */
+.outdoor-return-bar {
+  position: fixed;
+  top: max(0.65rem, env(safe-area-inset-top));
+  left: max(0.75rem, env(safe-area-inset-left));
+  z-index: 24;
+  pointer-events: auto;
+}
+
+.outdoor-return-bar[hidden] {
+  display: none;
+}
+
+.btn-return-chalet {
+  min-height: 46px;
+  padding: 0.45rem 1rem 0.45rem 0.72rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(232, 190, 106, 0.56);
+  background: rgba(9, 16, 29, 0.84);
+  backdrop-filter: blur(14px);
+  color: var(--color-ivory);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  box-shadow: 0 10px 26px rgba(4, 9, 18, 0.45);
+  transition: transform 180ms var(--ease-out-expo), border-color 180ms ease;
+}
+
+@media (hover: hover) {
+  .btn-return-chalet:hover {
+    transform: translateY(-1px);
+    border-color: var(--color-gold);
+  }
+}
+
+.screen--countdown[data-outdoor-play="true"] .countdown-top-wrap {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.salon-action-btn {
+  min-height: 46px;
+  padding: 0.48rem 0.95rem;
+  border: 1px solid rgba(232, 190, 106, 0.46);
+  background: rgba(9, 16, 29, 0.8);
+  backdrop-filter: blur(12px);
+  color: var(--color-ivory);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.46rem;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  box-shadow: var(--shadow-soft);
+}
+
+.salon-action-btn[hidden] {
+  display: none;
+}
+
+.screen--midnight[data-phase="idle"] .midnight-cta-wrap,
+.screen--midnight[data-phase="rising"] .midnight-cta-wrap,
+.screen--midnight[data-phase="sleigh"] .midnight-cta-wrap,
+.screen--midnight[data-phase="chimney"] .midnight-cta-wrap,
+.screen--midnight[data-phase="door"] .midnight-cta-wrap {
+  pointer-events: none;
+}
+
+/* ==============================
+   Panneau Jukebox Vinyle
+   ============================== */
+.vinyl-jukebox {
+  position: fixed;
+  left: clamp(1rem, 4vw, 3.2rem);
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 16;
+  width: min(310px, 90vw);
+  max-height: min(64vh, 460px);
+  padding: 0.85rem;
+  border-radius: var(--radius-lg);
+  border: 1px solid rgba(232, 190, 106, 0.45);
+  background: rgba(9, 16, 29, 0.88);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 18px 42px rgba(4, 9, 18, 0.56);
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  pointer-events: auto;
+  text-align: left;
+}
+
+.vinyl-jukebox[hidden] {
+  display: none;
+}
+
+.jukebox-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.jukebox-disc-icon {
+  flex-shrink: 0;
+}
+
+.vinyl-jukebox[data-playing="true"] .jukebox-disc-icon {
+  animation: vinylSpin25d 3.2s linear infinite;
+}
+
+.jukebox-title {
+  font-family: var(--font-display);
+  font-size: 1.12rem;
+  font-weight: 700;
+  color: var(--color-ivory);
+  flex: 1;
+  min-width: 0;
+}
+
+.jukebox-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.jukebox-ctrl-btn {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(232, 190, 106, 0.42);
+  background: rgba(21, 34, 56, 0.9);
+  color: var(--color-gold-soft);
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.jukebox-ctrl-btn[aria-pressed="false"] .jukebox-icon-pause {
+  display: none;
+}
+
+.jukebox-ctrl-btn[aria-pressed="true"] .jukebox-icon-play {
+  display: none;
+}
+
+.jukebox-ctrl-btn[aria-pressed="true"] {
+  background: rgba(29, 66, 55, 0.94);
+  border-color: var(--color-gold);
+  color: #fffdf9;
+}
+
+.vinyl-jukebox-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  overflow-y: auto;
+  max-height: 220px;
+  padding-right: 4px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(232, 190, 106, 0.68) rgba(9, 16, 29, 0.65);
+}
+
+.vinyl-jukebox-list::-webkit-scrollbar {
+  width: 7px;
+}
+
+.vinyl-jukebox-list::-webkit-scrollbar-track {
+  background: rgba(8, 14, 26, 0.72);
+  border-radius: 999px;
+}
+
+.vinyl-jukebox-list::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #f3ce7b 0%, #c88e34 100%);
+  border-radius: 999px;
+}
+
+.jukebox-divider {
+  height: 1px;
+  background: rgba(232, 190, 106, 0.24);
+}
+
+.jukebox-ambiences {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.32rem;
+}
+
+.jukebox-amb-btn {
+  padding: 0 0.45rem;
+  font-size: 0.72rem;
+  text-align: center;
+  justify-content: center;
+}
+
+@media (max-width: 720px) {
+  .vinyl-jukebox {
+    left: 50%;
+    top: auto;
+    bottom: calc(max(0.95rem, env(safe-area-inset-bottom)) + 84px);
+    transform: translateX(-50%);
+    width: min(350px, 94vw);
+    max-height: 44dvh;
+    padding: 0.65rem;
+  }
+  .vinyl-jukebox-list {
+    max-height: 148px;
+  }
+  .salon-action-btn span {
+    display: inline;
+  }
+  .midnight-cta-wrap {
+    gap: 0.42rem;
+  }
+  .screen--midnight[data-focus="vinyl"] .midnight-cta-wrap {
+    flex-wrap: nowrap;
+  }
+  .screen--midnight[data-focus="vinyl"] .btn-primary {
+    padding: 0.72rem 0.92rem;
+    font-size: 0.86rem;
+    white-space: nowrap;
+  }
+  .salon-action-btn {
+    padding: 0.44rem 0.7rem;
+  }
+}
+
+@media (max-width: 390px) {
+  .vinyl-jukebox {
+    bottom: calc(max(0.95rem, env(safe-area-inset-bottom)) + 124px);
+    max-height: 40dvh;
+  }
+  .screen--midnight[data-focus="vinyl"] .midnight-cta-wrap {
+    flex-wrap: nowrap;
+    gap: 0.32rem;
+  }
+  .screen--midnight[data-focus="vinyl"] .btn-primary {
+    padding: 0.68rem 0.76rem;
+    font-size: 0.8rem;
+  }
+  .screen--midnight[data-focus="vinyl"] .salon-action-btn {
+    padding: 0.42rem 0.58rem;
+    font-size: 0.74rem;
+  }
+}
+
+/* ==============================
    Scrollbar Design Minuit a l'Abri
    ============================== */
 html,

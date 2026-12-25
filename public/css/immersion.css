@@ -1071,6 +1071,15 @@ body.mode-webgl .screen--midnight {
   padding: max(0.65rem, env(safe-area-inset-top)) 1rem max(0.95rem, env(safe-area-inset-bottom));
 }
 
+@media (min-width: 641px) and (max-width: 1180px) {
+  body.mode-webgl .screen--midnight {
+    padding-top: max(4.85rem, calc(env(safe-area-inset-top) + 4.35rem));
+  }
+  .sound-current-label {
+    max-width: 120px;
+  }
+}
+
 body.mode-webgl .midnight-content {
   height: 100%;
   margin: 0;

@@ -271,7 +271,12 @@ export function runGarlandLoader(opts) {
     }
   };
 
-  const fontsReady = document.fonts?.ready ? document.fonts.ready.catch(() => {}) : Promise.resolve();
+  const fontsReady = document.fonts?.ready
+    ? Promise.race([
+      document.fonts.ready.catch(() => {}),
+      new Promise((resolve) => window.setTimeout(resolve, opts.fastMode ? 120 : 450)),
+    ])
+    : Promise.resolve();
   const assetPromise = Promise.all([
     Promise.resolve(opts.preloadAssets((p) => {
       realProgress = Math.max(realProgress, Math.min(1, p));

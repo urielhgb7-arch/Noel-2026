@@ -5,13 +5,12 @@
  * et met en cache dynamiquement les modeles 3D, pistes audio et cartes chiffrees.
  */
 
-const CACHE_VERSION = 'noel-2026-v28';
+const CACHE_VERSION = 'noel-2026-v30';
 const CACHE_SHELL = `${CACHE_VERSION}-shell`;
 const CACHE_MEDIA = `${CACHE_VERSION}-media`;
 const CACHE_CARDS = `${CACHE_VERSION}-cards`;
-const CACHE_FONTS = `${CACHE_VERSION}-fonts`;
 
-const ACTIVE_CACHES = new Set([CACHE_SHELL, CACHE_MEDIA, CACHE_CARDS, CACHE_FONTS]);
+const ACTIVE_CACHES = new Set([CACHE_SHELL, CACHE_MEDIA, CACHE_CARDS]);
 
 const SHELL_URLS = [
   '/',
@@ -19,6 +18,11 @@ const SHELL_URLS = [
   '/manifest.webmanifest',
   '/favicon.svg',
   '/assets/logo.svg',
+  '/css/fonts.css',
+  '/fonts/cormorant-garamond-normal-latin.woff2',
+  '/fonts/cormorant-garamond-italic-latin.woff2',
+  '/fonts/dm-sans-normal-latin.woff2',
+  '/fonts/jetbrains-mono-normal-latin.woff2',
   '/css/tokens.css',
   '/css/styles.css',
   '/css/immersion.css',
@@ -72,34 +76,6 @@ async function handleEncryptedCard(request) {
     const cached = await cache.match(request);
     return cached ?? new Response('', { status: 503, statusText: 'Hors-ligne' });
   }
-}
-
-/**
- * @brief Strategie Stale-While-Revalidate silencieuse pour Google Fonts.
- * @param {Request} request Requete vers fonts.googleapis.com ou fonts.gstatic.com.
- * @return {Promise<Response>} Reponse en cache ou repli silencieux hors-ligne.
- */
-async function handleFontRequest(request) {
-  const cache = await caches.open(CACHE_FONTS);
-  const cached = await cache.match(request);
-  const refresh = fetch(request)
-    .then((response) => {
-      if (response.ok || response.type === 'opaque') {
-        void cache.put(request, response.clone());
-      }
-      return response;
-    })
-    .catch(() => null);
-
-  if (cached) {
-    return cached;
-  }
-  const fresh = await refresh;
-  if (fresh) return fresh;
-  return new Response('', {
-    status: 200,
-    headers: { 'Content-Type': 'text/css; charset=utf-8' },
-  });
 }
 
 /**
@@ -181,12 +157,12 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.protocol !== 'http:' && url.protocol !== 'https:') return;
 
-  if (url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') {
-    event.respondWith(handleFontRequest(request));
+  if (url.origin !== self.location.origin) return;
+
+  if (url.pathname.startsWith('/fonts/') && url.pathname.endsWith('.woff2')) {
+    event.respondWith(handleCacheFirst(request, CACHE_SHELL));
     return;
   }
-
-  if (url.origin !== self.location.origin) return;
 
   if (url.pathname.startsWith('/cards/') && url.pathname.endsWith('.enc')) {
     event.respondWith(handleEncryptedCard(request));

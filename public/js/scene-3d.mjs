@@ -74,12 +74,27 @@ export function isLowEndOrMobileDevice() {
 }
 
 /**
+ * @brief Detecte automatiquement une connexion lente ou en mode economie de donnees.
+ * Permet d'eviter le telechargement de Three.js et des fichiers GLB sur tres bas debit.
+ * @return {boolean} True si la connexion est lente (saveData, slow-2g, 2g ou downlink < 0.35 Mbps).
+ */
+export function isSlowConnection() {
+  const conn = /** @type {{ saveData?: boolean, effectiveType?: string, downlink?: number }|undefined} */ (
+    /** @type {any} */ (navigator)?.connection
+  );
+  if (!conn) return false;
+  if (conn.saveData === true) return true;
+  if (conn.effectiveType === 'slow-2g' || conn.effectiveType === '2g') return true;
+  return typeof conn.downlink === 'number' && conn.downlink > 0 && conn.downlink < 0.35;
+}
+
+/**
  * @brief Determine si l'appareil affiche la scene 3D WebGL plein ecran ou le secours 2.5D WebP.
- * @return {boolean} True pour le mode WebGL 3D (PC et mobile moderne).
+ * @return {boolean} True pour le mode WebGL 3D (PC et mobile moderne avec bonne connexion).
  */
 export function shouldUseWebGL() {
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  return !reducedMotion && !isLowEndOrMobileDevice() && isWebGLAvailable();
+  return !reducedMotion && !isLowEndOrMobileDevice() && !isSlowConnection() && isWebGLAvailable();
 }
 
 /**

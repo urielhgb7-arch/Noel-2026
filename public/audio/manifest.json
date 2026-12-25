@@ -1,40 +1,40 @@
 {
   "files": [
-    "all-i-want-for-christmas-is-you.mp3",
-    "carol-of-the-bells.mp3",
-    "feliz-navidad.mp3",
-    "its-beginning-to-look-a-lot-like-christmas.mp3",
-    "jingle-bell-rock.mp3",
-    "rockin-around-the-christmas-tree.mp3",
-    "snowman.mp3"
+    "all-i-want-for-christmas-is-you.m4a",
+    "carol-of-the-bells.m4a",
+    "feliz-navidad.m4a",
+    "its-beginning-to-look-a-lot-like-christmas.m4a",
+    "jingle-bell-rock.m4a",
+    "rockin-around-the-christmas-tree.m4a",
+    "snowman.m4a"
   ],
   "playlist": [
     {
-      "file": "all-i-want-for-christmas-is-you.mp3",
+      "file": "all-i-want-for-christmas-is-you.m4a",
       "title": "All I Want for Christmas Is You"
     },
     {
-      "file": "carol-of-the-bells.mp3",
+      "file": "carol-of-the-bells.m4a",
       "title": "Carol of the Bells"
     },
     {
-      "file": "feliz-navidad.mp3",
+      "file": "feliz-navidad.m4a",
       "title": "Feliz Navidad"
     },
     {
-      "file": "its-beginning-to-look-a-lot-like-christmas.mp3",
+      "file": "its-beginning-to-look-a-lot-like-christmas.m4a",
       "title": "Its Beginning to Look a Lot Like Christmas"
     },
     {
-      "file": "jingle-bell-rock.mp3",
+      "file": "jingle-bell-rock.m4a",
       "title": "Jingle Bell Rock"
     },
     {
-      "file": "rockin-around-the-christmas-tree.mp3",
+      "file": "rockin-around-the-christmas-tree.m4a",
       "title": "Rockin Around the Christmas Tree"
     },
     {
-      "file": "snowman.mp3",
+      "file": "snowman.m4a",
       "title": "Snowman"
     }
   ]

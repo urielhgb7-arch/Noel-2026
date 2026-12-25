@@ -27,7 +27,7 @@ test('1. manifest.webmanifest valide et coherent', () => {
 
 test('2. sw.js pre-cache le shell complet sans three.js ni .glb', () => {
   const swText = fs.readFileSync(path.join(PUBLIC_DIR, 'sw.js'), 'utf8');
-  assert.ok(swText.includes('noel-2026-v28'), 'Version de cache noel-2026-v28 attendue');
+  assert.ok(swText.includes('noel-2026-v30'), 'Version de cache noel-2026-v30 attendue');
   const match = swText.match(/const SHELL_URLS = \[([\s\S]*?)\];/);
   assert.ok(match, 'SHELL_URLS doit etre declare');
   const urls = Array.from(match[1].matchAll(/'([^']+)'/g), (m) => m[1]);
@@ -112,4 +112,101 @@ test('5. Textes nuit d harmattan (absent) bien en place sans nuit d hiver residu
   assert.equal(/nuit d['\\]?hiver/i.test(appText), false);
   assert.equal(/nuit d['\\]?hiver/i.test(wrappedText), false);
   assert.equal(/nuit d['\\]?hiver/i.test(htmlText), false);
+});
+
+test('6. Polices auto-hebergees WOFF2 (zero Google Fonts externe) et pre-cache SW', () => {
+  const fontsCssPath = path.join(PUBLIC_DIR, 'css', 'fonts.css');
+  assert.equal(fs.existsSync(fontsCssPath), true, 'public/css/fonts.css manquant');
+  const fontsCss = fs.readFileSync(fontsCssPath, 'utf8');
+  assert.ok(fontsCss.includes('font-display: swap'), 'font-display: swap requis');
+
+  const expectedFonts = [
+    'cormorant-garamond-normal-latin.woff2',
+    'cormorant-garamond-italic-latin.woff2',
+    'dm-sans-normal-latin.woff2',
+    'jetbrains-mono-normal-latin.woff2',
+  ];
+  const swText = fs.readFileSync(path.join(PUBLIC_DIR, 'sw.js'), 'utf8');
+  let totalKb = 0;
+  for (const fontFile of expectedFonts) {
+    const full = path.join(PUBLIC_DIR, 'fonts', fontFile);
+    assert.equal(fs.existsSync(full), true, `Police manquante: ${fontFile}`);
+    totalKb += fs.statSync(full).size / 1024;
+    assert.ok(fontsCss.includes(`/fonts/${fontFile}`), `${fontFile} non reference dans fonts.css`);
+    assert.ok(swText.includes(`'/fonts/${fontFile}'`), `${fontFile} non pre-cache dans sw.js`);
+  }
+  assert.ok(totalKb <= 155, `Polices trop lourdes: ${totalKb.toFixed(1)} Ko`);
+
+  const noGoogleRefs = [
+    'public/index.html',
+    'public/sw.js',
+    'vercel.json',
+    'scripts/serve.mjs',
+  ];
+  for (const rel of noGoogleRefs) {
+    const txt = fs.readFileSync(path.join(ROOT_DIR, rel), 'utf8');
+    assert.equal(/fonts\.googleapis\.com|fonts\.gstatic\.com/.test(txt), false, `Google Fonts encore present dans ${rel}`);
+  }
+  assert.ok(
+    fs.readFileSync(path.join(PUBLIC_DIR, 'index.html'), 'utf8').includes('/css/fonts.css'),
+    'index.html doit charger /css/fonts.css'
+  );
+  assert.ok(swText.includes("'/css/fonts.css'"), 'sw.js doit pre-cacher /css/fonts.css');
+});
+
+test('7. Detection automatique des connexions lentes dans scene-3d.mjs et timeout fonts dans loader.mjs', async () => {
+  const { isSlowConnection, shouldUseWebGL } = await import('../public/js/scene-3d.mjs');
+  const prevNavDesc = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+  const prevWin = globalThis.window;
+  const prevDoc = globalThis.document;
+
+  const setNavigator = (conn) => {
+    Object.defineProperty(globalThis, 'navigator', {
+      configurable: true,
+      value: { deviceMemory: 8, hardwareConcurrency: 8, connection: conn },
+    });
+  };
+
+  try {
+    globalThis.window = /** @type {any} */ ({
+      matchMedia: () => ({ matches: false }),
+      WebGLRenderingContext: function MockWebGL() {},
+    });
+    globalThis.document = /** @type {any} */ ({
+      createElement: () => ({ getContext: () => ({}) }),
+    });
+
+    setNavigator(undefined);
+    assert.equal(isSlowConnection(), false);
+    assert.equal(shouldUseWebGL(), true);
+
+    setNavigator({ saveData: true, effectiveType: '4g', downlink: 10 });
+    assert.equal(isSlowConnection(), true);
+    assert.equal(shouldUseWebGL(), false);
+
+    setNavigator({ saveData: false, effectiveType: '2g', downlink: 0.5 });
+    assert.equal(isSlowConnection(), true);
+    assert.equal(shouldUseWebGL(), false);
+
+    setNavigator({ saveData: false, effectiveType: 'slow-2g', downlink: 0.05 });
+    assert.equal(isSlowConnection(), true);
+    assert.equal(shouldUseWebGL(), false);
+
+    setNavigator({ saveData: false, effectiveType: '3g', downlink: 0.2 });
+    assert.equal(isSlowConnection(), true);
+    assert.equal(shouldUseWebGL(), false);
+
+    setNavigator({ saveData: false, effectiveType: '4g', downlink: 10 });
+    assert.equal(isSlowConnection(), false);
+    assert.equal(shouldUseWebGL(), true);
+  } finally {
+    if (prevNavDesc) {
+      Object.defineProperty(globalThis, 'navigator', prevNavDesc);
+    }
+    globalThis.window = prevWin;
+    globalThis.document = prevDoc;
+  }
+
+  const loaderText = fs.readFileSync(path.join(PUBLIC_DIR, 'js', 'loader.mjs'), 'utf8');
+  assert.ok(loaderText.includes('Promise.race'), 'loader.mjs doit borner document.fonts.ready avec Promise.race');
 });

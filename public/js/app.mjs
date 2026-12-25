@@ -657,12 +657,46 @@ async function bootstrap() {
   }
 
   // Resolution de la carte (personnelle chiffree ou publique generique).
+  const PUBLIC_CARD_STYLES = ['rouge', 'neige', 'nuit', 'soleil', 'azur', 'envolee'];
+
+  /**
+   * @brief Tire au hasard un style de carte public different de la derniere visite locale.
+   * @return {string} Identifiant de style parmi PUBLIC_CARD_STYLES.
+   */
+  const pickRandomPublicStyle = () => {
+    let previous = '';
+    try {
+      previous = window.localStorage.getItem('noel-last-card-style') ?? '';
+    } catch {
+      previous = '';
+    }
+    const pool = PUBLIC_CARD_STYLES.filter((id) => id !== previous);
+    let idx = Math.floor(Math.random() * pool.length);
+    if (window.crypto?.getRandomValues) {
+      const rand = new Uint32Array(1);
+      window.crypto.getRandomValues(rand);
+      idx = rand[0] % pool.length;
+    }
+    const chosen = pool[idx] ?? PUBLIC_CARD_STYLES[0];
+    try {
+      window.localStorage.setItem('noel-last-card-style', chosen);
+    } catch {
+      // Stockage local indisponible (navigation privee stricte).
+    }
+    return chosen;
+  };
+
   const resolved = await resolveCardFromHash();
   currentCard = resolved.card;
   currentShareUrl = resolved.shareUrl;
   const isVipCard = resolved.status === 'ok' && isVipStyle(currentCard.style);
   document.body.dataset.isVip = String(isVipCard);
+  const initialTemplate = currentCard.style ? currentCard.style : pickRandomPublicStyle();
   let publicMsgIndex = 0;
+  if (resolved.status !== 'ok' && !isVipCard) {
+    publicMsgIndex = getPublicMessageIndexForStyle(initialTemplate);
+    currentCard = { ...currentCard, texte: PUBLIC_MESSAGES[publicMsgIndex].texte };
+  }
 
   if (btnSwapMessage) {
     btnSwapMessage.hidden = resolved.status === 'ok' || isVipCard;
@@ -684,7 +718,7 @@ async function bootstrap() {
     targetDate: TARGET_MIDNIGHT,
     countdownScreen,
     useWebGL,
-    initialTemplate: currentCard.style ?? 'rouge',
+    initialTemplate,
     isCountdownActive: () => activeScreen === 'countdown',
     onChaletZoom: (progress) => applyChaletZoom(progress),
     onSnowHit: () => ambience.playSnowChime(),

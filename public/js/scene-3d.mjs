@@ -654,10 +654,23 @@ function mountFullscreenWebGL(opts) {
     const splatMat = new THREE.MeshStandardMaterial({ color: 0xf8fbff, roughness: 0.72, metalness: 0.0 });
     const splatGeo = new THREE.SphereGeometry(0.18, 10, 7);
     const splatDropGeo = new THREE.SphereGeometry(0.06, 7, 5);
+    const trackCanvas = document.createElement('canvas');
+    trackCanvas.width = 64;
+    trackCanvas.height = 64;
+    const tCtx = trackCanvas.getContext('2d');
+    if (tCtx) {
+      const grad = tCtx.createRadialGradient(32, 32, 4, 32, 32, 30);
+      grad.addColorStop(0, 'rgba(112, 130, 154, 0.56)');
+      grad.addColorStop(0.55, 'rgba(144, 162, 186, 0.32)');
+      grad.addColorStop(1, 'rgba(205, 220, 238, 0)');
+      tCtx.fillStyle = grad;
+      tCtx.fillRect(0, 0, 64, 64);
+    }
+    const trackTex = new THREE.CanvasTexture(trackCanvas);
     const trackMatBase = new THREE.MeshBasicMaterial({
-      color: 0x11161f,
+      map: trackTex,
       transparent: true,
-      opacity: 0.86,
+      opacity: 0.68,
       depthWrite: false,
       polygonOffset: true,
       polygonOffsetFactor: -2,
@@ -682,11 +695,11 @@ function mountFullscreenWebGL(opts) {
       const mat = trackMatBase.clone();
       const disc = new THREE.Mesh(trackGeo, mat);
       disc.rotation.x = -Math.PI / 2;
-      disc.position.set(pos.x, 0.11, pos.z);
-      disc.scale.set(0.75 + scaleFactor * 0.72, 0.75 + scaleFactor * 0.72, 1);
+      disc.position.set(pos.x, 0.095, pos.z);
+      disc.scale.set(0.6 + scaleFactor * 0.52, 0.6 + scaleFactor * 0.52, 1);
       disc.renderOrder = 2;
       exteriorGroup.add(disc);
-      snowTracks.push({ mesh: disc, life: 0, maxLife: 4.8 });
+      snowTracks.push({ mesh: disc, life: 0, maxLife: 4.2 });
     };
 
     const spawnChaletSplat3D = (hitPoint, normal, scaleFactor) => {
@@ -1171,7 +1184,7 @@ function mountFullscreenWebGL(opts) {
           continue;
         }
         const fade = 1 - tr.life / tr.maxLife;
-        tr.mesh.material.opacity = 0.84 * Math.min(1, fade * 1.4);
+        tr.mesh.material.opacity = 0.66 * Math.min(1, fade * 1.4);
       }
 
       for (let i = activeBalls.length - 1; i >= 0; i -= 1) {

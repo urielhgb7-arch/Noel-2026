@@ -255,19 +255,29 @@ function renderGameFrame(state, dt) {
   const { ctx, w, h } = state;
   ctx.clearRect(0, 0, w, h);
 
-  // Traces noires dans la neige (sillage actif + sillages persistants en fondu)
+  // Ombre douce gris-bleu creusee dans la neige (sillage actif + fondu progressif)
   const drawDarkTrack = (pts, alpha) => {
     if (pts.length < 2) return;
     ctx.save();
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
     ctx.globalAlpha = alpha;
-    ctx.strokeStyle = 'rgba(18, 25, 36, 0.72)';
+    // Bord d'ombre 3D leger
+    ctx.strokeStyle = 'rgba(132, 152, 176, 0.34)';
     for (let i = 1; i < pts.length; i += 1) {
-      ctx.lineWidth = Math.max(4, pts[i].w ?? 7);
+      ctx.lineWidth = Math.max(5, (pts[i].w ?? 7) + 2);
       ctx.beginPath();
       ctx.moveTo(pts[i - 1].x, pts[i - 1].y);
       ctx.lineTo(pts[i].x, pts[i].y);
+      ctx.stroke();
+    }
+    // Creux central adouci
+    ctx.strokeStyle = 'rgba(164, 184, 206, 0.28)';
+    for (let i = 1; i < pts.length; i += 1) {
+      ctx.lineWidth = Math.max(2.5, (pts[i].w ?? 7) * 0.52);
+      ctx.beginPath();
+      ctx.moveTo(pts[i - 1].x, pts[i - 1].y + 1);
+      ctx.lineTo(pts[i].x, pts[i].y + 1);
       ctx.stroke();
     }
     ctx.restore();

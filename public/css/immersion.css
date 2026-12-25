@@ -558,6 +558,9 @@ body[data-screen="countdown"]::after {
   display: block;
   width: 100%;
   height: 100%;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-user-drag: none;
   object-fit: cover;
   object-position: center bottom;
 }
@@ -967,6 +970,9 @@ body.mode-25d .screen--midnight[data-phase="chimney"] .sleigh-track {
   width: 100%;
   height: 100%;
   object-fit: contain;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-user-drag: none;
   filter: drop-shadow(0 12px 22px rgba(5, 10, 20, 0.44));
 }
 
@@ -1367,6 +1373,12 @@ body.mode-25d .screen--midnight[data-music-playing="true"] .vinyl-note--2 {
   }
 }
 
+@media (max-width: 360px) {
+  .sound-current-label {
+    max-width: 48px;
+  }
+}
+
 .outdoor-return-bar[hidden] {
   display: none;
 }
@@ -1668,6 +1680,212 @@ html::-webkit-scrollbar-thumb:active,
   background: linear-gradient(180deg, #ffe39e 0%, #dca446 100%);
 }
 
+@keyframes noelTreeWobble25d {
+  0% { transform: rotateX(var(--chalet-rx)) rotateY(var(--chalet-ry)) rotateZ(0deg); }
+  20% { transform: rotateX(var(--chalet-rx)) rotateY(var(--chalet-ry)) rotateZ(-1.8deg); }
+  45% { transform: rotateX(var(--chalet-rx)) rotateY(var(--chalet-ry)) rotateZ(1.4deg); }
+  70% { transform: rotateX(var(--chalet-rx)) rotateY(var(--chalet-ry)) rotateZ(-0.7deg); }
+  100% { transform: rotateX(var(--chalet-rx)) rotateY(var(--chalet-ry)) rotateZ(0deg); }
+}
+
+.chalet-horizon--25d.is-tree-shaking .chalet-25d-stage {
+  animation: noelTreeWobble25d 520ms var(--ease-out-expo) 1;
+}
+
+/* ==============================
+   Guides Gestuels (Orbite / Neige / Tête)
+   ============================== */
+.gesture-guide {
+  position: fixed;
+  z-index: 15;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 380ms var(--ease-out-expo), visibility 0s linear 380ms;
+}
+
+.gesture-guide--orbit {
+  top: max(4.25rem, calc(env(safe-area-inset-top) + 3.65rem));
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.36rem 0.82rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(232, 190, 106, 0.48);
+  background: rgba(9, 16, 29, 0.78);
+  backdrop-filter: blur(12px);
+  color: var(--color-ivory);
+  font-size: 0.74rem;
+  font-weight: 500;
+  white-space: nowrap;
+  box-shadow: 0 8px 24px rgba(4, 9, 18, 0.4);
+}
+
+.screen--countdown[data-outdoor-play="true"] .gesture-guide--orbit[data-used="false"] {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 380ms var(--ease-out-expo), visibility 0s;
+}
+
+.gesture-guide--salon {
+  top: max(4.65rem, calc(env(safe-area-inset-top) + 3.95rem));
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.36rem 0.82rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(232, 190, 106, 0.48);
+  background: rgba(9, 16, 29, 0.78);
+  backdrop-filter: blur(12px);
+  color: var(--color-ivory);
+  font-size: 0.74rem;
+  font-weight: 500;
+  white-space: nowrap;
+  box-shadow: 0 8px 24px rgba(4, 9, 18, 0.4);
+}
+
+@media (min-width: 769px) {
+  .gesture-guide--salon {
+    top: max(0.85rem, env(safe-area-inset-top));
+    left: max(1rem, env(safe-area-inset-left));
+    transform: none;
+  }
+}
+
+.screen--midnight[data-phase="ready"][data-focus="tree"] .gesture-guide--salon[data-used="false"] {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 380ms var(--ease-out-expo), visibility 0s;
+}
+
+.gesture-guide--snow {
+  left: 0;
+  right: 0;
+  top: 52%;
+  bottom: 0;
+}
+
+body.mode-25d .gesture-guide--snow {
+  top: auto;
+  height: clamp(195px, 27vh, 236px);
+}
+
+body[data-screen="countdown"] .gesture-guide--snow[data-used="false"] {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 380ms var(--ease-out-expo), visibility 0s;
+}
+
+.snow-guide-band {
+  position: absolute;
+  inset: 0;
+  border-top: 1.5px dashed rgba(246, 239, 226, 0.38);
+  background: linear-gradient(180deg, rgba(232, 190, 106, 0.08) 0%, rgba(232, 190, 106, 0.02) 22%, transparent 48%);
+}
+
+.snow-guide-pill {
+  position: absolute;
+  left: 50%;
+  bottom: max(4.25rem, calc(env(safe-area-inset-bottom) + 3.85rem));
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  max-width: calc(100vw - 1.25rem);
+  padding: 0.36rem 0.85rem 0.36rem 0.55rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(232, 190, 106, 0.56);
+  background: rgba(9, 16, 29, 0.82);
+  backdrop-filter: blur(12px);
+  color: var(--color-ivory);
+  font-size: 0.75rem;
+  line-height: 1.25;
+  box-shadow: 0 10px 26px rgba(4, 9, 18, 0.46);
+}
+
+.snow-guide-pill strong {
+  color: var(--color-gold-soft);
+  font-weight: 700;
+}
+
+.gesture-guide-track {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-gold-soft);
+  flex-shrink: 0;
+}
+
+.gesture-guide-track--arc {
+  width: 32px;
+  height: 28px;
+}
+
+.gesture-dot {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #fffdf9;
+  box-shadow: 0 0 10px rgba(232, 190, 106, 0.92), 0 0 0 2px rgba(232, 190, 106, 0.45);
+}
+
+.gesture-dot--orbit {
+  left: 50%;
+  top: 52%;
+  transform: translate(-50%, -50%);
+  animation: noelOrbitDot 2.4s ease-in-out infinite;
+}
+
+.gesture-dot--snow {
+  width: 9px;
+  height: 9px;
+  left: 4px;
+  bottom: 2px;
+  animation: noelSnowArcDot 1.9s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.gesture-guide-label {
+  letter-spacing: 0.01em;
+}
+
+@keyframes noelOrbitDot {
+  0%, 100% { transform: translate(-18px, -1px); opacity: 0.7; }
+  50% { transform: translate(18px, -1px); opacity: 1; }
+}
+
+@keyframes noelSnowArcDot {
+  0% { transform: translate(0, 0) scale(0.85); opacity: 0; }
+  18% { opacity: 1; }
+  75% { transform: translate(18px, -18px) scale(1.15); opacity: 1; }
+  100% { transform: translate(22px, -21px) scale(0.5); opacity: 0; }
+}
+
+@media (max-width: 480px) {
+  .gesture-guide--orbit {
+    top: max(7.4rem, calc(env(safe-area-inset-top) + 6.85rem));
+  }
+}
+
+@media (max-width: 420px) {
+  .gesture-guide--orbit,
+  .gesture-guide--salon {
+    font-size: 0.69rem;
+    padding: 0.3rem 0.68rem;
+  }
+  .snow-guide-pill {
+    font-size: 0.69rem;
+    padding: 0.32rem 0.68rem 0.32rem 0.48rem;
+    gap: 0.34rem;
+    bottom: max(5.2rem, calc(env(safe-area-inset-bottom) + 4.9rem));
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .moon-santa-glide {
     animation: none !important;
@@ -1677,7 +1895,9 @@ html::-webkit-scrollbar-thumb:active,
   .chalet-25d-glow,
   .sapin-25d-star-glow,
   .sound-eq i,
-  .chimney-gift {
+  .chimney-gift,
+  .gesture-dot--orbit,
+  .gesture-dot--snow {
     animation: none !important;
     transform: none !important;
   }

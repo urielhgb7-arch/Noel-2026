@@ -210,6 +210,16 @@ function stepSnowballs(state, dt) {
       }
     }
     if (b.x < -40 || b.x > state.w + 40 || b.life > 4.2 || (Math.abs(b.vx) < 10 && b.y >= floorY - b.r - 1)) {
+      // Effet bonus 2.5D : une boule pres des bords secoue le chalet/sapins en fond.
+      if (b.x < state.w * 0.25 || b.x > state.w * 0.75) {
+        const horizon = document.getElementById('chalet-horizon');
+        if (horizon && !horizon.classList.contains('is-tree-shaking')) {
+          horizon.classList.add('is-tree-shaking');
+          window.setTimeout(() => horizon.classList.remove('is-tree-shaking'), 540);
+          spawnSnowParticles(state.particles, Math.max(18, Math.min(state.w - 18, b.x)), Math.max(18, b.y - 16), 14, true);
+          state.onHit?.(state.knocked);
+        }
+      }
       state.balls.splice(i, 1);
     }
   }
@@ -286,6 +296,8 @@ function launchSnowball(state) {
   const d = state.drag;
   if (!d.active) return;
   d.active = false;
+  const guide = document.getElementById('snow-guide');
+  if (guide && guide.dataset.used !== 'true') guide.dataset.used = 'true';
   state.trail = [];
   let vx = d.vx * 24;
   let vy = d.vy * 20 - 110;
@@ -371,8 +383,8 @@ export function createSnowballGame(canvas, opts) {
     syncHud() {
       if (opts.statusEl) {
         opts.statusEl.textContent = state.knocked >= 2
-          ? '2/2 · Bonhommes touchés !'
-          : `${state.knocked}/2 · Glisse dans la neige pour lancer une boule`;
+          ? '2/2 · Bravo ! Continue à secouer les sapins'
+          : `${state.knocked}/2 · Glisse en bas · Secoue sapins & bonhommes`;
       }
       if (opts.resetBtn) opts.resetBtn.dataset.complete = String(state.knocked >= 2);
     },

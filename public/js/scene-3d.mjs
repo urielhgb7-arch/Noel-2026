@@ -365,6 +365,12 @@ function mountFullscreenWebGL(opts) {
 
   const snowCounterEl = document.getElementById('snow-counter');
   const snowResetBtn = document.getElementById('btn-snow-reset');
+  const snowGuideEl = document.getElementById('snow-guide');
+  const orbitGuideEl = document.getElementById('orbit-guide');
+  const salonLookGuideEl = document.getElementById('salon-look-guide');
+  const markGuideUsed = (el) => {
+    if (el && el.dataset.used !== 'true') el.dataset.used = 'true';
+  };
   const totalTargets = 3;
 
   let disposed = false;
@@ -395,8 +401,8 @@ function mountFullscreenWebGL(opts) {
     if (snowCounterEl) {
       snowCounterEl.textContent =
         knocked >= totalTargets
-          ? `${totalTargets}/${totalTargets} · Tous renversés !`
-          : `${knocked}/${totalTargets} · Glisse sur la neige pour lancer une boule`;
+          ? `${totalTargets}/${totalTargets} · Bravo ! Secoue encore les sapins`
+          : `${knocked}/${totalTargets} · Glisse en bas · Secoue sapins & bonhommes`;
     }
     if (snowResetBtn) {
       snowResetBtn.dataset.complete = String(knocked >= totalTargets);
@@ -470,7 +476,7 @@ function mountFullscreenWebGL(opts) {
       g.position.set(tp.x, 0, tp.z);
       g.scale.setScalar(tp.scale);
       exteriorGroup.add(g);
-      return { group: g, wobble: 0 };
+      return { group: g, wobble: 0, hitCooldown: 0 };
     });
 
     // Pere Noel + traineau 3D + lumiere hero rapprochee + sillage d'etoiles 3D
@@ -716,6 +722,13 @@ function mountFullscreenWebGL(opts) {
 
     const onPointerDown = (ev) => {
       if (opts.isCardActive()) return;
+      if (ev.pointerType === 'touch') {
+        try {
+          canvas.setPointerCapture(ev.pointerId);
+        } catch {
+          // Ignore si le pointeur ne supporte pas la capture.
+        }
+      }
       drag.startX = ev.clientX;
       drag.startY = ev.clientY;
       drag.lastX = ev.clientX;
@@ -731,11 +744,9 @@ function mountFullscreenWebGL(opts) {
       }
 
       if (!opts.isCountdownActive()) return;
-      if (opts.isOutdoorPlay?.() && hitTestChalet(ev.clientX, ev.clientY)) {
+      const isChalet = Boolean(opts.isOutdoorPlay?.() && hitTestChalet(ev.clientX, ev.clientY));
+      if (isChalet) {
         drag.hitTarget = 'chalet';
-        drag.mode = 'orbit';
-        canvas.style.cursor = 'pointer';
-        return;
       }
       if (ev.clientY >= window.innerHeight * 0.52) {
         drag.mode = 'snow';
@@ -747,7 +758,7 @@ function mountFullscreenWebGL(opts) {
         previewBall.visible = true;
       } else {
         drag.mode = 'orbit';
-        canvas.style.cursor = 'grabbing';
+        canvas.style.cursor = isChalet ? 'pointer' : 'grabbing';
       }
     };
 
@@ -767,6 +778,7 @@ function mountFullscreenWebGL(opts) {
           targetInteriorPitch = Math.max(-0.22, Math.min(0.24, targetInteriorPitch - dy * 0.003));
           drag.lastX = ev.clientX;
           drag.lastY = ev.clientY;
+          if (drag.dist > 8) markGuideUsed(salonLookGuideEl);
           opts.onParallax?.(targetInteriorYaw / 0.52, -targetInteriorPitch / 0.24);
           return;
         }
@@ -800,6 +812,7 @@ function mountFullscreenWebGL(opts) {
         targetOrbitPitch = Math.max(-0.14, Math.min(0.14, targetOrbitPitch + dy * 0.002));
         drag.lastX = ev.clientX;
         drag.lastY = ev.clientY;
+        if (drag.dist > 8) markGuideUsed(orbitGuideEl);
         opts.onParallax?.(targetOrbitYaw / 0.45, -targetOrbitPitch / 0.14);
       } else if (opts.isOutdoorPlay?.() && hitTestChalet(ev.clientX, ev.clientY)) {
         canvas.style.cursor = 'pointer';
@@ -824,17 +837,19 @@ function mountFullscreenWebGL(opts) {
 
     const launch3DBall = (releaseClientX) => {
       previewBall.visible = false;
+      markGuideUsed(snowGuideEl);
       const startPos = previewBall.position.clone();
       const scale = previewBall.scale.x;
       const ball = new THREE.Mesh(new THREE.SphereGeometry(0.18 * scale, 12, 8), ballMat);
       ball.position.copy(startPos);
       exteriorGroup.add(ball);
 
-      // Viser dans la scene (vers -Z) selon l'elancement ou le prochain bonhomme debout
+      // Viser dans la scene (vers -Z) selon le glissement ou le prochain bonhomme debout
       const standing = snowmanTargets.find((s) => s.state === 'standing');
-      let vx = (drag.vx || (releaseClientX - drag.startX) * 0.15) * 0.18;
-      let vz = -6.8 - Math.min(3.5, Math.max(0, -drag.vy) * 0.28);
-      let vy = 4.3;
+      const swipeX = drag.vx || (releaseClientX - drag.startX) * 0.16;
+      let vx = Math.max(-8, Math.min(8, swipeX * 0.24));
+      let vz = -6.8 - Math.min(4.2, Math.max(0, -drag.vy) * 0.30);
+      let vy = 4.4;
 
       if (Math.hypot(drag.vx, drag.vy) < 4 && standing) {
         const dx = standing.pivot.position.x - startPos.x;
@@ -849,12 +864,17 @@ function mountFullscreenWebGL(opts) {
     };
 
     const onPointerUp = (ev) => {
-      const wasClick = drag.dist < 6;
+      const wasClick = drag.dist < 10;
       const hit = drag.hitTarget;
       const mode = drag.mode;
       drag.mode = 'none';
       drag.hitTarget = 'none';
 
+      if (wasClick && hit === 'chalet' && opts.isOutdoorPlay?.()) {
+        previewBall.visible = false;
+        opts.onReturnCabin?.();
+        return;
+      }
       if (mode === 'snow') {
         launch3DBall(ev.clientX);
         return;
@@ -863,7 +883,6 @@ function mountFullscreenWebGL(opts) {
         if (hit === 'gift') opts.onOpenGift();
         else if (hit === 'vinyl') opts.onSelectVinyl?.();
         else if (hit === 'door') opts.onExitSnow?.();
-        else if (hit === 'chalet' && opts.isOutdoorPlay?.()) opts.onReturnCabin?.();
       }
       canvas.style.cursor = opts.isMidnightActive() || opts.isCountdownActive() ? 'grab' : '';
     };
@@ -960,14 +979,21 @@ function mountFullscreenWebGL(opts) {
           }
         }
 
-        // Collision bonus avec les 4 sapins (tremblement)
+        // Collision bonus avec les 4 sapins (secousse douce 2 axes + neige)
         for (const ta of treeAnchors) {
+          if (ta.hitCooldown > 0) continue;
           const dx = b.mesh.position.x - ta.group.position.x;
           const dz = b.mesh.position.z - ta.group.position.z;
-          if (Math.hypot(dx, dz) < 0.72 && b.mesh.position.y < 2.2) {
-            ta.wobble = 0.22;
-            spawnBurst3D(new THREE.Vector3(ta.group.position.x, 1.1, ta.group.position.z), 10);
-            b.vz *= -0.3;
+          if (Math.hypot(dx, dz) < 1.15 && b.mesh.position.y < 3.2) {
+            ta.wobble = 0.24;
+            ta.hitCooldown = 0.35;
+            opts.onSnowHit?.();
+            spawnBurst3D(
+              new THREE.Vector3(ta.group.position.x, Math.max(0.9, b.mesh.position.y), ta.group.position.z),
+              18
+            );
+            b.vz *= -0.28;
+            b.vx *= 0.65;
           }
         }
 
@@ -986,11 +1012,14 @@ function mountFullscreenWebGL(opts) {
       }
 
       for (const ta of treeAnchors) {
+        if (ta.hitCooldown > 0) ta.hitCooldown = Math.max(0, ta.hitCooldown - dt);
         if (ta.wobble > 0.002) {
           ta.wobble *= Math.pow(0.08, dt);
-          ta.group.rotation.z = Math.sin(clock.elapsedTime * 28) * ta.wobble;
+          ta.group.rotation.z = Math.sin(clock.elapsedTime * 26) * ta.wobble;
+          ta.group.rotation.x = Math.cos(clock.elapsedTime * 21) * ta.wobble * 0.55;
         } else {
           ta.group.rotation.z = 0;
+          ta.group.rotation.x = 0;
         }
       }
 
@@ -1380,6 +1409,7 @@ function mountChalet25D(container, opts) {
   img.src = CHALET_25D_URL;
   img.alt = '';
   img.decoding = 'async';
+  img.draggable = false;
   const onChaletClick = () => {
     if (opts.isOutdoorPlay?.()) opts.onReturnCabin?.();
   };
@@ -1497,6 +1527,7 @@ function mountMidnight25D(midnightScreen) {
     img.src = SAPIN_25D_URL;
     img.alt = '';
     img.decoding = 'async';
+    img.draggable = false;
     stage.append(shadow, starGlow, img);
     sapinContainer.classList.add('pine-wrap--25d');
     sapinContainer.replaceChildren(stage);
@@ -1514,16 +1545,31 @@ function mountMidnight25D(midnightScreen) {
     santaImg.src = PERE_NOEL_25D_URL;
     santaImg.alt = '';
     santaImg.decoding = 'async';
+    santaImg.draggable = false;
     sleighEl.replaceChildren(santaImg);
   }
 
   // Look-around uniquement au glisser dans l'interieur 2.5D (curseur stable au survol)
   const interiorEl = /** @type {HTMLElement|null} */ (midnightScreen.querySelector('.midnight-interior'));
   let dragActive25D = false;
-  const onDown25D = () => { dragActive25D = true; };
+  let dragDist25D = 0;
+  let lastX25D = 0;
+  let lastY25D = 0;
+  const salonLookGuide25D = document.getElementById('salon-look-guide');
+  const onDown25D = (ev) => {
+    if (ev.target?.closest?.('button, a, .vinyl-jukebox, .sound-menu')) return;
+    dragActive25D = true;
+    dragDist25D = 0;
+    lastX25D = ev.clientX;
+    lastY25D = ev.clientY;
+  };
   const onUp25D = () => { dragActive25D = false; };
   const onMove = (ev) => {
     if (!interiorEl || !dragActive25D) return;
+    dragDist25D += Math.hypot(ev.clientX - lastX25D, ev.clientY - lastY25D);
+    lastX25D = ev.clientX;
+    lastY25D = ev.clientY;
+    if (dragDist25D > 8 && salonLookGuide25D) salonLookGuide25D.dataset.used = 'true';
     const nx = Math.max(-1, Math.min(1, (ev.clientX / (window.innerWidth || 1)) * 2 - 1));
     const ny = Math.max(-1, Math.min(1, (ev.clientY / (window.innerHeight || 1)) * 2 - 1));
     interiorEl.style.setProperty('--look-x', `${(-nx * 14).toFixed(1)}px`);
@@ -1531,11 +1577,13 @@ function mountMidnight25D(midnightScreen) {
   };
   midnightScreen.addEventListener('pointerdown', onDown25D, { passive: true });
   window.addEventListener('pointerup', onUp25D, { passive: true });
-  midnightScreen.addEventListener('pointermove', onMove, { passive: true });
+  window.addEventListener('pointercancel', onUp25D, { passive: true });
+  window.addEventListener('pointermove', onMove, { passive: true });
   return () => {
     midnightScreen.removeEventListener('pointerdown', onDown25D);
     window.removeEventListener('pointerup', onUp25D);
-    midnightScreen.removeEventListener('pointermove', onMove);
+    window.removeEventListener('pointercancel', onUp25D);
+    window.removeEventListener('pointermove', onMove);
   };
 }
 
@@ -1588,10 +1636,27 @@ function mountMode25D(opts) {
     }
   };
   let isDragging25D = false;
-  const onDownOuter25D = () => { isDragging25D = true; };
+  let outerDragDist25D = 0;
+  let outerLastX25D = 0;
+  let outerLastY25D = 0;
+  const orbitGuide25D = document.getElementById('orbit-guide');
+  const onDownOuter25D = (ev) => {
+    if (!opts.isCountdownActive()) return;
+    if (ev.target?.closest?.('.snow-playground, button, a, .sound-menu')) return;
+    isDragging25D = true;
+    outerDragDist25D = 0;
+    outerLastX25D = ev.clientX;
+    outerLastY25D = ev.clientY;
+  };
   const onUpOuter25D = () => { isDragging25D = false; };
   const onMove25D = (ev) => {
-    if (opts.isCardActive() || !isDragging25D) return;
+    if (opts.isCardActive() || !isDragging25D || !opts.isCountdownActive()) return;
+    outerDragDist25D += Math.hypot(ev.clientX - outerLastX25D, ev.clientY - outerLastY25D);
+    outerLastX25D = ev.clientX;
+    outerLastY25D = ev.clientY;
+    if (outerDragDist25D > 8 && orbitGuide25D) {
+      orbitGuide25D.dataset.used = 'true';
+    }
     const nx = Math.max(-1, Math.min(1, (ev.clientX / (window.innerWidth || 1)) * 2 - 1));
     const ny = Math.max(-1, Math.min(1, (ev.clientY / (window.innerHeight || 1)) * 2 - 1));
     apply25DParallax(nx, ny);
@@ -1602,11 +1667,13 @@ function mountMode25D(opts) {
   };
   window.addEventListener('pointerdown', onDownOuter25D, { passive: true });
   window.addEventListener('pointerup', onUpOuter25D, { passive: true });
+  window.addEventListener('pointercancel', onUpOuter25D, { passive: true });
   window.addEventListener('pointermove', onMove25D, { passive: true });
   window.addEventListener('deviceorientation', onGyro25D, { passive: true });
   cleanups.push(() => {
     window.removeEventListener('pointerdown', onDownOuter25D);
     window.removeEventListener('pointerup', onUpOuter25D);
+    window.removeEventListener('pointercancel', onUpOuter25D);
     window.removeEventListener('pointermove', onMove25D);
     window.removeEventListener('deviceorientation', onGyro25D);
   });

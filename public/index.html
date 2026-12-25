@@ -163,16 +163,45 @@
           <!-- Chalet 2.5D WebP (Mobile uniquement; sur PC la scene 3D plein ecran prend le relais) -->
           <div id="chalet-horizon" class="chalet-horizon" aria-hidden="true"></div>
 
+          <!-- Guides gestuels visuels (orbite ciel + zone basse boule de neige) -->
+          <div id="orbit-guide" class="gesture-guide gesture-guide--orbit" data-used="false" aria-hidden="true">
+            <span class="gesture-guide-track">
+              <svg viewBox="0 0 64 20" width="54" height="18" fill="none">
+                <path d="M8 13 Q32 3 56 13" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="3 3" />
+                <path d="M12 8.5 L7 13.2 L13.5 14.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+                <path d="M52 8.5 L57 13.2 L50.5 14.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+              <span class="gesture-dot gesture-dot--orbit"></span>
+            </span>
+            <span class="gesture-guide-label">Glisse ici pour tourner</span>
+          </div>
+
+          <div id="snow-guide" class="gesture-guide gesture-guide--snow" data-used="false" aria-hidden="true">
+            <span class="snow-guide-band"></span>
+            <div class="snow-guide-pill">
+              <span class="gesture-guide-track gesture-guide-track--arc">
+                <svg viewBox="0 0 42 36" width="32" height="28" fill="none">
+                  <path d="M10 30 Q21 8 32 7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-dasharray="3 3" />
+                  <path d="M26 5.5 L33 6.8 L29.5 13" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+                <span class="gesture-dot gesture-dot--snow"></span>
+              </span>
+              <span class="gesture-guide-label">
+                <strong>Glisse en bas</strong> pour lancer · Secoue les sapins
+              </span>
+            </div>
+          </div>
+
           <!-- Jeu interactif Boule de Neige sur la neige (HUD partage PC 3D / Mobile 2.5D) -->
           <div class="snow-playground" aria-label="Mini-jeu boule de neige dans la neige">
             <canvas
               id="snowball-canvas"
               class="snowball-canvas"
-              aria-label="Glisse dans la neige pour lancer une boule sur les bonhommes"
+              aria-label="Glisse en bas de l'écran pour lancer une boule sur les bonhommes et secouer les sapins"
             ></canvas>
             <div class="snow-hud">
               <p id="snow-counter" class="snow-counter" aria-live="polite">
-                0/5 · Glisse dans la neige pour lancer une boule
+                0/3 · Glisse en bas · Secoue sapins & bonhommes
               </p>
               <button id="btn-snow-reset" type="button" class="snow-reset-btn" data-complete="false">
                 Rejouer
@@ -332,6 +361,18 @@
               <button type="button" class="sound-btn jukebox-amb-btn" data-jukebox-sound="coupe" aria-pressed="true">Couper</button>
             </div>
           </aside>
+
+          <div id="salon-look-guide" class="gesture-guide gesture-guide--salon" data-used="false" aria-hidden="true">
+            <span class="gesture-guide-track">
+              <svg viewBox="0 0 64 20" width="54" height="18" fill="none">
+                <path d="M8 13 Q32 3 56 13" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="3 3" />
+                <path d="M12 8.5 L7 13.2 L13.5 14.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+                <path d="M52 8.5 L57 13.2 L50.5 14.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+              <span class="gesture-dot gesture-dot--orbit"></span>
+            </span>
+            <span class="gesture-guide-label">Glisse pour tourner la tête</span>
+          </div>
 
           <div class="midnight-cta-wrap">
             <button id="btn-exit-snow" type="button" class="btn-secondary salon-action-btn" data-salon-only="tree">

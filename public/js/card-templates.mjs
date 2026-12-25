@@ -1,7 +1,7 @@
 /**
  * @file card-templates.mjs
- * @brief Construction DOM pure (zero innerHTML) des 4 modeles de cartes de Noel 9:16
- * concues pour les longs messages (Velours Rouge, Lettre d'Hiver, Nuit de Minuit, Couleur Preferee).
+ * @brief Construction DOM pure (zero innerHTML) des 3 modeles de cartes de Noel 9:16
+ * concues pour les longs messages (Velours Rouge, Lettre d'Hiver, Nuit de Minuit).
  */
 
 import { chooseReadableInk, contrastRatio, safeHexColor } from './crypto.mjs';
@@ -10,7 +10,6 @@ export const COLLECTOR_TEMPLATES = [
   { id: 'rouge', label: 'Velours Rouge' },
   { id: 'neige', label: "Lettre d'Hiver" },
   { id: 'nuit', label: 'Nuit de Minuit' },
-  { id: 'signature', label: 'Couleur Préférée' },
 ];
 
 const DEFAULT_PUBLIC_BANDEAU =
@@ -370,10 +369,10 @@ function buildSignatureCard(ctx) {
 }
 
 /**
- * @brief Peuple la carte collector 9:16 selon le modele choisi (rouge, neige, nuit, signature) sans innerHTML.
+ * @brief Peuple la carte collector 9:16 selon le modele choisi (rouge, neige, nuit) sans innerHTML.
  * @param {HTMLElement} cardEl Element hote de la carte (#collector-card).
  * @param {{ prenom: string, couleur: string, type: 'public'|'special', texte: string, signature?: string, bandeau?: string }} card Donnees validees.
- * @param {'rouge'|'neige'|'nuit'|'signature'} [templateId] Identifiant du modele Noel.
+ * @param {'rouge'|'neige'|'nuit'} [templateId] Identifiant du modele Noel.
  * @return {HTMLCanvasElement} Element canvas pret a recevoir le QR code.
  */
 export function renderCollectorTemplate(cardEl, card, templateId = 'rouge') {

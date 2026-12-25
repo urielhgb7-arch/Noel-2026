@@ -405,7 +405,7 @@ test('8. Generation Wrapped : slides publiques, fallback special et contrastes W
 test('9. Palette cartes Noel (WCAG AA >= 4.5:1), pistes MP3 et libelles', () => {
   assert.deepEqual(
     COLLECTOR_TEMPLATES.map((t) => t.id),
-    ['rouge', 'neige', 'nuit', 'signature']
+    ['rouge', 'neige', 'nuit']
   );
   assert.equal(TRACK_FILES.noel, 'musique-noel.mp3');
   assert.equal(TRACK_FILES.cheminee, 'cheminee.mp3');

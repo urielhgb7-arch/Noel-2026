@@ -87,12 +87,12 @@ function bindChaletScrollZoom(countdownScreen, isActive, onZoom) {
  *   isCountdownActive: () => boolean,
  *   onChaletZoom?: (progress: number) => void,
  *   onSnowHit: () => void,
- *   onSelectTemplate: (templateId: 'rouge'|'neige'|'nuit'|'signature') => void
+ *   onSelectTemplate: (templateId: 'rouge'|'neige'|'nuit') => void
  * }} opts Parametres et callbacks applicatifs.
- * @return {{ getTemplate: () => 'rouge'|'neige'|'nuit'|'signature', destroy: () => void }}
+ * @return {{ getTemplate: () => 'rouge'|'neige'|'nuit', destroy: () => void }}
  */
 export function initImmersionLayer(opts) {
-  let activeTemplate = /** @type {'rouge'|'neige'|'nuit'|'signature'} */ ('rouge');
+  let activeTemplate = /** @type {'rouge'|'neige'|'nuit'} */ ('rouge');
 
   const particlesCanvas = /** @type {HTMLCanvasElement|null} */ (document.getElementById('countdown-particles'));
   const particles = particlesCanvas
@@ -118,7 +118,7 @@ export function initImmersionLayer(opts) {
   const templateListeners = [];
   for (const btn of templateButtons) {
     const handler = () => {
-      const next = /** @type {'rouge'|'neige'|'nuit'|'signature'} */ (btn.getAttribute('data-template') ?? 'rouge');
+      const next = /** @type {'rouge'|'neige'|'nuit'} */ (btn.getAttribute('data-template') ?? 'rouge');
       if (next === activeTemplate) return;
       activeTemplate = next;
       for (const item of templateButtons) {

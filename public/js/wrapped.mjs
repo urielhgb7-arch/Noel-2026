@@ -124,17 +124,19 @@ function createStorySlideElement(slide, index, onStep) {
 }
 
 /**
- * @brief Monte les chapitres d'intro et les segments de progression dans le DOM.
+ * @brief Monte les chapitres d'intro et les segments de progression (avec losanges dores) dans le DOM.
  * @param {HTMLElement} stageEl Conteneur de la scene Wrapped.
  * @param {HTMLElement} cardSlideEl Slide finale contenant la carte 3D.
  * @param {HTMLElement} progressEl Conteneur des barres de progression.
  * @param {Array<{ etiquette: string, titre: string, texte: string }>} storyData Chapitres.
  * @param {(delta: number) => void} onStep Rappel navigation.
- * @return {{ slides: HTMLElement[], fills: HTMLElement[] }}
+ * @return {{ slides: HTMLElement[], segments: HTMLElement[], fills: HTMLElement[], gems: HTMLElement[] }}
  */
 function mountWrappedElements(stageEl, cardSlideEl, progressEl, storyData, onStep) {
   const slides = [];
+  const segments = [];
   const fills = [];
+  const gems = [];
   progressEl.replaceChildren();
 
   storyData.forEach((story, idx) => {
@@ -145,19 +147,29 @@ function mountWrappedElements(stageEl, cardSlideEl, progressEl, storyData, onSte
   slides.push(cardSlideEl);
 
   for (let i = 0; i < slides.length; i += 1) {
+    if (i > 0) {
+      const gem = document.createElement('span');
+      gem.className = 'wrapped-step-gem';
+      gem.setAttribute('aria-hidden', 'true');
+      gem.dataset.lit = 'false';
+      progressEl.appendChild(gem);
+      gems.push(gem);
+    }
     const seg = document.createElement('div');
     seg.className = 'wrapped-segment';
+    seg.dataset.progressState = i === 0 ? 'active' : 'pending';
     const fill = document.createElement('div');
     fill.className = 'wrapped-segment-fill';
     seg.appendChild(fill);
     progressEl.appendChild(seg);
+    segments.push(seg);
     fills.push(fill);
   }
-  return { slides, fills };
+  return { slides, segments, fills, gems };
 }
 
 /**
- * @brief Met a jour la vue active (attributs ARIA, etats de slide, compteur et boutons).
+ * @brief Met a jour la vue active (attributs ARIA, etats de slide, segments/losanges, compteur et boutons).
  * @param {object} ctx Etat et references DOM du controleur.
  * @param {number} nextIndex Index cible.
  * @return {number} Index borne applique.
@@ -176,7 +188,21 @@ function applySlideState(ctx, nextIndex) {
     }
   });
 
-  if (ctx.counterEl) ctx.counterEl.textContent = `${clamped + 1} / ${ctx.slides.length}`;
+  ctx.segments.forEach((seg, idx) => {
+    let pState = 'pending';
+    if (idx < clamped) pState = 'done';
+    else if (idx === clamped) pState = 'active';
+    seg.dataset.progressState = pState;
+  });
+  ctx.gems.forEach((gem, idx) => {
+    gem.dataset.lit = String(clamped >= idx + 1);
+  });
+
+  if (ctx.counterEl) {
+    const cur = String(clamped + 1).padStart(2, '0');
+    const tot = String(ctx.slides.length).padStart(2, '0');
+    ctx.counterEl.textContent = `${cur} / ${tot}`;
+  }
   if (ctx.btnPrev) {
     if (clamped === 0) ctx.btnPrev.setAttribute('disabled', 'true');
     else ctx.btnPrev.removeAttribute('disabled');
@@ -185,7 +211,9 @@ function applySlideState(ctx, nextIndex) {
     const isLast = clamped === ctx.slides.length - 1;
     ctx.btnNext.hidden = isLast;
     if (!isLast) {
-      ctx.btnNext.textContent = clamped === ctx.slides.length - 2 ? 'Ouvrir la carte' : 'Suivant';
+      const nextText = clamped === ctx.slides.length - 2 ? 'Ouvrir la carte' : 'Suivant';
+      if (ctx.nextLabelEl) ctx.nextLabelEl.textContent = nextText;
+      else ctx.btnNext.textContent = nextText;
     }
   }
   return clamped;
@@ -244,13 +272,14 @@ export function createWrappedController(opts) {
     else goTo(activeIndex + delta);
   };
 
-  const { slides, fills } = mountWrappedElements(
+  const { slides, segments, fills, gems } = mountWrappedElements(
     opts.stageEl,
     opts.cardSlideEl,
     opts.progressEl,
     storyData,
     step
   );
+  const nextLabelEl = opts.btnNext?.querySelector('#wrapped-next-label') ?? null;
 
   const syncPauseUi = () => {
     if (!opts.btnPause) return;
@@ -262,7 +291,18 @@ export function createWrappedController(opts) {
   };
 
   const goTo = (nextIndex) => {
-    activeIndex = applySlideState({ slides, counterEl: opts.counterEl, btnPrev: opts.btnPrev, btnNext: opts.btnNext }, nextIndex);
+    activeIndex = applySlideState(
+      {
+        slides,
+        segments,
+        gems,
+        counterEl: opts.counterEl,
+        btnPrev: opts.btnPrev,
+        btnNext: opts.btnNext,
+        nextLabelEl,
+      },
+      nextIndex
+    );
     elapsedMs = 0;
     lastTick = performance.now();
     updateProgressFills(fills, activeIndex, slides.length, 0, opts.reducedMotion);

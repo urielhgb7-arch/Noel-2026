@@ -748,7 +748,13 @@ button:disabled {
   width: 100%;
   display: flex;
   align-items: center;
-  gap: 0.65rem;
+  gap: 0.7rem;
+  background: rgba(9, 16, 29, 0.72);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(232, 190, 106, 0.3);
+  border-radius: 999px;
+  padding: 0.36rem 0.45rem 0.36rem 0.9rem;
+  box-shadow: 0 10px 28px rgba(4, 9, 18, 0.45), inset 0 1px 0 rgba(246, 239, 226, 0.1);
 }
 
 .wrapped-progress {
@@ -761,38 +767,72 @@ button:disabled {
 
 .wrapped-segment {
   flex: 1 1 0;
-  height: 4px;
+  height: 6px;
   border-radius: var(--radius-pill);
-  background: rgba(246, 239, 226, 0.22);
+  background: rgba(14, 23, 40, 0.85);
+  border: 1px solid rgba(232, 190, 106, 0.22);
   overflow: hidden;
+  transition: box-shadow 260ms ease, border-color 260ms ease;
+}
+
+.wrapped-segment[data-progress-state="active"] {
+  border-color: rgba(243, 206, 123, 0.65);
+  box-shadow: 0 0 10px rgba(243, 206, 123, 0.55);
+}
+
+.wrapped-segment[data-progress-state="done"] {
+  border-color: rgba(232, 190, 106, 0.42);
 }
 
 .wrapped-segment-fill {
   width: 100%;
   height: 100%;
-  background: var(--wrapped-accent);
+  border-radius: var(--radius-pill);
+  background: linear-gradient(90deg, #c88d32 0%, #e8be6a 62%, #fff3c4 100%);
   transform-origin: left center;
   transform: scaleX(0);
 }
 
+.wrapped-step-gem {
+  width: 5px;
+  height: 5px;
+  flex-shrink: 0;
+  border-radius: 1px;
+  transform: rotate(45deg);
+  background: rgba(232, 190, 106, 0.25);
+  border: 1px solid rgba(232, 190, 106, 0.45);
+  transition: background-color 240ms ease, border-color 240ms ease, box-shadow 240ms ease, transform 240ms ease;
+}
+
+.wrapped-step-gem[data-lit="true"] {
+  background: #f3ce7b;
+  border-color: #fff3c4;
+  box-shadow: 0 0 8px rgba(243, 206, 123, 0.78);
+  transform: rotate(45deg) scale(1.18);
+}
+
 .wrapped-counter {
-  font-size: var(--text-xs);
-  color: var(--color-ivory-muted);
+  font-size: 0.76rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: #f3ce7b;
   white-space: nowrap;
 }
 
 .wrapped-pause-btn {
-  min-width: 46px;
-  min-height: 46px;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
   padding: 0;
-  border-radius: var(--radius-pill);
-  border: 1px solid rgba(246, 239, 226, 0.28);
-  background: rgba(9, 16, 29, 0.56);
+  border-radius: 50%;
+  border: 1px solid rgba(232, 190, 106, 0.48);
+  background: rgba(21, 34, 56, 0.84);
   color: var(--color-ivory);
   display: inline-grid;
   place-items: center;
   flex-shrink: 0;
-  transition: border-color var(--dur-fast) ease, background-color var(--dur-fast) ease;
+  transition: border-color var(--dur-fast) ease, background-color var(--dur-fast) ease, transform var(--dur-fast) ease;
 }
 
 .wrapped-pause-btn[aria-pressed="false"] .icon-play-tri {

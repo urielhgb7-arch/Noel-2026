@@ -1789,13 +1789,6 @@ body[data-screen="countdown"] .gesture-guide--snow[data-used="false"] {
   transition: opacity 380ms var(--ease-out-expo), visibility 0s;
 }
 
-.snow-guide-band {
-  position: absolute;
-  inset: 0;
-  border-top: 1.5px dashed rgba(246, 239, 226, 0.38);
-  background: linear-gradient(180deg, rgba(232, 190, 106, 0.08) 0%, rgba(232, 190, 106, 0.02) 22%, transparent 48%);
-}
-
 .snow-guide-pill {
   position: absolute;
   left: 50%;
@@ -2293,11 +2286,6 @@ body[data-theme="day"] .theme-dock {
 
 body[data-theme="day"] .theme-btn {
   color: #24405c;
-}
-
-body[data-theme="day"] .snow-guide-band {
-  border-top-color: rgba(22, 46, 74, 0.42);
-  background: linear-gradient(180deg, rgba(255, 240, 184, 0.16) 0%, transparent 45%);
 }
 
 body[data-theme="day"] .gesture-guide--orbit,

@@ -177,6 +177,10 @@ async function bootstrap() {
   const btnGoVinyl = document.getElementById('btn-go-vinyl');
   const btnVinylBack = document.getElementById('btn-vinyl-back');
   const outdoorReturnBar = document.getElementById('outdoor-return-bar');
+  const chaletEntryBar = document.getElementById('chalet-entry-bar');
+  const chaletEntryButtons = Array.from(document.querySelectorAll('[data-entry]'));
+  const entryFlashEl = document.getElementById('entry-flash');
+  let isEnteringCabin = false;
   const jukeboxPanel = document.getElementById('vinyl-jukebox');
   const jukeboxList = document.getElementById('vinyl-jukebox-list');
   const btnJukeboxToggle = document.getElementById('btn-jukebox-toggle');
@@ -338,13 +342,47 @@ async function bootstrap() {
    */
   function exitToSnow() {
     clearSequenceTimers();
+    isEnteringCabin = false;
+    document.body.classList.remove('is-entering-cabin');
     isOutdoorPlay = true;
     countdownScreen.dataset.outdoorPlay = 'true';
     if (outdoorReturnBar) outdoorReturnBar.hidden = false;
+    if (chaletEntryBar) chaletEntryBar.hidden = false;
+    if (entryFlashEl) entryFlashEl.dataset.active = 'false';
     setInteriorFocus('tree');
     sky.setSnowIntensity(1.1);
     setActiveScreen('countdown');
-    announce('Sortie dans la neige. Glisse sur la neige pour lancer une boule.');
+    announce('Sortie dans la neige. Glisse en bas pour lancer une boule, ou choisis porte, fenêtre ou cheminée.');
+  }
+
+  /**
+   * @brief Finalise l'arrivee dans le salon apres l'animation d'entree.
+   * @param {'door'|'window'|'chimney'} entry Passage choisi.
+   * @return {void}
+   */
+  function finishEnterCabin(entry) {
+    isEnteringCabin = false;
+    document.body.classList.remove('is-entering-cabin');
+    isOutdoorPlay = false;
+    countdownScreen.dataset.outdoorPlay = 'false';
+    if (outdoorReturnBar) outdoorReturnBar.hidden = true;
+    if (chaletEntryBar) chaletEntryBar.hidden = true;
+    midnightScreen.classList.remove('is-opening-gift');
+    for (const btn of giftButtons) btn.classList.remove('is-open');
+    setActiveScreen('midnight');
+    setMidnightPhase('ready');
+    setInteriorFocus('tree');
+    if (entryFlashEl) {
+      window.setTimeout(() => {
+        entryFlashEl.dataset.active = 'false';
+      }, 90);
+    }
+    const labels = {
+      door: 'Entrée par la porte devant le sapin.',
+      window: 'Entrée par la fenêtre dans la lueur du salon.',
+      chimney: 'Descente par la cheminée près du feu.',
+    };
+    announce(labels[entry] ?? 'De retour au chaud devant le sapin.');
   }
 
   /**
@@ -353,15 +391,46 @@ async function bootstrap() {
    */
   function returnToCabin() {
     clearSequenceTimers();
+    isEnteringCabin = false;
+    document.body.classList.remove('is-entering-cabin');
     isOutdoorPlay = false;
     countdownScreen.dataset.outdoorPlay = 'false';
     if (outdoorReturnBar) outdoorReturnBar.hidden = true;
+    if (chaletEntryBar) chaletEntryBar.hidden = true;
+    if (entryFlashEl) entryFlashEl.dataset.active = 'false';
     midnightScreen.classList.remove('is-opening-gift');
     for (const btn of giftButtons) btn.classList.remove('is-open');
     setActiveScreen('midnight');
     setMidnightPhase('ready');
     setInteriorFocus('tree');
     announce('De retour au chaud devant le sapin.');
+  }
+
+  /**
+   * @brief Declenche une entree cinematographique dans le chalet par la porte, fenetre ou cheminee.
+   * @param {'door'|'window'|'chimney'} mode Passage choisi.
+   * @param {'left'|'right'|'attic'} [winSide] Cote de fenetre clique en 3D ou 2.5D.
+   * @return {void}
+   */
+  function enterCabin(mode = 'door', winSide = 'right') {
+    if (isEnteringCabin) return;
+    clearSequenceTimers();
+    if (reducedMotion || !hybridScenes?.startCabinEntry) {
+      finishEnterCabin(mode);
+      return;
+    }
+    isEnteringCabin = true;
+    document.body.classList.add('is-entering-cabin');
+    if (outdoorReturnBar) outdoorReturnBar.hidden = true;
+    if (chaletEntryBar) chaletEntryBar.hidden = true;
+    if (entryFlashEl) {
+      entryFlashEl.dataset.mode = mode;
+      entryFlashEl.dataset.active = 'false';
+    }
+    const started = hybridScenes.startCabinEntry(mode, winSide);
+    if (!started) {
+      finishEnterCabin(mode);
+    }
   }
 
   /**
@@ -525,7 +594,13 @@ async function bootstrap() {
     onSnowHit: () => ambience.playSnowChime(),
     onOpenGift: () => openGiftAndRevealCard(null),
     onExitSnow: () => exitToSnow(),
-    onReturnCabin: () => returnToCabin(),
+    onReturnCabin: (mode = 'door', winSide = 'right') => enterCabin(mode, winSide),
+    onEntryFlash: (active, mode = 'door') => {
+      if (!entryFlashEl) return;
+      entryFlashEl.dataset.mode = mode;
+      entryFlashEl.dataset.active = String(Boolean(active));
+    },
+    onEntryComplete: (mode = 'door') => finishEnterCabin(mode),
     onSelectVinyl: async () => {
       if (interiorFocus !== 'vinyl') {
         setInteriorFocus('vinyl');
@@ -679,7 +754,13 @@ async function bootstrap() {
     announce('Retour devant le sapin.');
   });
   btnExitSnow?.addEventListener('click', () => exitToSnow());
-  btnReturnChalet?.addEventListener('click', () => returnToCabin());
+  btnReturnChalet?.addEventListener('click', () => enterCabin('door'));
+  for (const btn of chaletEntryButtons) {
+    btn.addEventListener('click', () => {
+      const mode = /** @type {'door'|'window'|'chimney'} */ (btn.getAttribute('data-entry') || 'door');
+      enterCabin(mode, 'right');
+    });
+  }
   btnGoVinyl?.addEventListener('click', async () => {
     setInteriorFocus('vinyl');
     if (ambience.getMode() === 'coupe') {

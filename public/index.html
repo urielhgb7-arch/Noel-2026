@@ -113,6 +113,8 @@
       </div>
     </div>
 
+    <div id="entry-flash" class="entry-flash" data-mode="door" data-active="false" aria-hidden="true"></div>
+
     <main id="stage" class="stage" data-screen="countdown">
       <!-- ECRAN 1 : LUNE + DECOMPTE PARTICULES 2.5D + CHALET 3D PLEIN ECRAN / 2.5D + BOULE DE NEIGE -->
       <section id="screen-countdown" class="screen screen--countdown" data-outdoor-play="false" aria-label="Décompte vers minuit">
@@ -128,6 +130,33 @@
             </svg>
             <span class="return-text-full">Rentrer au chalet</span>
             <span class="return-text-short">Chalet</span>
+          </button>
+        </div>
+
+        <!-- Choix d'entree dans le chalet (visible en sortie neige) -->
+        <div id="chalet-entry-bar" class="chalet-entry-bar" role="group" aria-label="Choisir comment entrer dans le chalet" hidden>
+          <button type="button" class="chalet-entry-btn" data-entry="door" aria-label="Entrer par la porte">
+            <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M5 18V8.5C5 5.2 7.2 3 10 3s5 2.2 5 5.5V18" />
+              <path d="M3 18h14" />
+              <circle cx="12.2" cy="11.2" r="0.9" fill="currentColor" />
+            </svg>
+            <span>Porte</span>
+          </button>
+          <button type="button" class="chalet-entry-btn" data-entry="window" aria-label="Entrer par la fenêtre">
+            <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3.5" y="4" width="13" height="12" rx="1.5" />
+              <path d="M10 4v12M3.5 10h13" />
+            </svg>
+            <span>Fenêtre</span>
+          </button>
+          <button type="button" class="chalet-entry-btn" data-entry="chimney" aria-label="Entrer par la cheminée">
+            <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M6.5 17V9h7v8" />
+              <path d="M5 9h10V6.5H5z" />
+              <path d="M9 4.5c0-1 .8-1.4.8-2.2M12 4.5c0-.8.6-1.1.6-1.8" />
+            </svg>
+            <span>Cheminée</span>
           </button>
         </div>
         <div class="screen-inner countdown-layout">

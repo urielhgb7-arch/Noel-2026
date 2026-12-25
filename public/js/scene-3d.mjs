@@ -63,13 +63,13 @@ export function isWebGLAvailable() {
 }
 
 /**
- * @brief Detecte uniquement un appareil tres contraint en memoire (RAM <= 2 Go).
- * La vraie 3D WebGL est activee sur tous les ecrans PC, fenetres reduites et smartphones modernes.
- * @return {boolean} True uniquement si deviceMemory <= 2.
+ * @brief Detecte un appareil contraint (RAM <= 2 Go ou CPU <= 2 coeurs).
+ * @return {boolean} True si l'appareil doit rester en mode 2.5D WebP sans WebGL.
  */
 export function isLowEndOrMobileDevice() {
   const mem = /** @type {number|undefined} */ (/** @type {any} */ (navigator).deviceMemory);
-  return typeof mem === 'number' && mem <= 2;
+  const cpu = navigator.hardwareConcurrency;
+  return (typeof mem === 'number' && mem <= 2) || (typeof cpu === 'number' && cpu > 0 && cpu <= 2);
 }
 
 /**
@@ -407,7 +407,18 @@ function mountFullscreenWebGL(opts) {
   loadThreeDeps().then(({ THREE, GLTFLoader }) => {
     if (disposed) return;
 
-    const renderer = createFullscreenRenderer(THREE, canvas);
+    let renderer;
+    try {
+      renderer = createFullscreenRenderer(THREE, canvas);
+    } catch {
+      opts.onWebGLFallback?.();
+      return;
+    }
+    const onContextLost = (ev) => {
+      ev.preventDefault();
+      if (!disposed) opts.onWebGLFallback?.();
+    };
+    canvas.addEventListener('webglcontextlost', onContextLost, false);
     const scene = new THREE.Scene();
     scene.background = null;
 
@@ -1268,6 +1279,7 @@ function mountFullscreenWebGL(opts) {
 
     cleanupInner = () => {
       window.cancelAnimationFrame(rafId);
+      canvas.removeEventListener('webglcontextlost', onContextLost, false);
       snowResetBtn?.removeEventListener('click', resetSnowmenFn);
       canvas.removeEventListener('pointerdown', onPointerDown);
       window.removeEventListener('pointermove', onPointerMove);
@@ -1280,6 +1292,8 @@ function mountFullscreenWebGL(opts) {
       canvas.remove();
       document.body.classList.remove('mode-webgl');
     };
+  }).catch(() => {
+    if (!disposed) opts.onWebGLFallback?.();
   });
 
   return {
@@ -1366,6 +1380,11 @@ function mountChalet25D(container, opts) {
   img.src = CHALET_25D_URL;
   img.alt = '';
   img.decoding = 'async';
+  const onChaletClick = () => {
+    if (opts.isOutdoorPlay?.()) opts.onReturnCabin?.();
+  };
+  img.style.pointerEvents = 'auto';
+  img.addEventListener('click', onChaletClick);
 
   stage.append(shadow, glow, img);
   zoomWrap.appendChild(stage);
@@ -1398,6 +1417,7 @@ function mountChalet25D(container, opts) {
     },
     destroy() {
       if (zoomRaf) window.cancelAnimationFrame(zoomRaf);
+      img.removeEventListener('click', onChaletClick);
     },
   };
 }
@@ -1538,34 +1558,22 @@ function mountMidnight25D(midnightScreen) {
  * }} opts References et callbacks applicatifs.
  * @return {{ mode: 'webgl'|'25d', setChaletZoom: (progress: number) => void, setMidnightPhase: (phase: string) => void, setInteriorFocus: (focus: 'tree'|'vinyl') => void, setMusicPlaying: (playing: boolean) => void, triggerGiftOpen: () => void, destroy: () => void }}
  */
-export function mountHybridScenes(opts) {
-  const useWebGL = shouldUseWebGL();
-
-  if (useWebGL) {
-    const ctrl = mountFullscreenWebGL(opts);
-    return {
-      mode: 'webgl',
-      setChaletZoom: ctrl.setZoom,
-      setMidnightPhase: ctrl.setMidnightPhase,
-      setInteriorFocus: (focus) => {
-        opts.midnightScreen.dataset.focus = focus;
-        ctrl.setInteriorFocus(focus);
-      },
-      setMusicPlaying: (playing) => {
-        opts.midnightScreen.dataset.musicPlaying = String(Boolean(playing));
-        ctrl.setMusicPlaying(playing);
-      },
-      triggerGiftOpen: ctrl.triggerGiftOpen,
-      destroy: ctrl.destroy,
-    };
-  }
-
+/**
+ * @brief Monte les scenes 2.5D WebP ultra-legeres (sans three.js ni WebGL).
+ * @param {object} opts References et callbacks applicatifs.
+ * @return {{ mode: '25d', setChaletZoom: (progress: number) => void, setMidnightPhase: (phase: string) => void, setInteriorFocus: (focus: 'tree'|'vinyl') => void, setMusicPlaying: (playing: boolean) => void, triggerGiftOpen: () => void, destroy: () => void }}
+ */
+function mountMode25D(opts) {
   document.body.classList.add('mode-25d');
   const cleanups = [];
   let setChaletZoom = /** @type {(progress: number) => void} */ (() => {});
   const chaletContainer = document.getElementById('chalet-horizon');
   if (chaletContainer) {
-    const chaletCtrl = mountChalet25D(chaletContainer, { countdownScreen: opts.countdownScreen });
+    const chaletCtrl = mountChalet25D(chaletContainer, {
+      countdownScreen: opts.countdownScreen,
+      isOutdoorPlay: opts.isOutdoorPlay,
+      onReturnCabin: opts.onReturnCabin,
+    });
     setChaletZoom = chaletCtrl.setZoom;
     cleanups.push(chaletCtrl.destroy);
   }
@@ -1619,4 +1627,58 @@ export function mountHybridScenes(opts) {
       for (const off of cleanups) off();
     },
   };
+}
+
+export function mountHybridScenes(opts) {
+  let active = /** @type {ReturnType<typeof mountMode25D>|null} */ (null);
+  let lastFocus = /** @type {'tree'|'vinyl'} */ ('tree');
+  let lastPlaying = false;
+  let lastZoom = 0;
+
+  if (shouldUseWebGL()) {
+    const ctrl = mountFullscreenWebGL({
+      ...opts,
+      onWebGLFallback: () => {
+        ctrl.destroy();
+        if (active) return;
+        const fb = mountMode25D(opts);
+        fb.setChaletZoom(lastZoom);
+        fb.setInteriorFocus(lastFocus);
+        fb.setMusicPlaying(lastPlaying);
+        active = fb;
+      },
+    });
+    return {
+      mode: 'webgl',
+      setChaletZoom: (progress) => {
+        lastZoom = progress;
+        if (active) active.setChaletZoom(progress);
+        else ctrl.setZoom(progress);
+      },
+      setMidnightPhase: (phase) => {
+        if (!active) ctrl.setMidnightPhase(phase);
+      },
+      setInteriorFocus: (focus) => {
+        lastFocus = focus;
+        opts.midnightScreen.dataset.focus = focus;
+        if (active) active.setInteriorFocus(focus);
+        else ctrl.setInteriorFocus(focus);
+      },
+      setMusicPlaying: (playing) => {
+        lastPlaying = Boolean(playing);
+        opts.midnightScreen.dataset.musicPlaying = String(lastPlaying);
+        if (active) active.setMusicPlaying(lastPlaying);
+        else ctrl.setMusicPlaying(lastPlaying);
+      },
+      triggerGiftOpen: () => {
+        if (!active) ctrl.triggerGiftOpen();
+      },
+      destroy: () => {
+        if (active) active.destroy();
+        else ctrl.destroy();
+      },
+    };
+  }
+
+  return mountMode25D(opts);
 }

@@ -1182,6 +1182,8 @@ body.mode-webgl .midnight-title {
 
 body.mode-25d .screen--midnight[data-focus="vinyl"] .vinyl-25d-slot {
   display: block;
+  width: clamp(138px, 38vw, 180px);
+  margin: 0 auto auto;
 }
 
 body.mode-25d .screen--midnight[data-focus="vinyl"] .pine-wrap,
@@ -1530,10 +1532,25 @@ body.mode-25d .screen--midnight[data-music-playing="true"] .vinyl-note--2 {
 }
 
 @media (max-width: 720px) {
+  body.mode-25d .screen--midnight[data-focus="vinyl"] .midnight-heading {
+    display: none;
+  }
+  body.mode-25d .screen--midnight[data-focus="vinyl"] .winter-stage {
+    align-items: flex-start;
+    padding-top: 3.4rem;
+  }
+  body.mode-25d .screen--midnight[data-focus="vinyl"] .midnight-content {
+    height: 100%;
+    justify-content: space-between;
+  }
+  body.mode-25d .screen--midnight[data-focus="vinyl"] .midnight-cta-wrap {
+    margin-top: auto;
+    padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+  }
   .vinyl-jukebox {
     left: 50%;
     top: auto;
-    bottom: calc(max(0.95rem, env(safe-area-inset-bottom)) + 84px);
+    bottom: calc(max(0.95rem, env(safe-area-inset-bottom)) + 104px);
     transform: translateX(-50%);
     width: min(350px, 94vw);
     max-height: 44dvh;
@@ -1564,7 +1581,7 @@ body.mode-25d .screen--midnight[data-music-playing="true"] .vinyl-note--2 {
 @media (max-width: 390px) {
   .vinyl-jukebox {
     bottom: calc(max(0.95rem, env(safe-area-inset-bottom)) + 124px);
-    max-height: 40dvh;
+    max-height: 41dvh;
   }
   .screen--midnight[data-focus="vinyl"] .midnight-cta-wrap {
     flex-wrap: nowrap;

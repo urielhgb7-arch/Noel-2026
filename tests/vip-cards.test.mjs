@@ -330,7 +330,9 @@ test('9. BDD: Given public-styles.mjs, Then 3 styles publics, 3 messages et 8 st
     mod.PUBLIC_EXTRA_TEMPLATES.map((t) => t.id),
     ['soleil', 'azur', 'envolee']
   );
-  assert.equal(mod.PUBLIC_MESSAGES.length, 3);
+  assert.equal(mod.PUBLIC_MESSAGES.length, 6);
+  const uniqueTexts = new Set(mod.PUBLIC_MESSAGES.map((m) => m.texte));
+  assert.equal(uniqueTexts.size, 6, 'Les 6 messages publics doivent tous etre differents');
   for (const msg of mod.PUBLIC_MESSAGES) {
     assert.ok(msg.label.trim().length > 0);
     assert.ok(msg.texte.trim().length > 40);

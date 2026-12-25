@@ -12,21 +12,52 @@ export const PUBLIC_EXTRA_TEMPLATES = [
 
 export const PUBLIC_MESSAGES = [
   {
-    label: 'Amis & vibes',
+    styleId: 'rouge',
+    label: 'Festin & vibes',
     texte:
-      "Joyeux Noël mon ami(e) !\n\nQue ce matin soit doux, que l'assiette soit bien remplie et que l'harmattan t'oublie un peu aujourd'hui. Merci pour les vibes de cette année, on continue en force !",
+      "Joyeux Noël à toi !\n\nPas besoin de gros manteau ici, l'harmattan est sec et il fait encore doux dehors. Aujourd'hui l'essentiel c'est une assiette bien remplie, la musique à fond et de bons moments avec ceux qui comptent. Passe une super fête !",
   },
   {
+    styleId: 'neige',
+    label: 'Neige imaginée',
+    texte:
+      "Joyeux Noël !\n\nEntre nous, la seule neige que tu verras aujourd'hui, c'est celle sur cette carte. Dehors c'est plutôt air sec et poussière fine d'harmattan (pense au baume à lèvres). Mais le cœur y est : excellente fête à toi et aux tiens !",
+  },
+  {
+    styleId: 'nuit',
+    label: 'Veillée tranquille',
+    texte:
+      "Une douce fête de Noël.\n\nSous un ciel clair de saison sèche, je t'envoie une pensée calme et sincère. Merci pour les échanges et les rires de cette année. Que 2027 arrive avec de la paix, de la réussite et de très beaux souvenirs.",
+  },
+  {
+    styleId: 'soleil',
+    label: 'Matin doré',
+    texte:
+      "Joyeux matin de Noël !\n\nLe soleil brille déjà, le vent est sec et léger : parfait pour profiter d'une vraie belle journée sans grelotter. Je te souhaite du bonheur simple, la santé et l'énergie de réussir tout ce que tu prépares.",
+  },
+  {
+    styleId: 'azur',
     label: 'Humour 100k',
     texte:
-      "Joyeux Noël à toi !\n\nJe n'avais pas le budget de 100 000 dollars pour le repas de fête, donc je t'envoie cette carte collector à la place (au moins elle prend pas de place et elle brille). Passe une super journée !",
+      "Joyeux Noël mon ami(e) !\n\nJe n'avais pas le budget de 100 000 dollars pour t'offrir tout le menu de fête, donc je t'envoie cette carte collector à la place. Elle brille, elle ne sèche pas avec l'harmattan et elle prend zéro place. Bonne journée !",
   },
   {
+    styleId: 'envolee',
     label: 'Court & vrai',
     texte:
-      "Un très beau matin de Noël.\n\nPas de long discours aujourd'hui : la paix, la santé, de l'argent (beaucoup) et de vrais fous rires pour tout ce qui arrive. Bonne fête !",
+      "Joyeux Noël !\n\nPas de long discours aujourd'hui : la paix, la santé, un vrai beau sourire, de l'argent (beaucoup) et zéro stress inutile. Reste lumineux(se) pour toute la suite, bonne fête !",
   },
 ];
+
+/**
+ * @brief Retourne l'index du message public associe a un style donne (ou 0).
+ * @param {string} styleId Identifiant de style public.
+ * @return {number} Index valide dans PUBLIC_MESSAGES.
+ */
+export function getPublicMessageIndexForStyle(styleId) {
+  const idx = PUBLIC_MESSAGES.findIndex((m) => m.styleId === styleId);
+  return idx >= 0 ? idx : 0;
+}
 
 export const PUBLIC_BURST_SETS = {
   soleil: [

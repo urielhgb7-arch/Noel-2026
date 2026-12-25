@@ -60,6 +60,23 @@ function applyHeaders(res, reqPath) {
   }
 }
 
+const SHORT_REDIRECTS = (() => {
+  try {
+    const cfg = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, 'vercel.json'), 'utf8'));
+    const map = new Map();
+    if (Array.isArray(cfg.redirects)) {
+      for (const r of cfg.redirects) {
+        if (typeof r.source === 'string' && typeof r.destination === 'string') {
+          map.set(r.source, r.destination);
+        }
+      }
+    }
+    return map;
+  } catch {
+    return new Map();
+  }
+})();
+
 /**
  * @brief Cree et demarre le serveur HTTP local sur 127.0.0.1.
  * @param {number} port Port d'ecoute souhaite.
@@ -79,6 +96,15 @@ export function startLocalServer(port = PORT) {
     } catch {
       res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8' });
       res.end('Requete invalide');
+      return;
+    }
+    const redirectTarget = SHORT_REDIRECTS.get(decoded.toLowerCase());
+    if (redirectTarget) {
+      const qs = (req.url ?? '').includes('?') ? `?${(req.url ?? '').split('?')[1]}` : '';
+      const dest = redirectTarget.replace('/#', `/${qs}#`);
+      applyHeaders(res, decoded);
+      res.writeHead(302, { Location: dest });
+      res.end();
       return;
     }
     const reqPath = decoded === '/' ? '/index.html' : decoded;

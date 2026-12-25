@@ -3,6 +3,23 @@
   "buildCommand": "",
   "outputDirectory": "public",
   "cleanUrls": true,
+  "redirects": [
+    {
+      "source": "/leslie",
+      "destination": "/#c=MxGGjv3U7PpHM6l3M0Pud31n.1zvVo8NcU81Vj5d06KJkXVDAgGLv0HLK51ls1Cm_Gi8",
+      "permanent": false
+    },
+    {
+      "source": "/cilies",
+      "destination": "/#c=nPcCLrpoGbeuDvJ5jKXyZcC9.E4w_gHF3IxIZ8YclMskbmr6qaGNlem-g7lEc79Otz1I",
+      "permanent": false
+    },
+    {
+      "source": "/berenice",
+      "destination": "/#c=p0kNSM0SApXax6SJv7qEcfvs.5Wkc_L05iMd8SN_6c-2qNpkh78eDsH5ps8wt4a9pOok",
+      "permanent": false
+    }
+  ],
   "headers": [
     {
       "source": "/(.*)",

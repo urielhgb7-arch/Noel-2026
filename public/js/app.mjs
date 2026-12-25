@@ -13,7 +13,7 @@ import { isVipStyle } from './card-templates-vip.mjs';
 import { decryptCardPayload, parseFragmentLink } from './crypto.mjs';
 import { initImmersionLayer } from './immersion-ui.mjs';
 import { runGarlandLoader } from './loader.mjs';
-import { PUBLIC_MESSAGES } from './public-styles.mjs';
+import { getPublicMessageIndexForStyle, PUBLIC_MESSAGES } from './public-styles.mjs';
 import { mountHybridScenes, preloadSceneAssets, shouldUseWebGL } from './scene-3d.mjs';
 import { createSkyEngine } from './sky.mjs';
 import { createWrappedController } from './wrapped.mjs';
@@ -195,27 +195,42 @@ async function bootstrap() {
   const outdoorReturnBar = document.getElementById('outdoor-return-bar');
   const entryFlashEl = document.getElementById('entry-flash');
   const entryAnnouncePill = document.getElementById('entry-announce-pill');
-  const btnThemeDay = document.getElementById('btn-theme-day');
-  const btnThemeNight = document.getElementById('btn-theme-night');
+  const btnThemeSwitch = document.getElementById('btn-theme-switch');
+  const themeFlashEl = document.getElementById('theme-flash');
   let isEnteringCabin = false;
   let entryContext = /** @type {'outdoor'|'midnight'} */ ('outdoor');
   let lastEntryKey = '';
   let entryPillTimer = 0;
-  let dayNightTheme = /** @type {'day'|'night'} */ ('night');
+  let themeFlashTimer = 0;
+  const initialPeriod = resolveTimeOfDay(params) === 'morning' ? 'day' : 'night';
+  let dayNightTheme = /** @type {'day'|'night'} */ (initialPeriod);
 
   /**
-   * @brief Bascule l'ambiance globale entre nuit etoilee et jour d'hiver lumineux.
+   * @brief Bascule l'ambiance globale entre nuit etoilee et jour lumineux avec animation fluide.
    * @param {'day'|'night'} theme Mode choisi.
+   * @param {boolean} [animate=true] Joue le voile radial de transition.
    * @return {void}
    */
-  function setTheme(theme) {
+  function setTheme(theme, animate = true) {
     dayNightTheme = theme === 'day' ? 'day' : 'night';
     document.body.dataset.theme = dayNightTheme;
-    btnThemeDay?.setAttribute('aria-pressed', String(dayNightTheme === 'day'));
-    btnThemeNight?.setAttribute('aria-pressed', String(dayNightTheme === 'night'));
+    document.body.dataset.timeOfDay = dayNightTheme === 'day' ? 'morning' : 'night';
+    if (btnThemeSwitch) {
+      btnThemeSwitch.dataset.mode = dayNightTheme;
+      btnThemeSwitch.setAttribute('aria-checked', String(dayNightTheme === 'day'));
+    }
     sky.setTheme?.(dayNightTheme);
     hybridScenes?.setTheme?.(dayNightTheme);
+    if (animate && themeFlashEl) {
+      themeFlashEl.dataset.theme = dayNightTheme;
+      themeFlashEl.dataset.active = 'true';
+      window.clearTimeout(themeFlashTimer);
+      themeFlashTimer = window.setTimeout(() => {
+        themeFlashEl.dataset.active = 'false';
+      }, 480);
+    }
   }
+  setTheme(initialPeriod, false);
 
   /**
    * @brief Choisit aleatoirement une entree (porte, fenetre gauche/droite ou cheminee) sans repeter la precedente.
@@ -674,6 +689,10 @@ async function bootstrap() {
     onChaletZoom: (progress) => applyChaletZoom(progress),
     onSnowHit: () => ambience.playSnowChime(),
     onSelectTemplate: (templateId) => {
+      if (resolved.status !== 'ok' && !isVipCard) {
+        publicMsgIndex = getPublicMessageIndexForStyle(templateId);
+        currentCard = { ...currentCard, texte: PUBLIC_MESSAGES[publicMsgIndex].texte };
+      }
       renderCardDom({ cardEl }, currentCard, currentShareUrl, templateId);
       announce(`Style ${templateId} affiché.`);
     },
@@ -854,13 +873,10 @@ async function bootstrap() {
     const picked = pickRandomEntry();
     enterCabin(picked.mode, picked.winSide);
   });
-  btnThemeDay?.addEventListener('click', () => {
-    setTheme('day');
-    announce('Mode jour activé.');
-  });
-  btnThemeNight?.addEventListener('click', () => {
-    setTheme('night');
-    announce('Mode nuit activé.');
+  btnThemeSwitch?.addEventListener('click', () => {
+    const next = dayNightTheme === 'day' ? 'night' : 'day';
+    setTheme(next, true);
+    announce(next === 'day' ? 'Mode jour activé.' : 'Mode nuit activé.');
   });
   btnGoVinyl?.addEventListener('click', async () => {
     setInteriorFocus('vinyl');

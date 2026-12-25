@@ -5,7 +5,7 @@
  * et met en cache dynamiquement les modeles 3D, pistes audio et cartes chiffrees.
  */
 
-const CACHE_VERSION = 'noel-2026-v26';
+const CACHE_VERSION = 'noel-2026-v27';
 const CACHE_SHELL = `${CACHE_VERSION}-shell`;
 const CACHE_MEDIA = `${CACHE_VERSION}-media`;
 const CACHE_CARDS = `${CACHE_VERSION}-cards`;
@@ -36,6 +36,7 @@ const SHELL_URLS = [
   '/js/card-render.mjs',
   '/js/card-templates.mjs',
   '/js/card-templates-vip.mjs',
+  '/js/chalet-textures.mjs',
   '/js/countdown-particles.mjs',
   '/js/crypto.mjs',
   '/js/immersion-ui.mjs',

@@ -6,6 +6,7 @@
  * puis sequence cinematographique de minuit (Pere Noel depuis la lune, cheminee + fumee, interieur + look-around).
  */
 
+import { enhanceChaletMaterials } from './chalet-textures.mjs';
 import {
   buildCabinInterior,
   createGiftMesh3D,
@@ -609,6 +610,7 @@ function mountFullscreenWebGL(opts) {
           chaletMeshes.push(node);
         }
       });
+      enhanceChaletMaterials(THREE, chalet);
       exteriorGroup.add(chalet);
     });
     loadGlbCached(loader, SAPIN_GLB_URL, 'sapin').then((proto) => {
@@ -647,7 +649,68 @@ function mountFullscreenWebGL(opts) {
 
     const activeBalls = [];
     const burstParticles = [];
+    const snowSplats = [];
+    const snowTracks = [];
+    const splatMat = new THREE.MeshStandardMaterial({ color: 0xf8fbff, roughness: 0.72, metalness: 0.0 });
+    const splatGeo = new THREE.SphereGeometry(0.18, 10, 7);
+    const splatDropGeo = new THREE.SphereGeometry(0.06, 7, 5);
+    const trackMatBase = new THREE.MeshBasicMaterial({
+      color: 0x11161f,
+      transparent: true,
+      opacity: 0.86,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+    });
+    const trackGeo = new THREE.CircleGeometry(0.18, 12);
+    const lastTrackPos = new THREE.Vector3(999, 0, 999);
+    const ballRaycaster = new THREE.Raycaster();
+    const segDir = new THREE.Vector3();
+    const prevBallPos = new THREE.Vector3();
+    const worldNormal = new THREE.Vector3();
+    const splatTarget = new THREE.Vector3();
     let knockedCount = 0;
+
+    const addSnowTrack3D = (pos, scaleFactor) => {
+      if (lastTrackPos.distanceTo(pos) < 0.11) return;
+      lastTrackPos.copy(pos);
+      if (snowTracks.length >= 160) {
+        const old = snowTracks.shift();
+        exteriorGroup.remove(old.mesh);
+        old.mesh.material.dispose();
+      }
+      const mat = trackMatBase.clone();
+      const disc = new THREE.Mesh(trackGeo, mat);
+      disc.rotation.x = -Math.PI / 2;
+      disc.position.set(pos.x, 0.11, pos.z);
+      disc.scale.set(0.75 + scaleFactor * 0.72, 0.75 + scaleFactor * 0.72, 1);
+      disc.renderOrder = 2;
+      exteriorGroup.add(disc);
+      snowTracks.push({ mesh: disc, life: 0, maxLife: 4.8 });
+    };
+
+    const spawnChaletSplat3D = (hitPoint, normal, scaleFactor) => {
+      if (snowSplats.length >= 32) {
+        const old = snowSplats.shift();
+        exteriorGroup.remove(old);
+      }
+      const g = new THREE.Group();
+      const main = new THREE.Mesh(splatGeo, splatMat);
+      main.scale.set(0.95 + scaleFactor * 0.35, 0.88 + scaleFactor * 0.25, 0.09);
+      g.add(main);
+      for (let k = 0; k < 2; k += 1) {
+        const drop = new THREE.Mesh(splatDropGeo, splatMat);
+        const ang = (k === 0 ? 0.9 : 3.7) + Math.random() * 1.1;
+        drop.position.set(Math.cos(ang) * 0.20, Math.sin(ang) * 0.18, 0.01);
+        drop.scale.set(1, 0.85, 0.14);
+        g.add(drop);
+      }
+      g.position.copy(hitPoint).addScaledVector(normal, 0.025);
+      splatTarget.copy(g.position).add(normal);
+      g.lookAt(splatTarget);
+      exteriorGroup.add(g);
+      snowSplats.push(g);
+    };
 
     const spawnBurst3D = (origin, count) => {
       for (let i = 0; i < count; i += 1) {
@@ -677,6 +740,14 @@ function mountFullscreenWebGL(opts) {
         sm.fallAngle = 0;
         sm.pivot.rotation.set(0, sm.cfg.rotY, 0);
       }
+      for (const sp of snowSplats) exteriorGroup.remove(sp);
+      snowSplats.length = 0;
+      for (const tr of snowTracks) {
+        exteriorGroup.remove(tr.mesh);
+        tr.mesh.material.dispose();
+      }
+      snowTracks.length = 0;
+      lastTrackPos.set(999, 0, 999);
       updateSnowHud(0);
     };
     snowResetBtn?.addEventListener('click', resetSnowmenFn);
@@ -815,10 +886,16 @@ function mountFullscreenWebGL(opts) {
       raycaster.setFromCamera(ndc, camera);
       const hits = raycaster.intersectObjects(chaletMeshes, true);
       if (!hits.length) return null;
-      const mesh = hits[0].object;
-      const mode = /** @type {'door'|'window'|'chimney'} */ (mesh.userData.entryMode || 'door');
-      const winSide = /** @type {'left'|'right'|'attic'} */ (mesh.userData.winSide || 'right');
-      return { mode, winSide, point: hits[0].point };
+      const pt = hits[0].point;
+      const nm = hits[0].object.name || '';
+      if (nm.includes('Brick') || pt.y >= 2.25) {
+        return { mode: /** @type {'chimney'} */ ('chimney'), winSide: /** @type {'right'} */ ('right'), point: pt };
+      }
+      if (nm.includes('Window') || Math.abs(pt.x) >= 0.45 && pt.y >= 0.72 && pt.y <= 1.45) {
+        const winSide = pt.x < -0.35 ? 'left' : pt.y >= 1.7 ? 'attic' : 'right';
+        return { mode: /** @type {'window'} */ ('window'), winSide: /** @type {'left'|'right'|'attic'} */ (winSide), point: pt };
+      }
+      return { mode: /** @type {'door'} */ ('door'), winSide: /** @type {'right'} */ ('right'), point: pt };
     };
 
     const onPointerDown = (ev) => {
@@ -866,8 +943,10 @@ function mountFullscreenWebGL(opts) {
         drag.vy = 0;
         projectScreenToSnow(ev.clientX, ev.clientY, hitPoint);
         previewBall.position.copy(hitPoint);
-        previewBall.scale.setScalar(0.75);
+        previewBall.scale.setScalar(0.52);
         previewBall.visible = true;
+        lastTrackPos.set(999, 0, 999);
+        addSnowTrack3D(hitPoint, 0.52);
       } else {
         drag.mode = 'orbit';
         canvas.style.cursor = isChalet ? 'pointer' : 'grabbing';
@@ -927,7 +1006,10 @@ function mountFullscreenWebGL(opts) {
         drag.dist += step;
         projectScreenToSnow(ev.clientX, ev.clientY, hitPoint);
         previewBall.position.copy(hitPoint);
-        previewBall.scale.setScalar(Math.min(1.45, 0.75 + drag.dist * 0.006));
+        // Croissance progressive et naturelle de la boule de neige en roulant
+        const ballScale = Math.min(1.52, 0.52 + drag.dist * 0.0022);
+        previewBall.scale.setScalar(ballScale);
+        addSnowTrack3D(hitPoint, ballScale);
       } else if (drag.mode === 'orbit') {
         const dx = ev.clientX - drag.lastX;
         const dy = ev.clientY - drag.lastY;
@@ -1079,13 +1161,54 @@ function mountFullscreenWebGL(opts) {
     };
 
     const stepSnowballPhysics = (dt) => {
+      for (let i = snowTracks.length - 1; i >= 0; i -= 1) {
+        const tr = snowTracks[i];
+        tr.life += dt;
+        if (tr.life >= tr.maxLife) {
+          exteriorGroup.remove(tr.mesh);
+          tr.mesh.material.dispose();
+          snowTracks.splice(i, 1);
+          continue;
+        }
+        const fade = 1 - tr.life / tr.maxLife;
+        tr.mesh.material.opacity = 0.84 * Math.min(1, fade * 1.4);
+      }
+
       for (let i = activeBalls.length - 1; i >= 0; i -= 1) {
         const b = activeBalls[i];
         b.life += dt;
+        prevBallPos.copy(b.mesh.position);
         b.vy -= 13.5 * dt;
         b.mesh.position.x += b.vx * dt;
         b.mesh.position.y += b.vy * dt;
         b.mesh.position.z += b.vz * dt;
+
+        // Collision exacte avec le chalet : stoppe la boule et laisse une tache blanche
+        if (chaletMeshes.length > 0) {
+          segDir.subVectors(b.mesh.position, prevBallPos);
+          const segLen = segDir.length();
+          if (segLen > 0.0001) {
+            segDir.multiplyScalar(1 / segLen);
+            ballRaycaster.set(prevBallPos, segDir);
+            ballRaycaster.near = 0;
+            ballRaycaster.far = segLen + b.radius * 0.85;
+            const hits = ballRaycaster.intersectObjects(chaletMeshes, true);
+            if (hits.length > 0) {
+              const hit = hits[0];
+              if (hit.face?.normal) {
+                worldNormal.copy(hit.face.normal).transformDirection(hit.object.matrixWorld).normalize();
+              } else {
+                worldNormal.set(0, 0, 1);
+              }
+              spawnChaletSplat3D(hit.point, worldNormal, b.radius / 0.18);
+              spawnBurst3D(hit.point, 14);
+              opts.onSnowHit?.();
+              exteriorGroup.remove(b.mesh);
+              activeBalls.splice(i, 1);
+              continue;
+            }
+          }
+        }
 
         if (b.mesh.position.y < b.radius) {
           b.mesh.position.y = b.radius;

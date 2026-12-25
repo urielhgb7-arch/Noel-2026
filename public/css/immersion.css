@@ -552,6 +552,17 @@ body[data-screen="countdown"]::after {
   animation: windowPulse 3.6s ease-in-out infinite;
 }
 
+/* Tache blanche de boule de neige collee sur le chalet 2.5D */
+.chalet-25d-splat {
+  position: absolute;
+  z-index: 5;
+  transform: translate(-50%, -50%);
+  border-radius: 52% 48% 54% 46% / 48% 56% 44% 52%;
+  background: radial-gradient(circle at 38% 34%, #ffffff 0%, #eef4fc 72%, rgba(212, 226, 244, 0.85) 100%);
+  box-shadow: 0 2px 6px rgba(12, 22, 38, 0.22);
+  pointer-events: none;
+}
+
 .chalet-25d-img {
   position: relative;
   z-index: 2;

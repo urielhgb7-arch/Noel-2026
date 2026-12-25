@@ -194,6 +194,26 @@ function stepSnowballs(state, dt) {
       if (Math.abs(b.vy) < 18) b.vy = 0;
     }
     b.life += dt;
+    // Collision 2.5D avec la facade du chalet au centre : tache blanche persistante
+    if (b.vy < 0 && b.y < state.h * 0.44 && b.x > state.w * 0.33 && b.x < state.w * 0.67) {
+      const stage = document.querySelector('#chalet-horizon .chalet-25d-stage');
+      if (stage && stage.querySelectorAll('.chalet-25d-splat').length < 18) {
+        const splat = document.createElement('span');
+        splat.className = 'chalet-25d-splat';
+        const px = 28 + Math.random() * 44;
+        const py = 30 + Math.random() * 44;
+        splat.style.left = `${px.toFixed(1)}%`;
+        splat.style.top = `${py.toFixed(1)}%`;
+        const sz = Math.round(12 + b.r * 0.55);
+        splat.style.width = `${sz}px`;
+        splat.style.height = `${Math.round(sz * 0.88)}px`;
+        stage.appendChild(splat);
+      }
+      spawnSnowParticles(state.particles, b.x, b.y, 14, true);
+      state.onHit?.(state.knocked);
+      state.balls.splice(i, 1);
+      continue;
+    }
     for (const obs of state.obstacles) {
       if (obs.state !== 'standing') continue;
       const dx = b.x - obs.x;
@@ -235,15 +255,34 @@ function renderGameFrame(state, dt) {
   const { ctx, w, h } = state;
   ctx.clearRect(0, 0, w, h);
 
-  // Sillage leger dans la neige pendant le glissement.
-  if (state.trail.length > 1) {
-    ctx.strokeStyle = 'rgba(182, 204, 232, 0.45)';
+  // Traces noires dans la neige (sillage actif + sillages persistants en fondu)
+  const drawDarkTrack = (pts, alpha) => {
+    if (pts.length < 2) return;
+    ctx.save();
     ctx.lineCap = 'round';
-    ctx.lineWidth = 4;
-    ctx.beginPath();
-    state.trail.forEach((pt, idx) => (idx === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y)));
-    ctx.stroke();
+    ctx.lineJoin = 'round';
+    ctx.globalAlpha = alpha;
+    ctx.strokeStyle = 'rgba(18, 25, 36, 0.72)';
+    for (let i = 1; i < pts.length; i += 1) {
+      ctx.lineWidth = Math.max(4, pts[i].w ?? 7);
+      ctx.beginPath();
+      ctx.moveTo(pts[i - 1].x, pts[i - 1].y);
+      ctx.lineTo(pts[i].x, pts[i].y);
+      ctx.stroke();
+    }
+    ctx.restore();
+  };
+
+  for (let i = state.fadeTrails.length - 1; i >= 0; i -= 1) {
+    const ft = state.fadeTrails[i];
+    ft.life += dt;
+    if (ft.life >= ft.maxLife) {
+      state.fadeTrails.splice(i, 1);
+      continue;
+    }
+    drawDarkTrack(ft.pts, Math.max(0, 1 - ft.life / ft.maxLife));
   }
+  drawDarkTrack(state.trail, 1);
 
   for (const obs of state.obstacles) {
     if (obs.state === 'falling') {
@@ -298,6 +337,10 @@ function launchSnowball(state) {
   d.active = false;
   const guide = document.getElementById('snow-guide');
   if (guide && guide.dataset.used !== 'true') guide.dataset.used = 'true';
+  if (state.trail.length > 1) {
+    state.fadeTrails.push({ pts: state.trail.slice(), life: 0, maxLife: 4.5 });
+    if (state.fadeTrails.length > 6) state.fadeTrails.shift();
+  }
   state.trail = [];
   let vx = d.vx * 24;
   let vy = d.vy * 20 - 110;
@@ -327,8 +370,8 @@ function bindSnowballEvents(canvas, state, opts, resize, reset) {
     const r = canvas.getBoundingClientRect();
     const x = ev.clientX - r.left;
     const y = ev.clientY - r.top;
-    state.drag = { active: true, startX: x, startY: y, x, y, vx: 0, vy: 0, r: 8, dist: 0 };
-    state.trail = [{ x, y }];
+    state.drag = { active: true, startX: x, startY: y, x, y, vx: 0, vy: 0, r: 7, dist: 0 };
+    state.trail = [{ x, y, w: 6 }];
     canvas.setPointerCapture?.(ev.pointerId);
   };
   const onMove = (ev) => {
@@ -342,9 +385,10 @@ function bindSnowballEvents(canvas, state, opts, resize, reset) {
     state.drag.x = nx;
     state.drag.y = ny;
     state.drag.dist += step;
-    state.drag.r = Math.min(23, 8 + state.drag.dist * 0.14);
-    state.trail.push({ x: nx, y: ny });
-    if (state.trail.length > 22) state.trail.shift();
+    // Croissance progressive et naturelle de la boule de neige en roulant
+    state.drag.r = Math.min(24, 7 + state.drag.dist * 0.048);
+    state.trail.push({ x: nx, y: ny, w: Math.min(20, state.drag.r * 0.85) });
+    if (state.trail.length > 48) state.trail.shift();
     if (step > 4) spawnSnowParticles(state.particles, nx, ny + state.drag.r * 0.5, 2, false);
   };
   const onUp = () => launchSnowball(state);
@@ -376,10 +420,10 @@ export function createSnowballGame(canvas, opts) {
 
   const state = {
     ctx, w: 0, h: 0, dpr: 1,
-    obstacles: [], balls: [], particles: [], trail: [],
+    obstacles: [], balls: [], particles: [], trail: [], fadeTrails: [],
     knocked: 0, disposed: false, rafId: 0, lastTime: 0,
     onHit: opts.onHit,
-    drag: { active: false, startX: 0, startY: 0, x: 0, y: 0, vx: 0, vy: 0, r: 8, dist: 0 },
+    drag: { active: false, startX: 0, startY: 0, x: 0, y: 0, vx: 0, vy: 0, r: 7, dist: 0 },
     syncHud() {
       if (opts.statusEl) {
         opts.statusEl.textContent = state.knocked >= 2
@@ -395,6 +439,8 @@ export function createSnowballGame(canvas, opts) {
     state.balls = [];
     state.particles = [];
     state.trail = [];
+    state.fadeTrails = [];
+    document.querySelectorAll('.chalet-25d-splat').forEach((el) => el.remove());
     state.obstacles = buildObstacles(state.w, state.h);
     state.syncHud();
     renderGameFrame(state, 0.016);

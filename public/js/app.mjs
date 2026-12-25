@@ -19,6 +19,8 @@ import { createSkyEngine } from './sky.mjs';
 import { createWrappedController } from './wrapped.mjs';
 
 const TARGET_MIDNIGHT = new Date(2026, 11, 25, 0, 0, 0, 0);
+const TARGET_NEW_YEAR = new Date(2027, 0, 1, 0, 0, 0, 0);
+const NEW_YEAR_REDIRECT_URL = 'https://site-nouvel-an-2026.vercel.app/';
 
 const PUBLIC_CARD = {
   prenom: '',
@@ -1196,8 +1198,38 @@ async function bootstrap() {
     window.location.reload();
   });
 
+  const newYearPillText = document.getElementById('newyear-countdown-text');
+  const stayOnChristmas = params.get('stay') === '1';
+  let newYearTimer = 0;
+
+  /**
+   * @brief Met a jour le decompte non bloquant vers le 1er janvier 2027 et redirige a minuit pile.
+   * @return {void}
+   */
+  function updateNewYearCountdown() {
+    const remainingMs = TARGET_NEW_YEAR.getTime() - Date.now();
+    if (remainingMs <= 0) {
+      if (newYearPillText) newYearPillText.textContent = '2027 · En route…';
+      if (!stayOnChristmas) {
+        window.location.replace(NEW_YEAR_REDIRECT_URL);
+      }
+      return;
+    }
+    const totalSec = Math.floor(remainingMs / 1000);
+    const days = Math.floor(totalSec / 86400);
+    const hours = Math.floor((totalSec % 86400) / 3600);
+    const minutes = Math.floor((totalSec % 3600) / 60);
+    const seconds = totalSec % 60;
+    if (newYearPillText) {
+      newYearPillText.textContent = `2027 · ${pad2(days)}j ${pad2(hours)}:${pad2(minutes)}:${pad2(seconds)}`;
+    }
+  }
+  updateNewYearCountdown();
+  newYearTimer = window.setInterval(updateNewYearCountdown, 1000);
+
   window.addEventListener('beforeunload', () => {
     if (countdownTimer) window.clearInterval(countdownTimer);
+    if (newYearTimer) window.clearInterval(newYearTimer);
     window.removeEventListener('pointerdown', onFirstGesture);
     window.removeEventListener('keydown', onFirstGesture);
     cardScreen.removeEventListener('scroll', onCardScroll);

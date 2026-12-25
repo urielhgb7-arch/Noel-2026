@@ -11,6 +11,7 @@ export const VIP_TEMPLATES = [
   { id: 'mode-africaine', label: 'Atelier Wax' },
   { id: 'bleu-multivers', label: 'Bleu Multivers' },
   { id: 'byuna-violet', label: 'Violet Royal' },
+  { id: 'nuit-enneigee', label: 'Nuit Enneigée' },
 ];
 
 const VIP_STYLE_IDS = new Set(VIP_TEMPLATES.map((t) => t.id));
@@ -391,6 +392,51 @@ function buildByunaVioletCard(card) {
   return { root, qrCanvas };
 }
 
+/**
+ * @brief Construit la carte privee nuit-enneigee (chalet sous la neige reelle + stickers).
+ * @param {{ prenom: string, texte: string, signature?: string }} card Donnees validees.
+ * @return {{ root: HTMLElement, qrCanvas: HTMLCanvasElement }}
+ */
+function buildNuitEnneigeeCard(card) {
+  const root = el('div', 'sc-card vip-card vip-card--nuit-enneigee');
+  const slab = el('span', 'vip-slab');
+  slab.setAttribute('aria-hidden', 'true');
+
+  const surface = el('div', 'vip-surface');
+  const photo = stickerImg('winter-cabin.webp', 'vip-snow-bg');
+  const scrim = el('span', 'vip-snow-scrim');
+  scrim.setAttribute('aria-hidden', 'true');
+
+  const snowLayer = el('div', 'vip-snow-layer');
+  snowLayer.setAttribute('aria-hidden', 'true');
+  for (let i = 1; i <= 18; i += 1) {
+    snowLayer.appendChild(el('span', `vip-snow-flake vip-snow-flake--${i}`));
+  }
+
+  const inner = el('div', 'vip-inner vip-inner--snow');
+  const titleText = card.prenom?.trim() ? card.prenom.trim() : 'Joyeux Noël';
+  const title = el('h2', 'vip-title vip-title--snow', titleText);
+  title.id = 'card-name';
+
+  const msg = el('div', 'vip-msg vip-msg--snow');
+  appendBodyText(msg, card.texte);
+
+  const { foot, qrCanvas } = buildVipFooter(card);
+  inner.append(title, msg, foot);
+  surface.append(photo, scrim, snowLayer, inner);
+
+  const ornaments = el('div', 'vip-ornaments');
+  ornaments.setAttribute('aria-hidden', 'true');
+  ornaments.append(
+    stickerImg('bow-sky.webp', 'vip-sticker vip-pos-snow-bow'),
+    stickerImg('pine-gold.webp', 'vip-sticker vip-pos-snow-pine'),
+    stickerImg('cocoa-mug.webp', 'vip-sticker vip-pos-snow-cocoa')
+  );
+
+  root.append(slab, surface, ornaments);
+  return { root, qrCanvas };
+}
+
 const VIP_BUILDERS = {
   papillon: buildPapillonCard,
   'rose-velours': buildRoseVeloursCard,
@@ -398,6 +444,7 @@ const VIP_BUILDERS = {
   'mode-africaine': buildModeAfricaineCard,
   'bleu-multivers': buildBleuMultiversCard,
   'byuna-violet': buildByunaVioletCard,
+  'nuit-enneigee': buildNuitEnneigeeCard,
 };
 
 /**

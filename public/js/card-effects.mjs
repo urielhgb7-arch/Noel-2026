@@ -48,6 +48,14 @@ const VIP_BURST_SETS = {
     { color: '#C89B4B', size: 11 },
     { color: '#8E62C4', size: 12 },
   ],
+  'nuit-enneigee': [
+    { src: '/assets/vip/bow-sky.webp', size: 32 },
+    { src: '/assets/vip/pine-gold.webp', size: 28 },
+    { src: '/assets/vip/cocoa-mug.webp', size: 26 },
+    { color: '#FFFFFF', size: 12 },
+    { color: '#CFE7FF', size: 10 },
+    { color: '#FFE59E', size: 9 },
+  ],
 };
 
 const CLASSIC_BURST_SETS = {

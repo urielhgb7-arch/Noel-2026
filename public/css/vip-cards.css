@@ -519,6 +519,153 @@
   }
 }
 
+/* 7. Carte privee Nuit Enneigee (photo chalet sous la neige + chute de neige reelle + stickers) */
+.vip-card--nuit-enneigee .vip-slab {
+  background: linear-gradient(165deg, #1b3158, #0c172b);
+}
+
+.vip-card--nuit-enneigee .vip-surface {
+  background: #142646;
+  border: 1.5px solid rgba(232, 206, 150, 0.72);
+  overflow: hidden;
+  border-radius: 22px;
+}
+
+.vip-snow-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 12%;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.vip-snow-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(16, 30, 56, 0.04) 0%,
+    rgba(14, 26, 48, 0.22) 34%,
+    rgba(10, 20, 38, 0.78) 62%,
+    rgba(9, 17, 34, 0.92) 100%
+  );
+  pointer-events: none;
+  z-index: 1;
+}
+
+.vip-inner--snow {
+  position: relative;
+  z-index: 3;
+  background: transparent;
+  border: 1px solid rgba(232, 206, 150, 0.34);
+  padding-top: 158px;
+}
+
+.vip-title--snow {
+  color: #fffdf9;
+  text-shadow: 0 2px 14px rgba(5, 10, 24, 0.78);
+}
+
+.vip-msg--snow {
+  color: #f3f7fd;
+  text-shadow: 0 1px 10px rgba(5, 10, 24, 0.72);
+  padding-bottom: 58px;
+}
+
+.vip-card--nuit-enneigee .vip-foot {
+  border-top-color: rgba(232, 206, 150, 0.34);
+}
+
+.vip-card--nuit-enneigee .vip-sig {
+  color: #f5d993;
+  text-shadow: 0 1px 8px rgba(5, 10, 24, 0.65);
+}
+
+.vip-pos-snow-bow {
+  top: 6px;
+  left: 8px;
+  width: 60px;
+  transform: translateZ(20px) rotate(-10deg);
+  filter: drop-shadow(0 6px 10px rgba(6, 12, 26, 0.48));
+}
+
+.vip-pos-snow-pine {
+  bottom: 84px;
+  left: 16px;
+  width: 54px;
+  transform: translateZ(18px);
+  filter: drop-shadow(0 6px 10px rgba(6, 12, 26, 0.48));
+}
+
+.vip-pos-snow-cocoa {
+  bottom: 84px;
+  right: 84px;
+  width: 52px;
+  transform: translateZ(18px);
+  filter: drop-shadow(0 6px 10px rgba(6, 12, 26, 0.42));
+}
+
+/* Chute de neige realiste multi-profondeur sur la carte */
+.vip-snow-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  overflow: hidden;
+  border-radius: 22px;
+}
+
+.vip-snow-flake {
+  position: absolute;
+  top: -12px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.96) 0%, rgba(226, 241, 255, 0.55) 65%, transparent 100%);
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: vipSnowFall 6.8s linear infinite;
+}
+
+@keyframes vipSnowFall {
+  0% { transform: translate3d(0, -10px, 0); opacity: 0; }
+  10% { opacity: 0.92; }
+  50% { transform: translate3d(14px, 240px, 0); opacity: 0.85; }
+  88% { opacity: 0.72; }
+  100% { transform: translate3d(-8px, 520px, 0); opacity: 0; }
+}
+
+.vip-snow-flake--1 { left: 6%; width: 5px; height: 5px; animation-duration: 6.2s; animation-delay: 0s; }
+.vip-snow-flake--2 { left: 14%; width: 3px; height: 3px; animation-duration: 8.4s; animation-delay: 1.2s; }
+.vip-snow-flake--3 { left: 22%; width: 6px; height: 6px; animation-duration: 5.8s; animation-delay: 2.4s; filter: blur(0.4px); }
+.vip-snow-flake--4 { left: 30%; width: 4px; height: 4px; animation-duration: 7.4s; animation-delay: 0.5s; }
+.vip-snow-flake--5 { left: 38%; width: 3px; height: 3px; animation-duration: 9.1s; animation-delay: 3.1s; }
+.vip-snow-flake--6 { left: 46%; width: 7px; height: 7px; animation-duration: 5.5s; animation-delay: 1.8s; filter: blur(0.6px); }
+.vip-snow-flake--7 { left: 54%; width: 4px; height: 4px; animation-duration: 7.8s; animation-delay: 4.0s; }
+.vip-snow-flake--8 { left: 62%; width: 5px; height: 5px; animation-duration: 6.6s; animation-delay: 0.9s; }
+.vip-snow-flake--9 { left: 70%; width: 3px; height: 3px; animation-duration: 8.8s; animation-delay: 2.9s; }
+.vip-snow-flake--10 { left: 78%; width: 6px; height: 6px; animation-duration: 6.0s; animation-delay: 1.5s; filter: blur(0.4px); }
+.vip-snow-flake--11 { left: 86%; width: 4px; height: 4px; animation-duration: 7.2s; animation-delay: 3.7s; }
+.vip-snow-flake--12 { left: 93%; width: 5px; height: 5px; animation-duration: 6.5s; animation-delay: 0.3s; }
+.vip-snow-flake--13 { left: 10%; width: 4px; height: 4px; animation-duration: 7.9s; animation-delay: 4.6s; }
+.vip-snow-flake--14 { left: 28%; width: 5px; height: 5px; animation-duration: 6.3s; animation-delay: 5.1s; }
+.vip-snow-flake--15 { left: 48%; width: 3px; height: 3px; animation-duration: 9.4s; animation-delay: 2.1s; }
+.vip-snow-flake--16 { left: 66%; width: 4px; height: 4px; animation-duration: 7.1s; animation-delay: 4.9s; }
+.vip-snow-flake--17 { left: 82%; width: 6px; height: 6px; animation-duration: 5.9s; animation-delay: 3.4s; filter: blur(0.5px); }
+.vip-snow-flake--18 { left: 42%; width: 4px; height: 4px; animation-duration: 8.2s; animation-delay: 5.6s; }
+
+@media (max-width: 360px) {
+  .vip-inner--snow { padding-top: 132px; }
+  .vip-pos-snow-bow { width: 50px; }
+  .vip-pos-snow-pine { width: 44px; bottom: 82px; }
+  .vip-pos-snow-cocoa { width: 42px; bottom: 82px; right: 78px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vip-snow-flake { animation: none !important; opacity: 0.45; transform: translateY(80px); }
+}
+
 .vip-effect-hint {
   margin: 0;
   font-family: var(--font-mono);

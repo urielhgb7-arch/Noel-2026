@@ -29,6 +29,7 @@ const VIP_STYLES = [
   'mode-africaine',
   'bleu-multivers',
   'byuna-violet',
+  'nuit-enneigee',
 ];
 
 /**

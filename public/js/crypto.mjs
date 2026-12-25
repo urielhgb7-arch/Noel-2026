@@ -25,6 +25,7 @@ export const ALLOWED_STYLES = new Set([
   'mode-africaine',
   'bleu-multivers',
   'byuna-violet',
+  'nuit-enneigee',
 ]);
 const MAX_SLIDES = 4;
 const MAX_BANDEAU_LENGTH = 160;

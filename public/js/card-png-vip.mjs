@@ -548,6 +548,75 @@ async function drawEnvolee(ctx, card, qr) {
 }
 
 /**
+ * @brief Dessine la carte privee nuit-enneigee (photo chalet + neige + stickers) en HD 2x.
+ * @param {CanvasRenderingContext2D} ctx Contexte 2D.
+ * @param {object} card Donnees.
+ * @param {HTMLCanvasElement} qr QR code.
+ * @return {Promise<void>}
+ */
+async function drawNuitEnneigee(ctx, card, qr) {
+  const W = 1080;
+  const H = 1440;
+  const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
+  bgGrad.addColorStop(0, '#2B4C7E');
+  bgGrad.addColorStop(0.5, '#1D3358');
+  bgGrad.addColorStop(1, '#0F1C33');
+  ctx.fillStyle = bgGrad;
+  ctx.fillRect(0, 0, W, H);
+
+  const [cabin, bowSky, pine, cocoa] = await Promise.all([
+    loadImage('/assets/vip/winter-cabin.webp'),
+    loadImage('/assets/vip/bow-sky.webp'),
+    loadImage('/assets/vip/pine-gold.webp'),
+    loadImage('/assets/vip/cocoa-mug.webp'),
+  ]);
+
+  if (cabin && cabin.naturalWidth) {
+    const targetW = W;
+    const targetH = (cabin.naturalHeight / cabin.naturalWidth) * targetW;
+    ctx.drawImage(cabin, 0, 0, targetW, Math.max(targetH, 680));
+  }
+
+  const scrim = ctx.createLinearGradient(0, 260, 0, H);
+  scrim.addColorStop(0, 'rgba(14, 26, 48, 0.14)');
+  scrim.addColorStop(0.38, 'rgba(12, 23, 44, 0.72)');
+  scrim.addColorStop(1, 'rgba(10, 19, 36, 0.94)');
+  ctx.fillStyle = scrim;
+  ctx.fillRect(0, 0, W, H);
+
+  // Flocons realistes disperses
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+  const flakes = [
+    [90, 120, 6], [240, 210, 4], [420, 95, 5], [610, 180, 7], [780, 110, 4],
+    [940, 230, 6], [160, 390, 5], [330, 440, 3], [880, 410, 5], [1000, 520, 4],
+    [110, 680, 4], [970, 760, 5], [520, 320, 4], [700, 350, 6], [190, 910, 3],
+  ];
+  for (const [fx, fy, fr] of flakes) {
+    ctx.beginPath();
+    ctx.arc(fx, fy, fr, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.strokeStyle = 'rgba(232, 206, 150, 0.52)';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.roundRect(42, 42, W - 84, H - 84, 34);
+  ctx.stroke();
+
+  drawSticker(ctx, bowSky, { x: 54, y: 40, w: 148, angle: -10, shadow: 'rgba(6,12,26,0.45)' });
+
+  ctx.fillStyle = '#FFFDF9';
+  ctx.font = '700 88px "Cormorant Garamond", Georgia, serif';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'top';
+  ctx.fillText(card.prenom?.trim() || 'Joyeux Noël', 102, 460);
+  drawBody(ctx, card.texte, { x: 102, y: 584, w: W - 204, h: 470, color: '#F2F6FC' });
+  drawFooter(ctx, { x: 102, y: 1140, w: W - 204, sig: card.signature || 'Avec chaleur', qr, color: '#F5D993', rule: 'rgba(232,206,150,0.34)' });
+  drawSticker(ctx, pine, { x: 88, y: 974, w: 120, shadow: 'rgba(6,12,26,0.42)' });
+  drawSticker(ctx, cocoa, { x: W - 252, y: 972, w: 122, shadow: 'rgba(6,12,26,0.42)' });
+}
+
+/**
  * @brief Exporte une carte VIP ou publique illustree en Blob PNG HD 2x (2160x2880).
  * @param {{ prenom: string, texte: string, signature?: string }} card Donnees validees.
  * @param {HTMLCanvasElement} qrCanvas Canvas contenant deja le QR code.
@@ -571,6 +640,7 @@ export async function renderVipTemplateToPngBlob(card, qrCanvas, styleId) {
     'mode-africaine': drawModeAfricaine,
     'bleu-multivers': drawBleuMultivers,
     'byuna-violet': drawByunaViolet,
+    'nuit-enneigee': drawNuitEnneigee,
     soleil: drawSoleil,
     azur: drawAzur,
     envolee: drawEnvolee,

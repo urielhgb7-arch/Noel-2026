@@ -226,6 +226,86 @@ function disposeObjectTree(root) {
  * @param {any} parent Groupe exterieur.
  * @return {void}
  */
+/**
+ * @brief Construit un pavillon/esplanade 2027 chaleureux au loin sur l'horizon 3D.
+ * @param {any} THREE Module Three.js.
+ * @param {any} parent Groupe parent (exteriorGroup).
+ * @return {{ group: any, light: any, beamMat: any, coreMat: any, lanternMats: any[] }}
+ */
+function createDistantBeacon3D(THREE, parent) {
+  const group = new THREE.Group();
+  group.position.set(8.65, -0.02, -12.6);
+  group.rotation.y = -0.46;
+  group.scale.setScalar(1.18);
+
+  const terrace = new THREE.Mesh(
+    new THREE.CylinderGeometry(1.55, 1.85, 0.18, 16),
+    new THREE.MeshStandardMaterial({ color: 0xe6eef6, roughness: 0.85 })
+  );
+  terrace.position.y = 0.08;
+  group.add(terrace);
+
+  const deck = new THREE.Mesh(
+    new THREE.CylinderGeometry(1.12, 1.18, 0.14, 12),
+    new THREE.MeshStandardMaterial({ color: 0x4b2f21, roughness: 0.72 })
+  );
+  deck.position.y = 0.22;
+  group.add(deck);
+
+  const postMat = new THREE.MeshStandardMaterial({ color: 0x3b2317, roughness: 0.7 });
+  for (const [px, pz] of [[-0.78, -0.52], [0.78, -0.52], [-0.78, 0.52], [0.78, 0.52]]) {
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.055, 1.32, 6), postMat);
+    post.position.set(px, 0.92, pz);
+    group.add(post);
+  }
+
+  const roof = new THREE.Mesh(
+    new THREE.ConeGeometry(1.38, 0.72, 6),
+    new THREE.MeshStandardMaterial({ color: 0x7b2226, roughness: 0.65 })
+  );
+  roof.position.y = 1.82;
+  roof.rotation.y = Math.PI / 6;
+  group.add(roof);
+
+  const coreMat = new THREE.MeshBasicMaterial({
+    color: 0xffdf8e,
+    transparent: true,
+    opacity: 0.65,
+  });
+  const core = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.62, 1.05, 10), coreMat);
+  core.position.y = 0.82;
+  group.add(core);
+
+  const beamMat = new THREE.MeshBasicMaterial({
+    color: 0xffe29a,
+    transparent: true,
+    opacity: 0.14,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide,
+  });
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(1.25, 0.42, 6.2, 12, 1, true), beamMat);
+  beam.position.y = 3.85;
+  group.add(beam);
+
+  const lanternMats = [];
+  const lanternGeo = new THREE.SphereGeometry(0.11, 8, 6);
+  for (const [lx, ly, lz] of [[-0.92, 1.38, 0.62], [0.92, 1.38, 0.62], [-1.35, 0.62, 0.25], [1.35, 0.62, 0.25]]) {
+    const lm = new THREE.MeshBasicMaterial({ color: 0xffe08a });
+    const lMesh = new THREE.Mesh(lanternGeo, lm);
+    lMesh.position.set(lx, ly, lz);
+    group.add(lMesh);
+    lanternMats.push(lm);
+  }
+
+  const light = new THREE.PointLight(0xffcb6b, 4.2, 14.0);
+  light.position.set(0, 1.35, 0.35);
+  group.add(light);
+
+  parent.add(group);
+  return { group, light, beamMat, coreMat, lanternMats };
+}
+
 function buildSnowGroundAndRocks(THREE, parent) {
   const geo = new THREE.PlaneGeometry(130, 100, 56, 44);
   geo.rotateX(-Math.PI / 2);
@@ -400,6 +480,8 @@ function mountFullscreenWebGL(opts) {
   let focusBlend = 0;
   let musicPlaying = false;
   let isDayTheme = false;
+  let newYearUrgency = 0.16;
+  const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   let pendingDropMode = /** @type {'reset'|'start'|'settle'|null} */ (null);
   /** @type {any} */
   let interiorRef = null;
@@ -471,6 +553,7 @@ function mountFullscreenWebGL(opts) {
     const entryHoverLight = new THREE.PointLight(0xffe29a, 0, 3.6);
     exteriorGroup.add(entryHoverLight);
     buildSnowGroundAndRocks(THREE, exteriorGroup);
+    const distantBeacon = createDistantBeacon3D(THREE, exteriorGroup);
 
     // 3 Bonhommes de neige 3D cibles
     const snowmanTargets = [
@@ -1366,6 +1449,7 @@ function mountFullscreenWebGL(opts) {
       if (disposed) return;
       rafId = window.requestAnimationFrame(renderLoop);
 
+      try {
       if (opts.isCardActive()) {
         canvas.style.display = 'none';
         return;
@@ -1385,6 +1469,10 @@ function mountFullscreenWebGL(opts) {
       moonDir.color.setHex(isDayTheme ? 0xfff4d4 : 0xeef6ff);
       warmRim.intensity += (targetRim - warmRim.intensity) * 0.08;
       windowGlow.intensity = (isDayTheme ? 2.4 : 4.2) + currentZoom * 1.4 + Math.sin(elapsed * 2.5) * 0.3;
+      const beaconPulse = prefersReducedMotion ? 1 : 0.9 + Math.sin(elapsed * (1.8 + newYearUrgency * 2.4)) * (0.08 + newYearUrgency * 0.12);
+      distantBeacon.light.intensity = (isDayTheme ? 2.6 : 4.4 + newYearUrgency * 6.5) * beaconPulse;
+      distantBeacon.beamMat.opacity = (isDayTheme ? 0.08 : 0.12 + newYearUrgency * 0.22) * beaconPulse;
+      distantBeacon.coreMat.opacity = Math.min(0.95, (0.5 + newYearUrgency * 0.45) * beaconPulse);
 
       if (opts.isCountdownActive()) {
         exteriorGroup.visible = true;
@@ -1666,9 +1754,14 @@ function mountFullscreenWebGL(opts) {
             hornWorldVec,
             isDoorHovered,
             isDay: isDayTheme,
+            newYearUrgency,
           });
         }
         renderer.render(scene, camera);
+      }
+      } catch {
+        disposed = true;
+        opts.onWebGLFallback?.();
       }
     };
     rafId = window.requestAnimationFrame(renderLoop);
@@ -1742,6 +1835,9 @@ function mountFullscreenWebGL(opts) {
     setTheme(theme) {
       isDayTheme = theme === 'day';
     },
+    setNewYearUrgency(urgency) {
+      newYearUrgency = Math.max(0, Math.min(1, Number.isFinite(urgency) ? urgency : 0.16));
+    },
     triggerGiftOpen() {
       giftOpenAnim = true;
       giftOpenT = 0;
@@ -1752,6 +1848,8 @@ function mountFullscreenWebGL(opts) {
     destroy() {
       disposed = true;
       cleanupInner();
+      canvas.remove();
+      document.body.classList.remove('mode-webgl');
     },
   };
 }
@@ -2140,6 +2238,10 @@ function mountMode25D(opts) {
       opts.midnightScreen.dataset.musicPlaying = String(Boolean(playing));
     },
     setTheme: () => {},
+    setNewYearUrgency: (urgency) => {
+      const clamped = Math.max(0, Math.min(1, Number.isFinite(urgency) ? urgency : 0.16));
+      document.documentElement.style.setProperty('--ny-urgency', clamped.toFixed(3));
+    },
     triggerGiftOpen: () => {},
     startCabinEntry: (mode = 'door', winSide = 'right') => {
       if (opts.isMidnightActive()) {
@@ -2179,6 +2281,7 @@ export function mountHybridScenes(opts) {
   let lastPlaying = false;
   let lastZoom = 0;
   let lastTheme = /** @type {'day'|'night'} */ ('night');
+  let lastUrgency = 0.16;
 
   if (shouldUseWebGL()) {
     const ctrl = mountFullscreenWebGL({
@@ -2191,6 +2294,7 @@ export function mountHybridScenes(opts) {
         fb.setInteriorFocus(lastFocus);
         fb.setMusicPlaying(lastPlaying);
         fb.setTheme(lastTheme);
+        fb.setNewYearUrgency(lastUrgency);
         active = fb;
       },
     });
@@ -2220,6 +2324,11 @@ export function mountHybridScenes(opts) {
         lastTheme = theme === 'day' ? 'day' : 'night';
         if (active) active.setTheme(lastTheme);
         else ctrl.setTheme(lastTheme);
+      },
+      setNewYearUrgency: (urgency) => {
+        lastUrgency = Math.max(0, Math.min(1, Number.isFinite(urgency) ? urgency : 0.16));
+        if (active) active.setNewYearUrgency(lastUrgency);
+        else ctrl.setNewYearUrgency(lastUrgency);
       },
       triggerGiftOpen: () => {
         if (!active) ctrl.triggerGiftOpen();

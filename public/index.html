@@ -220,15 +220,43 @@
       id="newyear-countdown-pill"
       class="newyear-countdown-pill"
       href="https://site-nouvel-an-2026.vercel.app/"
+      rel="noopener"
+      data-ny-phase="calm"
       role="timer"
       aria-live="off"
       aria-label="Décompte avant le 1er janvier 2027"
-      title="Redirection automatique le 1er janvier 2027 à minuit"
+      title="Redirection automatique le 1er janvier 2027 à minuit (cliquer pour un aperçu)"
     >
-      <svg viewBox="0 0 18 18" width="14" height="14" fill="none" aria-hidden="true">
-        <path d="M9 1.5l1.8 5.2L16 8.5l-5.2 1.8L9 15.5l-1.8-5.2L2 8.5l5.2-1.8Z" fill="#FFE29A" />
+      <span class="newyear-dot" aria-hidden="true"></span>
+      <span class="newyear-meta">
+        <span id="newyear-countdown-eyebrow" class="newyear-eyebrow">CAP SUR 2027</span>
+        <span id="newyear-countdown-text" class="newyear-digits">--j --:--:--</span>
+      </span>
+      <span class="newyear-go" aria-hidden="true">
+        <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 8h10M9 4l4 4-4 4" />
+        </svg>
+      </span>
+    </a>
+
+    <a
+      id="newyear-beacon-25d"
+      class="newyear-beacon-25d"
+      href="https://site-nouvel-an-2026.vercel.app/"
+      rel="noopener"
+      aria-label="Voir l'esplanade illuminée du Nouvel An 2027"
+      title="Esplanade du Nouvel An 2027"
+    >
+      <span class="newyear-beacon-beam" aria-hidden="true"></span>
+      <span class="newyear-beacon-halo" aria-hidden="true"></span>
+      <svg viewBox="0 0 64 56" width="52" height="46" aria-hidden="true">
+        <ellipse cx="32" cy="48" rx="22" ry="5" fill="rgba(255,224,140,0.34)" />
+        <path d="M14 27L32 13L50 27Z" fill="#7B2226" stroke="#F4CE7A" stroke-width="1.2" />
+        <rect x="20" y="27" width="24" height="19" rx="2" fill="rgba(34,20,16,0.9)" stroke="#E8BE6A" stroke-width="1" />
+        <rect x="25" y="32" width="14" height="14" rx="2" fill="#FFE096" />
+        <circle cx="15" cy="40" r="2.6" fill="#FFE49E" />
+        <circle cx="49" cy="40" r="2.6" fill="#FFE49E" />
       </svg>
-      <span id="newyear-countdown-text">2027 · --j --:--:--</span>
     </a>
 
     <main id="stage" class="stage" data-screen="countdown">

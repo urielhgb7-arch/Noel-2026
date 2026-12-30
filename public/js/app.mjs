@@ -13,14 +13,18 @@ import { isVipStyle } from './card-templates-vip.mjs';
 import { decryptCardPayload, parseFragmentLink } from './crypto.mjs';
 import { initImmersionLayer } from './immersion-ui.mjs';
 import { runGarlandLoader } from './loader.mjs';
+import {
+  NEW_YEAR_REDIRECT_URL,
+  TARGET_NEW_YEAR_MS,
+  computeNewYearState,
+  shouldAutoRedirect,
+} from './newyear-bridge.mjs';
 import { getPublicMessageIndexForStyle, PUBLIC_MESSAGES } from './public-styles.mjs';
 import { mountHybridScenes, preloadSceneAssets, shouldUseWebGL } from './scene-3d.mjs';
 import { createSkyEngine } from './sky.mjs';
 import { createWrappedController } from './wrapped.mjs';
 
 const TARGET_MIDNIGHT = new Date(2026, 11, 25, 0, 0, 0, 0);
-const TARGET_NEW_YEAR = new Date(2027, 0, 1, 0, 0, 0, 0);
-const NEW_YEAR_REDIRECT_URL = 'https://site-nouvel-an-2026.vercel.app/';
 
 const PUBLIC_CARD = {
   prenom: '',
@@ -1198,30 +1202,38 @@ async function bootstrap() {
     window.location.reload();
   });
 
+  const newYearPill = document.getElementById('newyear-countdown-pill');
+  const newYearEyebrow = document.getElementById('newyear-countdown-eyebrow');
   const newYearPillText = document.getElementById('newyear-countdown-text');
   const stayOnChristmas = params.get('stay') === '1';
+  let hasNewYearRedirected = false;
   let newYearTimer = 0;
 
   /**
-   * @brief Met a jour le decompte non bloquant vers le 1er janvier 2027 et redirige a minuit pile.
+   * @brief Met a jour le decompte vers le 1er janvier 2027, la lueur du decor et la redirection sure.
    * @return {void}
    */
   function updateNewYearCountdown() {
-    const remainingMs = TARGET_NEW_YEAR.getTime() - Date.now();
-    if (remainingMs <= 0) {
-      if (newYearPillText) newYearPillText.textContent = '2027 · En route…';
-      if (!stayOnChristmas) {
-        window.location.replace(NEW_YEAR_REDIRECT_URL);
-      }
-      return;
+    const state = computeNewYearState(Date.now(), TARGET_NEW_YEAR_MS);
+    if (newYearPill) {
+      newYearPill.dataset.nyPhase = state.phase;
+      newYearPill.setAttribute('aria-label', state.ariaLabel);
     }
-    const totalSec = Math.floor(remainingMs / 1000);
-    const days = Math.floor(totalSec / 86400);
-    const hours = Math.floor((totalSec % 86400) / 3600);
-    const minutes = Math.floor((totalSec % 3600) / 60);
-    const seconds = totalSec % 60;
-    if (newYearPillText) {
-      newYearPillText.textContent = `2027 · ${pad2(days)}j ${pad2(hours)}:${pad2(minutes)}:${pad2(seconds)}`;
+    if (newYearEyebrow) newYearEyebrow.textContent = state.eyebrow;
+    if (newYearPillText) newYearPillText.textContent = state.label;
+    document.documentElement.style.setProperty('--ny-urgency', state.urgency.toFixed(3));
+    hybridScenes?.setNewYearUrgency?.(state.urgency);
+
+    if (
+      shouldAutoRedirect(state, {
+        stay: stayOnChristmas,
+        hasRedirected: hasNewYearRedirected,
+        currentHref: window.location.href,
+        targetUrl: NEW_YEAR_REDIRECT_URL,
+      })
+    ) {
+      hasNewYearRedirected = true;
+      window.location.replace(NEW_YEAR_REDIRECT_URL);
     }
   }
   updateNewYearCountdown();

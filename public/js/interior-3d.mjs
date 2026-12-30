@@ -768,12 +768,90 @@ function createNightSkyWindowState(THREE) {
 }
 
 /**
+ * @brief Dessine au loin dans la fenetre l'esplanade illuminee du Nouvel An 2027.
+ * @param {CanvasRenderingContext2D} ctx Contexte 2D.
+ * @param {number} size Taille du canvas (384).
+ * @param {number} t Temps ecoule en secondes.
+ * @param {number} urgency Intensite evolutive [0..1] a l'approche de minuit.
+ * @param {boolean} isDay True en ambiance diurne.
+ * @return {void}
+ */
+function drawDistantEsplanade(ctx, size, t, urgency, isDay) {
+  const u = Math.max(0, Math.min(1, Number.isFinite(urgency) ? urgency : 0.16));
+  const pulse = 0.92 + Math.sin(t * (1.8 + u * 2.2)) * (0.06 + u * 0.08);
+  const bx = size * 0.72;
+  const by = size * 0.84;
+
+  // Faisceau vertical tres doux vers le ciel nocturne/matinal
+  const beamAlpha = (isDay ? 0.14 : 0.24) + u * (isDay ? 0.18 : 0.34);
+  const beamGrad = ctx.createLinearGradient(bx, by, bx, by - (95 + u * 70));
+  beamGrad.addColorStop(0, `rgba(255, 224, 146, ${(beamAlpha * pulse).toFixed(3)})`);
+  beamGrad.addColorStop(1, 'rgba(255, 224, 146, 0)');
+  ctx.fillStyle = beamGrad;
+  ctx.beginPath();
+  ctx.moveTo(bx - 16, by);
+  ctx.lineTo(bx + 16, by);
+  ctx.lineTo(bx + 36 + u * 16, by - (95 + u * 70));
+  ctx.lineTo(bx - 36 - u * 16, by - (95 + u * 70));
+  ctx.closePath();
+  ctx.fill();
+
+  // Halo chaleureux du rassemblement
+  const haloR = 38 + u * 34;
+  const halo = ctx.createRadialGradient(bx, by, 2, bx, by, haloR);
+  halo.addColorStop(0, `rgba(255, 240, 190, ${Math.min(0.92, (0.48 + u * 0.42) * pulse).toFixed(3)})`);
+  halo.addColorStop(0.45, `rgba(244, 188, 92, ${(0.28 + u * 0.26).toFixed(3)})`);
+  halo.addColorStop(1, 'rgba(244, 188, 92, 0)');
+  ctx.fillStyle = halo;
+  ctx.beginPath();
+  ctx.arc(bx, by, haloR, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Crete enneigee au loin
+  ctx.fillStyle = isDay ? 'rgba(220, 234, 248, 0.94)' : 'rgba(20, 34, 62, 0.92)';
+  ctx.beginPath();
+  ctx.moveTo(0, size);
+  ctx.lineTo(0, size * 0.85);
+  ctx.quadraticCurveTo(size * 0.35, size * 0.78, bx, by + 2);
+  ctx.quadraticCurveTo(size * 0.9, size * 0.87, size, size * 0.82);
+  ctx.lineTo(size, size);
+  ctx.closePath();
+  ctx.fill();
+
+  // Silhouette de l'abri/pavillon illumine + guirlande de lanternes
+  ctx.fillStyle = isDay ? 'rgba(130, 82, 46, 0.85)' : '#1a1412';
+  ctx.fillRect(bx - 13, by - 12, 26, 13);
+  ctx.beginPath();
+  ctx.moveTo(bx - 17, by - 11);
+  ctx.lineTo(bx, by - 22);
+  ctx.lineTo(bx + 17, by - 11);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = `rgba(255, 224, 140, ${Math.min(1, 0.72 + u * 0.28).toFixed(2)})`;
+  ctx.fillRect(bx - 8, by - 9, 5, 7);
+  ctx.fillRect(bx + 3, by - 9, 5, 7);
+
+  for (let i = -2; i <= 2; i += 1) {
+    if (i === 0) continue;
+    const lx = bx + i * 11;
+    const ly = by - 2 + Math.abs(i) * 1.4;
+    const flicker = 0.78 + 0.22 * Math.sin(t * 3.1 + i * 1.9);
+    ctx.fillStyle = `rgba(255, 222, 138, ${Math.min(1, (0.55 + u * 0.42) * flicker).toFixed(2)})`;
+    ctx.beginPath();
+    ctx.arc(lx, ly, 2 + u * 1.2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+/**
  * @brief Redessine le ciel nocturne anime, la Pleine Lune, la parallaxe et l'ombre du Pere Noel.
  * @param {object} win Etat issu de createNightSkyWindowState.
  * @param {number} t Temps ecoule en secondes.
+ * @param {number} [newYearUrgency=0.16] Intensite du point de liaison lumineux [0..1].
  * @return {void}
  */
-function updateNightWindowCanvas(win, t) {
+function updateNightWindowCanvas(win, t, newYearUrgency = 0.16) {
   const { ctx, size, moonX, moonY, moonR, bgCanvas, moonCanvas, stars, clouds, moonDust } = win;
   if (!ctx) return;
 
@@ -827,15 +905,19 @@ function updateNightWindowCanvas(win, t) {
 
   // Ombre du Pere Noel et ses 2 rennes galopant devant la Pleine Lune
   drawSantaMoonSilhouette(ctx, moonX, moonY, t);
+
+  // Esplanade lumineuse du Nouvel An 2027 a l'horizon de la fenetre
+  drawDistantEsplanade(ctx, size, t, newYearUrgency, false);
 }
 
 /**
  * @brief Redessine la fenetre du salon en mode jour : ciel matinal d'hiver, soleil rayonnant et nuages doux.
  * @param {object} win Etat issu de createNightSkyWindowState.
  * @param {number} t Temps ecoule en secondes.
+ * @param {number} [newYearUrgency=0.16] Intensite du point de liaison lumineux [0..1].
  * @return {void}
  */
-function updateDayWindowCanvas(win, t) {
+function updateDayWindowCanvas(win, t, newYearUrgency = 0.16) {
   const { ctx, size, moonX, moonY, clouds } = win;
   if (!ctx) return;
 
@@ -888,7 +970,7 @@ function updateDayWindowCanvas(win, t) {
     ctx.fill();
   }
 
-  // Horizon enneige doux en bas de la fenetre
+  // Horizon enneige doux en bas de la fenetre + point de liaison 2027
   ctx.fillStyle = 'rgba(244, 249, 255, 0.92)';
   ctx.beginPath();
   ctx.moveTo(0, size - 48);
@@ -898,6 +980,7 @@ function updateDayWindowCanvas(win, t) {
   ctx.lineTo(0, size);
   ctx.closePath();
   ctx.fill();
+  drawDistantEsplanade(ctx, size, t, newYearUrgency, true);
 }
 
 /**
@@ -1601,7 +1684,17 @@ export function setInteriorGiftsDropMode(interior, mode) {
  * @return {void}
  */
 export function stepCabinInterior(interior, state) {
-  const { dt, elapsed, musicPlaying, giftOpenAnim, giftOpenT, hornWorldVec, isDoorHovered = false, isDay = false } = state;
+  const {
+    dt,
+    elapsed,
+    musicPlaying,
+    giftOpenAnim,
+    giftOpenT,
+    hornWorldVec,
+    isDoorHovered = false,
+    isDay = false,
+    newYearUrgency = 0.16,
+  } = state;
 
   interior.fireLight.intensity = 6.4 + Math.sin(elapsed * 7.5) * 0.8 + Math.cos(elapsed * 13) * 0.4;
   interior.embers.forEach((em, idx) => {
@@ -1621,8 +1714,8 @@ export function stepCabinInterior(interior, state) {
     interior.windowAnim.accum += dt;
     if (interior.windowAnim.accum >= 0.038) {
       interior.windowAnim.accum %= 0.038;
-      if (isDay) updateDayWindowCanvas(interior.windowAnim, elapsed);
-      else updateNightWindowCanvas(interior.windowAnim, elapsed);
+      if (isDay) updateDayWindowCanvas(interior.windowAnim, elapsed, newYearUrgency);
+      else updateNightWindowCanvas(interior.windowAnim, elapsed, newYearUrgency);
       interior.windowAnim.skyTex.needsUpdate = true;
     }
   }

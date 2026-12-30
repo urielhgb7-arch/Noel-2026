@@ -5,7 +5,7 @@
  * et met en cache dynamiquement les modeles 3D, pistes audio et cartes chiffrees.
  */
 
-const CACHE_VERSION = 'noel-2026-v30';
+const CACHE_VERSION = 'noel-2026-v31';
 const CACHE_SHELL = `${CACHE_VERSION}-shell`;
 const CACHE_MEDIA = `${CACHE_VERSION}-media`;
 const CACHE_CARDS = `${CACHE_VERSION}-cards`;
@@ -46,6 +46,7 @@ const SHELL_URLS = [
   '/js/immersion-ui.mjs',
   '/js/interior-3d.mjs',
   '/js/loader.mjs',
+  '/js/newyear-bridge.mjs',
   '/js/public-styles.mjs',
   '/js/scene-3d.mjs',
   '/js/sky.mjs',

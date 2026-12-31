@@ -100,13 +100,15 @@ test('3. BDD: lien manuel Nouvel An 2027 avec rel="noopener", beacon 2.5D et SW 
   const css = fs.readFileSync(path.join(PUBLIC_DIR, 'css', 'immersion.css'), 'utf8');
   const sw = fs.readFileSync(path.join(PUBLIC_DIR, 'sw.js'), 'utf8');
 
+  assert.match(html, /id="newyear-countdown-pill"[\s\S]{0,400}href="https:\/\/site-nouvel-an-2026-sooty\.vercel\.app\/"/);
   assert.match(html, /id="newyear-countdown-pill"[\s\S]{0,400}rel="noopener"/);
   assert.match(html, /id="newyear-countdown-eyebrow"/);
+  assert.match(html, /id="newyear-beacon-25d"[\s\S]{0,400}href="https:\/\/site-nouvel-an-2026-sooty\.vercel\.app\/"/);
   assert.match(html, /id="newyear-beacon-25d"[\s\S]{0,400}rel="noopener"/);
   assert.match(css, /\.newyear-countdown-pill[\s\S]{0,600}min-height:\s*(4[4-9]|[5-9]\d)px/);
   assert.match(css, /\.newyear-countdown-pill:focus-visible/);
   assert.match(css, /prefers-reduced-motion:\s*reduce[\s\S]{0,1200}newyear-countdown-pill/);
-  assert.ok(sw.includes('noel-2026-v31'), 'sw.js doit passer en noel-2026-v31');
+  assert.ok(sw.includes('noel-2026-v32'), 'sw.js doit passer en noel-2026-v32');
   assert.ok(sw.includes("'/js/newyear-bridge.mjs'"), 'sw.js doit pre-cacher /js/newyear-bridge.mjs');
 });
 

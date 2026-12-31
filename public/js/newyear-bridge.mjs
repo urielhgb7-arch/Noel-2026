@@ -5,7 +5,7 @@
  */
 
 export const TARGET_NEW_YEAR_MS = new Date(2027, 0, 1, 0, 0, 0, 0).getTime();
-export const NEW_YEAR_REDIRECT_URL = 'https://site-nouvel-an-2026.vercel.app/';
+export const NEW_YEAR_REDIRECT_URL = 'https://site-nouvel-an-2026-sooty.vercel.app/';
 
 const ONE_MINUTE_MS = 60 * 1000;
 const ONE_HOUR_MS = 60 * ONE_MINUTE_MS;
